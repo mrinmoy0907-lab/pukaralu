@@ -219,7 +219,8 @@ export const useStore = create<State>((set, get) => ({
         run.engine === "jupedsim" ? api.agents(id, every).then((a) => a.frames) : Promise.resolve(null),
         run.engine === "macro_ctm" ? api.links(id, every) : Promise.resolve(null),
       ]);
-      const data: RunData = { run, analysis, series, grid, agents, links };
+      const processions = run.config?.processions?.length ? await api.processions(id).catch(() => null) : null;
+      const data: RunData = { run, analysis, series, grid, agents, links, processions };
       set({ runData: { ...get().runData, [id]: data } });
       return data;
     } catch (e) {

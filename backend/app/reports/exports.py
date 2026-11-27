@@ -62,6 +62,13 @@ def run_csv_zip(run: dict, analysis: dict, series: dict) -> bytes:
             cols[f"density_ppm2:{z}"] = v["density"]
         rows = [{"t_s": t, **{k: (v[i] if i < len(v) else "") for k, v in cols.items()}} for i, t in enumerate(times)]
         zf.writestr("timeseries.csv", _csv(rows, ["t_s", *cols.keys()]))
+        if analysis.get("drill"):
+            dr = analysis["drill"]
+            zf.writestr("drill_processions.csv", _csv([{k: v for k, v in pr.items() if k not in ("closures", "ghat_clearance")}
+                                                       | {f"ghat_{k}": v for k, v in (pr.get("ghat_clearance") or {}).items()}
+                                                       for pr in dr["processions"]]))
+            zf.writestr("drill_closures.csv", _csv([{**c, "what": ";".join(c["what"]), "names": ";".join(c["names"])} for c in dr["closures"]]))
+            zf.writestr("drill_held.csv", _csv([{"t_s": t, "held": h} for t, h in zip(series["times"], dr["held"]["series"])]))
         if analysis.get("evacuation"):
             ev = analysis["evacuation"]
             zf.writestr("evacuation_by_zone.csv", _csv([{"zone_id": k, **v} for k, v in ev["clearance_by_zone"].items()]))

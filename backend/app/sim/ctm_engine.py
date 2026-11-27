@@ -274,6 +274,22 @@ class CTMEngine:
             for cid in sec_acc:
                 sec_acc[cid] = 0.0
             queued_series.append(round(congested, 2))
+            # held: waiting in front of a closed corridor / reserved area, or at a gate with no route
+            held = 0.0
+            if closed or reserved:
+                res_n = {model.areas[a].node for a in reserved if a in model.areas}
+                cl = {lk.id for lk in model.links.values() if lk.corridor_id in closed or lk.v in res_n}
+                for lid_, ls_ in links.items():
+                    if lid_ in cl:
+                        continue
+                    for cid_ in np.flatnonzero(ls_.N[-1] > 1e-9):
+                        nxt = commodities[cid_].next_of.get(lid_)
+                        if nxt in cl:
+                            held += float(ls_.N[:, cid_].sum())
+            bc_ = cache.get(("blocked",))
+            if bc_ is not None:
+                held += sum(float(q_[bc_]) for q_ in entry_queue.values() if bc_ < len(q_))
+            held_series.append(round(held, 1))
             link_frames.append(dens_links)
             for gid in queue_series:
                 gnode = model.gates[gid].node
@@ -287,9 +303,12 @@ class CTMEngine:
         n_steps = int(round(cfg.duration_s / dt))
         out_every = max(1, int(round(cfg.output_interval_s / dt)))
         div = cfg.diversion
-        div_done = False
         evacuating = False
         closed: set[str] = set()
+        reserved: set[str] = set()
+        last_state = planner.state_at(0.0)
+        cleared_from: dict[str, float] = {}
+        held_series: list[float] = []
         evac_info = None
         link_ids = list(links.keys())
         record(0.0)
@@ -308,24 +327,71 @@ class CTMEngine:
                         try:
                             opts = chain(g.node, tuple(plan), t)
                         except RoutingError as exc:
-                            # no route: arrivals stay in the entry queue (stranded at the gate)
-                            warn(f"{d.gate_id}: arrivals cannot reach their destination ({exc})")
-                            unroutable[d.gate_id] = unroutable.get(d.gate_id, 0.0) + a_ * pp
+                            # no route: arrivals stay in the entry queue (held at the gate)
+                            if not planner.windows:
+                                warn(f"{d.gate_id}: arrivals cannot reach their destination ({exc})")
+                                unroutable[d.gate_id] = unroutable.get(d.gate_id, 0.0) + a_ * pp
                             opts = [(blocked_commodity(), 1.0)]
                         for cid, pr in opts:
                             q = entry_queue[g.node] = _fit(entry_queue[g.node], P)
                             q[cid] += a_ * pp * pr
                     arrivals_cum[d.gate_id] += a_
 
-            # diversion / closures
-            if div and not div_done and t >= div.activation_s:
-                div_done = True
-                closed = set(planner.closed_div)
-                if closed and div.reroute_existing:
-                    n_rr = self._reroute(model, planner, links, node_queue, entry_queue, commodities, make_commodity, closed, t, P)
-                else:
-                    n_rr = 0.0
-                events.append({"t": t, "type": "diversion", "text": f"Diversion activated; closed {sorted(closed) or 'none'}; {n_rr:.0f} pedestrians re-routed"})
+            # time-varying closures: diversion, akhada processions, reserved snan ghats
+            cur_state = planner.state_at(t)
+            if cur_state != last_state:
+                closed = set(cur_state[0]) | (set(ev.close_corridors) if evacuating and ev else set())
+                reserved = set(cur_state[1])
+                for w in planner.windows:
+                    if abs(w.t0 - t) < dt or (w.t1 != float("inf") and abs(w.t1 - t) < dt):
+                        events.append({"t": round(t, 1), "type": ("diversion" if w.reason == "diversion" else "closure") if w.active(t) else "reopen",
+                                       "text": f"{w.reason}: {'closed' if w.active(t) else 'reopened'} {', '.join(sorted(w.corridors | w.areas))}"})
+                only_div = not planner.processions and div is not None and not div.reroute_existing
+                n_rr = 0.0 if only_div else self._reroute(model, planner, links, node_queue, entry_queue, commodities,
+                                                          make_commodity, closed, t, P, reserved, rng)
+                # visitors bathing in a newly reserved ghat leave now
+                n_clear = 0.0
+                for aid in reserved - set(last_state[1]):
+                    node = model.areas[aid].node if aid in model.areas else None
+                    r = reservoir_by_c.get(node)
+                    if r is None:
+                        continue
+                    for cid in np.flatnonzero(r > 1e-9):
+                        c = commodities[cid]
+                        try:
+                            opts = chain(node, c.then or (LegSpec("exit", None),), t)
+                        except RoutingError:
+                            continue
+                        amt = float(r[cid])
+                        r[cid] = 0.0
+                        nq = node_queue[node] = _fit(node_queue.get(node, np.zeros(P)), P)
+                        for c2, pr in opts:
+                            nq = node_queue[node] = _fit(node_queue[node], P)
+                            nq[c2] += amt * pr
+                        n_clear += amt
+                        cleared_from[aid] = cleared_from.get(aid, 0.0) + amt
+                # arrivals held at gates because no route existed: try again
+                bc = cache.get(("blocked",))
+                if bc is not None:
+                    for gnode, q in entry_queue.items():
+                        if bc < len(q) and q[bc] > 1e-9:
+                            amt = float(q[bc])
+                            opts_all = []
+                            for plan, pp in planner.arrival_plan_options(t):
+                                try:
+                                    opts_all += [(c2, pp * pr) for c2, pr in chain(gnode, tuple(plan), t)]
+                                except RoutingError:
+                                    pass
+                            tot = sum(w_ for _, w_ in opts_all)
+                            if tot > 0:
+                                q[bc] = 0.0
+                                for c2, w_ in opts_all:
+                                    q = entry_queue[gnode] = _fit(entry_queue[gnode], P)
+                                    q[c2] += amt * w_ / tot
+                if n_rr or n_clear:
+                    events.append({"t": round(t, 1), "type": "reroute",
+                                   "text": f"{n_rr:.0f} re-routed, {n_clear:.0f} asked to leave reserved ghat"})
+                last_state = cur_state
 
             if ev and not evacuating and t >= ev.trigger_s:
                 evacuating = True
@@ -333,7 +399,7 @@ class CTMEngine:
                     turned_away = sum(float(q.sum()) for q in entry_queue.values())
                     for k in entry_queue:
                         entry_queue[k][:] = 0
-                closed = set(planner.closed_evac)
+                closed = set(planner.closed_evac) | set(planner.state_at(t)[0])
                 for cid_, f in planner.evac_cap_factor.items():
                     for lk in model.links.values():
                         if lk.corridor_id == cid_:
@@ -358,8 +424,9 @@ class CTMEngine:
                 w = ls.q / (ls.width * max(JAM_DENSITY - kc, 0.1)) if ls.q > 0 else 0.0
                 alpha = min(1.0, w * dt / ls.dx)
                 R[lid] = np.minimum(ls.q * dt, alpha * np.maximum(ls.njam - occupied, 0.0))
-            closed_links = {lk.id for lk in model.links.values() if lk.corridor_id in closed}
-            for lid in closed_links:  # closed corridors accept nobody new
+            res_nodes = {model.areas[a].node for a in reserved if a in model.areas}
+            closed_links = {lk.id for lk in model.links.values() if lk.corridor_id in closed or lk.v in res_nodes}
+            for lid in closed_links:  # closed corridors / links into reserved areas accept nobody new
                 R[lid][0] = 0.0
 
             # ---------- internal cell flows (computed from start-of-step state)
@@ -527,29 +594,42 @@ class CTMEngine:
             "warnings": warnings[:200],
             "evacuation": evac_info,
             "link_frames": link_frames,
+            "held": held_series,
+            "hold_durations": [],
+            "cleared_from": cleared_from,
             "wall_time_s": time.time() - t_wall,
         }
 
     # ------------------------------------------------------------------
-    def _reroute(self, model, planner, links, node_queue, entry_queue, commodities, make_commodity, closed, t, P) -> float:
-        """Move pedestrians whose remaining route uses a closed corridor onto a new route."""
+    def _reroute(self, model, planner, links, node_queue, entry_queue, commodities, make_commodity, closed, t, P,
+                 reserved=frozenset(), rng=None) -> float:
+        """Move pedestrians whose remaining route uses a closed corridor or enters a reserved
+        area onto a new route (or to an alternative ghat). Those without any route keep
+        their path and wait at the closure (held at the barricade)."""
         g = planner.graph_at(t)
         moved = 0.0
-        closed_links = {lk.id for lk in model.links.values() if lk.corridor_id in closed}
+        res_nodes = {model.areas[a].node for a in reserved if a in model.areas}
+        closed_links = {lk.id for lk in model.links.values() if lk.corridor_id in closed or lk.v in res_nodes}
+        rng = rng or np.random.default_rng(0)
         for lid, ls in links.items():
             v_node = model.links[lid].v
             for cid in np.flatnonzero(ls.N.sum(0) > 1e-9):
                 c = commodities[cid]
+                if c.end == "blocked":
+                    continue
                 idx = c.links.index(lid) if lid in c.links else -1
                 remaining = c.links[idx + 1:]
-                if not any(r in closed_links for r in remaining):
+                target_reserved = c.end == "dwell" and c.target in reserved
+                if not target_reserved and not any(r in closed_links for r in remaining):
                     continue
                 leg = LegSpec(c.end, c.target if c.end == "dwell" else None, c.dwell_s)
+                leg = planner.redirect_leg(leg, t, rng)
                 try:
-                    path, _ = route_options(g, v_node, planner.target_node(leg) or _nearest_exit(planner, g, v_node), "shortest_time")[0]
+                    dst = planner.target_node(leg) if leg.kind == "dwell" else _nearest_exit(planner, g, v_node)
+                    path, _ = route_options(g, v_node, dst, "shortest_time")[0]
                 except (RoutingError, TypeError):
                     continue
-                new = make_commodity(path, c.end, c.target if c.end == "dwell" else planner.node_target_id(path[-1]),
+                new = make_commodity(path, c.end, leg.target_id if c.end == "dwell" else planner.node_target_id(path[-1]),
                                      c.dwell_s, c.then, c.evac, first_link=lid)
                 ls.N = _fit2(ls.N, len(commodities) if len(commodities) > ls.N.shape[1] else ls.N.shape[1])
                 moved += float(ls.N[:, cid].sum())

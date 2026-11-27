@@ -335,7 +335,13 @@ def analyse(result: dict, model: SiteModel, cfg: ScenarioConfig, profile: dict) 
         "wall_time_s": round(result.get("wall_time_s", 0), 1),
     }
     interventions = _interventions(summary, zone_rows, bottlenecks, holding, exits, evac, corridor_flow, profile)
+    drill = _drill(result, model, cfg, profile, rec, grid) if cfg.processions else None
+    if drill:
+        summary["held_peak"] = drill["held"]["peak"]
+        summary["held_duration_s"] = drill["held"]["duration_s"]
+        interventions = drill["interventions"] + interventions
     return {
+        "drill": drill,
         "summary": summary,
         "zones": zone_rows,
         "zone_series": zone_series,
@@ -411,3 +417,114 @@ def _interventions(summary, zones, bottlenecks, holding, exits, evac, corridor_f
     if not out:
         out.append("No configured limit was exceeded in this scenario. This does not by itself demonstrate safety.")
     return out
+
+
+def _drill(result: dict, model: SiteModel, cfg: ScenarioConfig, profile: dict, rec, grid) -> dict:
+    """Akhada procession / snan drill: timeline, closures, ghat clearance, people held."""
+    from .procession import plan_procession
+
+    times = rec.times
+    dt_out = cfg.output_interval_s
+    held = list(result.get("held") or [0.0] * len(times))
+    held = (held + [held[-1] if held else 0.0] * len(times))[: len(times)]
+    lim = limit_for(profile, "default")
+    plans = [plan_procession(model, pc) for pc in cfg.processions]
+    procs, closures, notes = [], [], []
+    for pp in plans:
+        c = pp.cfg
+        col_density = c.participants / max(c.length_m * c.cordon_width_m, 1.0)
+        wins = []
+        for w in pp.windows:
+            what = sorted(w.corridors | w.areas)
+            names = [model.corridors[x].name if x in model.corridors else model.areas[x].name if x in model.areas else x for x in what]
+            row = {"procession": c.name, "what": what, "names": names, "from_s": round(w.t0, 1),
+                   "to_s": round(w.t1, 1), "duration_s": round(w.t1 - w.t0, 1), "reason": w.reason}
+            wins.append(row)
+            closures.append(row)
+        clear = None
+        if pp.reserve is not None and pp.destination_area in rec.zone_counts:
+            counts = rec.zone_counts[pp.destination_area]
+            i0 = next((i for i, t in enumerate(times) if t >= pp.reserve.t0), None)
+            if i0 is not None:
+                n0 = counts[i0]
+                thr = max(1.0, 0.05 * n0)
+                tc = next((t for t, v in zip(times[i0:], counts[i0:]) if v <= thr), None)
+                clear = {"area": pp.destination_area, "name": model.areas[pp.destination_area].name,
+                         "public_at_reservation": round(n0, 1), "cleared_after_s": round(tc - pp.reserve.t0, 1) if tc is not None else None,
+                         "cleared_before_arrival": tc is not None and tc <= pp.t_head_arrive,
+                         "asked_to_leave": round(float((result.get("cleared_from") or {}).get(pp.destination_area, 0.0)), 1)}
+                if not clear["cleared_before_arrival"]:
+                    notes.append(f"{c.name}: {clear['name']} was not cleared of visitors before the procession arrived - "
+                                 f"start clearing earlier (reserve_before_s) or stop entry to the ghat sooner.")
+        procs.append({
+            "name": c.name, "participants": c.participants, "route_length_m": round(pp.out.length, 1),
+            "return_length_m": round(pp.back.length, 1) if pp.back is not None else None,
+            "start_s": c.start_s, "head_arrival_s": round(pp.t_head_arrive, 1), "snan_start_s": round(pp.t_tail_arrive, 1),
+            "snan_end_s": round(pp.t_snan_end, 1), "route_clear_s": round(pp.t_clear, 1),
+            "column_density_ppm2": round(col_density, 2), "column_density_above_limit": col_density > lim,
+            "closures": wins, "ghat_clearance": clear,
+        })
+        if col_density > lim:
+            notes.append(f"{c.name}: column density {col_density:.1f} p/m2 inside the cordon exceeds the {lim} p/m2 limit - "
+                         "widen the cordon or lengthen the column.")
+        if pp.t_clear > times[-1]:
+            notes.append(f"{c.name}: the procession has not cleared its route by the end of the run - extend the simulation.")
+    # people held at barricades / gates
+    peak = max(held) if held else 0.0
+    t_peak = times[held.index(peak)] if held and peak > 0 else None
+    dur = float(sum(dt_out for h in held if h >= 1))
+    longest = 0.0
+    run = 0.0
+    for h in held:
+        run = run + dt_out if h >= 1 else 0.0
+        longest = max(longest, run)
+    last_open = max((w.t1 for pp in plans for w in pp.windows if w.t1 != float("inf")), default=None)
+    recovery = None
+    if last_open is not None and peak > 0:
+        thr = max(1.0, 0.05 * peak)
+        tr = next((t for t, h in zip(times, held) if t >= last_open and h <= thr), None)
+        recovery = round(tr - last_open, 1) if tr is not None else None
+    hd = result.get("hold_durations") or []
+    held_info = {"peak": round(peak, 1), "peak_at_s": t_peak, "duration_s": dur, "longest_continuous_s": longest,
+                 "max_individual_hold_s": round(max(hd), 1) if hd else None,
+                 "mean_individual_hold_s": round(float(np.mean(hd)), 1) if hd else None,
+                 "people_held": len(hd) if hd else None,
+                 "recovery_after_last_reopening_s": recovery, "series": [round(h, 1) for h in held]}
+    if peak >= 50:
+        notes.append(f"Up to {peak:.0f} visitors were held at barricades or gates (around t = {t_peak:.0f} s). Stage them in "
+                     "holding areas or reduce entry before the closures, and make sure alternative ghats stay reachable.")
+    if recovery is None and last_open is not None and peak > 0:
+        notes.append("Held visitors had not dispersed by the end of the run.")
+    # density at the barricades (ends of closed corridors) while closed
+    pts = []
+    for pp in plans:
+        for w in pp.windows:
+            for cid in w.corridors:
+                c = model.corridors.get(cid)
+                if c is not None:
+                    pts += [(c.line.coords[0], w.t0, w.t1, c.name), (c.line.coords[-1], w.t0, w.t1, c.name)]
+    barricades = []
+    if pts and rec.grid_frames:
+        for (x, y), t0, t1, name in pts:
+            ix = int((x - grid.x0) // grid.cell)
+            iy = int((y - grid.y0) // grid.cell)
+            cells = {(iy + a) * grid.nx + (ix + b) for a in range(-3, 4) for b in range(-3, 4)
+                     if 0 <= iy + a < grid.ny and 0 <= ix + b < grid.nx}
+            best = 0.0
+            for t, (idx, vals) in zip(times, rec.grid_frames):
+                if t0 <= t < t1:
+                    for i, v in zip(idx, vals):
+                        if i in cells and v > best:
+                            best = v
+            lon, lat = model.proj.xy_to_lonlat(x, y)
+            barricades.append({"corridor": name, "lon": float(lon), "lat": float(lat), "max_density_ppm2": round(best, 2),
+                               "above_limit": best > lim})
+        barricades.sort(key=lambda b: -b["max_density_ppm2"])
+        for b in barricades[:3]:
+            if b["above_limit"]:
+                notes.append(f"Density reached {b['max_density_ppm2']} p/m2 at the barricade of {b['corridor']} - "
+                             "provide holding space or stop the flow further upstream.")
+    return {"processions": procs, "closures": closures, "held": held_info, "barricades": barricades[:12],
+            "interventions": notes,
+            "note": ("Drill estimate. The procession itself is not simulated as individuals: its column occupies the "
+                     "cordoned route, which is closed to the public in the windows shown. Zone counts are public only.")}

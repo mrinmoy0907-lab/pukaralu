@@ -41,3 +41,22 @@ export function fmtNum(v: number | null | undefined, nd = 1): string {
   if (v === null || v === undefined || Number.isNaN(v)) return "–";
   return v.toLocaleString(undefined, { maximumFractionDigits: nd });
 }
+
+/** Procession frame and closures active at time t (drill runs). */
+export function processionState(doc: import("../types").ProcessionsDoc | null | undefined, t: number) {
+  const closedCorridors = new Set<string>();
+  const closedAreas = new Set<string>();
+  const columns: { name: string; phase: string; geom: import("../types").Geometry | null; participants: number; area: number }[] = [];
+  if (!doc) return { closedCorridors, closedAreas, columns };
+  for (const p of doc.processions) {
+    for (const w of p.windows) {
+      if (t >= w.t0 && (w.t1 === null || t < w.t1)) {
+        w.corridors.forEach((c) => closedCorridors.add(c));
+        w.areas.forEach((a) => closedAreas.add(a));
+      }
+    }
+    const f = p.frames[frameIndex(p.frames.map((x) => x.t), t)];
+    if (f) columns.push({ name: p.name, phase: f.phase, geom: f.geom, participants: p.participants, area: f.area_m2 });
+  }
+  return { closedCorridors, closedAreas, columns };
+}

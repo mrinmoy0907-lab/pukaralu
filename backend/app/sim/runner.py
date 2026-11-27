@@ -66,6 +66,28 @@ def load(path: Path):
         return json.load(fh)
 
 
+def procession_frames(model, cfg: ScenarioConfig, times: list[float]) -> dict:
+    """Column footprint (WGS84) and phase of each procession per output frame, plus closure windows."""
+    from .procession import merged_route, plan_procession
+
+    out = []
+    for pc in cfg.processions:
+        pp = plan_procession(model, pc)
+        frames = []
+        for t in times:
+            fp = pp.footprint(t, model)
+            g = None
+            if fp is not None and not fp.is_empty:
+                g = mapping(model.proj.to_wgs84(fp.simplify(0.3)))
+            frames.append({"t": t, "phase": pp.phase(t), "geom": g, "area_m2": round(fp.area, 1) if fp is not None else 0.0})
+        route = model.proj.to_wgs84(merged_route(pp))
+        out.append({"name": pc.name, "participants": pc.participants, "route": mapping(route), "frames": frames,
+                    "windows": [{"t0": w.t0, "t1": w.t1 if w.t1 != float("inf") else None,
+                                 "corridors": sorted(w.corridors), "areas": sorted(w.areas), "reason": w.reason}
+                                for w in pp.windows]})
+    return {"processions": out}
+
+
 def run_scenario(features: list[dict], origin, cfg_dict: dict, profile: dict, out_dir: Path,
                  progress=None, cancelled=None) -> dict:
     cfg = ScenarioConfig.model_validate(cfg_dict)
@@ -120,6 +142,9 @@ def run_scenario(features: list[dict], origin, cfg_dict: dict, profile: dict, ou
         "events": result["events"],
         "sections": sections,
     }
+    series["held"] = result.get("held") or []
+    if cfg.processions:
+        _dump(out_dir / "processions.json.gz", procession_frames(model, cfg, rec.times))
     _dump(out_dir / "series.json.gz", series)
     analysis["events"] = result["events"]
     analysis["warnings"] = result["warnings"]

@@ -138,6 +138,65 @@ export default function ResultsPanel() {
           <div className="alert info small">{a.evacuation.note}</div>
         </Section>
       )}
+      {a.drill && (
+        <Section title="Akhada procession & snan drill">
+          {a.drill.processions.map((p) => (
+            <div key={p.name} className="card">
+              <b>{p.name}</b> <span className="muted small">{fmtNum(p.participants, 0)} participants · route {fmtNum(p.route_length_m, 0)} m</span>
+              <table className="tbl">
+                <tbody>
+                  <tr><td>Leaves camp</td><td>{fmtTime(p.start_s)}</td></tr>
+                  <tr><td>Head reaches ghat</td><td>{fmtTime(p.head_arrival_s)}</td></tr>
+                  <tr><td>Snan</td><td>{fmtTime(p.snan_start_s)} – {fmtTime(p.snan_end_s)}</td></tr>
+                  <tr><td>Route clear</td><td>{fmtTime(p.route_clear_s)}</td></tr>
+                  <tr className={p.column_density_above_limit ? "warn-row" : ""}><td>Density in the column</td><td>{p.column_density_ppm2} p/m²</td></tr>
+                  {p.ghat_clearance && (
+                    <tr className={p.ghat_clearance.cleared_before_arrival ? "" : "warn-row"}>
+                      <td>{p.ghat_clearance.name} cleared</td>
+                      <td>
+                        {p.ghat_clearance.cleared_after_s === null ? "not cleared" : `${fmtTime(p.ghat_clearance.cleared_after_s)} after reservation`} ·{" "}
+                        {fmtNum(p.ghat_clearance.public_at_reservation, 0)} visitors were there{p.ghat_clearance.cleared_before_arrival ? " · before arrival ✓" : " · NOT before arrival"}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ))}
+          <div className="kpis">
+            <Kpi label="Peak held at barricades" value={fmtNum(a.drill.held.peak, 0)} unit="persons" warn={a.drill.held.peak >= 50} />
+            <Kpi label="Time with people held" value={fmtTime(a.drill.held.duration_s)} />
+            <Kpi label={a.drill.held.max_individual_hold_s !== null ? "Longest individual wait" : "Longest continuous hold"} value={fmtTime(a.drill.held.max_individual_hold_s ?? a.drill.held.longest_continuous_s)} />
+          </div>
+          {s.held && s.held.length > 0 && (
+            <TimeChart title="Visitors held at barricades / gates" unit="persons" times={s.times} now={time} series={[{ key: "held", label: "held", values: s.held }]} />
+          )}
+          <div className="small"><b>Closures</b> (public)</div>
+          <table className="tbl">
+            <thead>
+              <tr><th>Closed</th><th>From</th><th>To</th></tr>
+            </thead>
+            <tbody>
+              {[...a.drill.closures].sort((x, y) => x.from_s - y.from_s).map((c, i) => (
+                <tr key={i} className={time >= c.from_s && time < c.to_s ? "sel" : ""} onClick={() => set({ time: c.from_s })}>
+                  <td>{c.names.join(", ")}{c.reason.includes("reserved") && <span className="pill warn inline">snan</span>}</td>
+                  <td>{fmtTime(c.from_s)}</td>
+                  <td>{fmtTime(c.to_s)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {a.drill.barricades.length > 0 && (
+            <>
+              <div className="small"><b>Density at barricades</b> (while closed)</div>
+              {a.drill.barricades.slice(0, 5).map((b, i) => (
+                <div key={i} className={`small ${b.above_limit ? "warn-text" : ""}`}>• {b.corridor}: {b.max_density_ppm2} p/m²</div>
+              ))}
+            </>
+          )}
+          <div className="alert info small">{a.drill.note}</div>
+        </Section>
+      )}
       <Section title={`Bottlenecks (${a.bottlenecks.length})`}>
         {!a.bottlenecks.length && <div className="muted small">No location exceeded its limit for the minimum duration.</div>}
         {a.bottlenecks.slice(0, 20).map((b, i) => (

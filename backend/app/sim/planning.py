@@ -52,6 +52,22 @@ class TripPlanner:
             self.g_evac = None
             self.evac_cap_factor = {}
         self._route_cache: dict = {}
+        self._graphs: dict = {}
+        # time-varying closures: akhada processions (route corridors, pass-through areas,
+        # reserved snan ghat) and the diversion closure
+        self.processions = []
+        proc_errors = []
+        from .procession import INF, Window, plan_procession
+
+        for pc in cfg.processions:
+            try:
+                self.processions.append(plan_procession(model, pc))
+            except (RoutingError, KeyError) as exc:
+                proc_errors.append(f"procession '{pc.name}': {exc}")
+        self.windows: list[Window] = [w for pp in self.processions for w in pp.windows]
+        if div and self.closed_div:
+            self.windows.append(Window(div.activation_s, INF, corridors=set(self.closed_div), reason="diversion"))
+        self._proc_errors = proc_errors
         self.validate()
 
     # ------------------------------------------------------------ validation
@@ -114,21 +130,80 @@ class TripPlanner:
                     errors.append(f"evacuation assignment: unknown zone '{a.zone_id}'")
                 if a.exit_gate_id not in m.gates and a.exit_gate_id not in m.areas:
                     errors.append(f"evacuation assignment: unknown exit '{a.exit_gate_id}'")
+        errors += self._proc_errors
+        for pc in cfg.processions:
+            for fid in [pc.from_id, *pc.via_ids, pc.to_id, *([pc.return_to_id] if pc.return_to_id else [])]:
+                if fid not in m.gates and fid not in m.areas:
+                    errors.append(f"procession '{pc.name}': unknown gate/area '{fid}'")
+            for a in pc.public_alternative_ids:
+                if a not in m.areas:
+                    errors.append(f"procession '{pc.name}': unknown alternative area '{a}'")
         if errors:
             raise PlanningError("; ".join(errors))
 
     # ------------------------------------------------------------ helpers
+    def state_at(self, t: float) -> tuple[frozenset, frozenset]:
+        """(closed corridors, areas the public may not enter) at time t."""
+        cs, ar = set(), set()
+        for w in self.windows:
+            if w.active(t):
+                cs |= w.corridors
+                ar |= w.areas
+        return frozenset(cs), frozenset(ar)
+
+    def change_times(self) -> list[float]:
+        ts = set()
+        for w in self.windows:
+            ts.add(w.t0)
+            if w.t1 != float("inf"):
+                ts.add(w.t1)
+        return sorted(ts)
+
     def graph_at(self, t: float, evacuating: bool = False) -> nx.DiGraph:
-        if evacuating and self.g_evac is not None:
-            return self.g_evac
-        if self.cfg.diversion and t >= self.cfg.diversion.activation_s:
-            return self.g_div
-        return self.g_base
+        cs, ar = self.state_at(t)
+        ev = self.cfg.evacuation if evacuating and self.g_evac is not None else None
+        key = (cs, ar, bool(ev))
+        if key in self._graphs:
+            return self._graphs[key]
+        if ev is not None:
+            closed = set(cs) | set(ev.close_corridors)
+            g = self.model.graph(closed_corridors=closed, allow_emergency=ev.use_emergency_corridors,
+                                 mean_speed=self.cfg.walking_speed.mean)
+        elif not cs and not ar:
+            g = self.g_base
+        else:
+            g = self.model.graph(closed_corridors=set(cs), mean_speed=self.cfg.walking_speed.mean)
+        if ar:
+            g = g.copy()
+            for aid in ar:
+                n = self.model.areas[aid].node if aid in self.model.areas else None
+                if n is not None and n in g:
+                    # people inside may still leave; nobody may enter
+                    g.remove_edges_from(list(g.in_edges(n)))
+        self._graphs[key] = g
+        return g
 
     def closed_at(self, t: float) -> set[str]:
-        if self.cfg.diversion and t >= self.cfg.diversion.activation_s:
-            return self.closed_div
-        return set()
+        return set(self.state_at(t)[0])
+
+    def reserved_at(self, t: float) -> set[str]:
+        return set(self.state_at(t)[1])
+
+    def alternatives_for(self, area_id: str) -> list[str]:
+        alts = []
+        for pp in self.processions:
+            if pp.destination_area == area_id:
+                alts += [a for a in pp.cfg.public_alternative_ids if a != area_id]
+        return list(dict.fromkeys(alts))
+
+    def redirect_leg(self, leg: LegSpec, t: float, rng: np.random.Generator) -> LegSpec:
+        """Send a visit to a reserved snan ghat to an alternative ghat, if one is configured."""
+        if leg.kind != "dwell" or leg.target_id not in self.reserved_at(t):
+            return leg
+        alts = [a for a in self.alternatives_for(leg.target_id) if a not in self.reserved_at(t)]
+        if not alts:
+            return leg
+        return LegSpec("dwell", alts[int(rng.integers(len(alts)))], leg.dwell_s)
 
     def normal_exits(self) -> list[int]:
         ids = self.cfg.exit_gate_ids
@@ -164,8 +239,20 @@ class TripPlanner:
     # ------------------------------------------------------------ trip plans
     def _destinations_at(self, t: float) -> list[Destination]:
         if self.cfg.diversion and t >= self.cfg.diversion.activation_s and self.cfg.diversion.destinations:
-            return self.cfg.diversion.destinations
-        return self.cfg.destinations
+            dests = self.cfg.diversion.destinations
+        else:
+            dests = self.cfg.destinations
+        reserved = self.reserved_at(t)
+        if not reserved:
+            return dests
+        out = []
+        for d in dests:
+            alts = [a for a in self.alternatives_for(d.target_id) if a not in reserved] if d.target_id in reserved else []
+            if alts:
+                out += [Destination(target_id=a, share=d.share / len(alts), dwell_s=d.dwell_s) for a in alts]
+            else:
+                out.append(d)
+        return out
 
     def arrival_plan_options(self, t: float) -> list[tuple[list[LegSpec], float]]:
         """All trip plans for an arrival at time t with their probabilities."""

@@ -192,6 +192,12 @@ def links(run_id: str, every: int = Query(1, ge=1, le=100), db: Session = Depend
     return d
 
 
+@router.get("/runs/{run_id}/processions")
+def processions(run_id: str, db: Session = Depends(get_db)):
+    """Akhada procession column footprints per frame and closure windows (drill runs)."""
+    return _load(get_run(db, run_id), "processions")
+
+
 class ReviewIn(BaseModel):
     status: str = Field(..., pattern="^(draft|reviewed|approved|rejected)$")
     prepared_by: str | None = None

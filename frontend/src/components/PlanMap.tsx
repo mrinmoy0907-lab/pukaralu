@@ -18,7 +18,7 @@ import OlFeature from "ol/Feature";
 import { Point, Polygon } from "ol/geom";
 import type { FeatureLike } from "ol/Feature";
 import { LAYER_GROUPS, POINT_SYMBOL, TYPE_STYLE, densityColour } from "../lib/colors";
-import { denseFrame, frameIndex } from "../lib/replay";
+import { denseFrame, frameIndex, processionState } from "../lib/replay";
 import { api } from "../api";
 import { basemapFor } from "../lib/basemaps";
 import { useStore } from "../store";
@@ -323,8 +323,30 @@ export default function PlanMap({ runId }: { runId: string | null }) {
           out.push(f);
         }
     }
+    if (runData.processions) {
+      const ps = processionState(runData.processions, time);
+      for (const f of features) {
+        if (ps.closedCorridors.has(String(f.id))) {
+          const of = fmt.readFeature(f) as OlFeature;
+          of.setStyle(new Style({ stroke: new Stroke({ color: "#dc2626", width: 5, lineDash: [10, 6] }) }));
+          out.push(of);
+        }
+      }
+      for (const c of ps.columns) {
+        if (!c.geom) continue;
+        const of = fmt.readFeature({ type: "Feature", geometry: c.geom, properties: {} }) as OlFeature;
+        of.setStyle(
+          new Style({
+            fill: new Fill({ color: "rgba(249,115,22,0.75)" }),
+            stroke: new Stroke({ color: "#9a3412", width: 2 }),
+            text: new Text({ text: `${c.name} · ${c.phase}`, font: "bold 12px sans-serif", fill: new Fill({ color: "#7c2d12" }), stroke: new Stroke({ color: "#fff", width: 3 }), overflow: true }),
+          }),
+        );
+        out.push(of);
+      }
+    }
     simSrc.current.addFeatures(out);
-  }, [time, runData, overlays, bands]);
+  }, [time, runData, overlays, bands, features]);
 
   return (
     <div className="plan-wrap">

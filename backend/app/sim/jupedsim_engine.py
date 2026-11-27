@@ -53,6 +53,8 @@ class AgentState:
     exit_target: str | None = None
     evacuee: bool = False
     zone_at_trigger: str | None = None
+    held_since: float | None = None  # waiting at a barricade (route closed by a procession / closure)
+    last_try: float = 0.0
 
 
 def _sample_in(poly, rng, n=1, tries=200):
@@ -176,7 +178,7 @@ class JuPedSimEngine:
         def start_leg(aid: int | None, st: AgentState, src: int, t: float, pos=None,
                       path: list[int] | None = None) -> tuple[int, int, tuple] | None:
             """Plan the current leg; switch the agent (or return journey for a new agent)."""
-            leg = st.plan[st.leg]
+            leg = st.plan[st.leg] = planner.redirect_leg(st.plan[st.leg], t, rng)
             if leg.kind == "dwell" and pos is not None and area_geom[leg.target_id].contains(Point(pos)):
                 st.state, st.area = "dwell", leg.target_id
                 st.dwell_until = t + leg.dwell_s * rng.uniform(0.75, 1.25)
@@ -309,6 +311,8 @@ class JuPedSimEngine:
             last_xy.clear()
             last_xy.update({aid: (xs[i], ys[i]) for i, aid in enumerate(ids)})
             queued_series.append(nq)
+            held_series.append(sum(1 for i in ids if agents[i].state == "held")
+                               + sum(len(queues[g]) for g in blocked_gates))
             rec.record_frame(t, xs_a, ys_a, ids=ids_a)
             for gid in queues:
                 queue_series[gid].append(len(queues[gid]))
@@ -318,6 +322,79 @@ class JuPedSimEngine:
 
         for g_ in [g for g in model.exit_gates()] + [model.areas[a] for a in (ev.assembly_point_ids if ev else []) if a in model.areas]:
             exit_series.setdefault(g_.id, [])
+
+        held_series: list[int] = []
+        hold_durations: list[float] = []
+        blocked_gates: set[str] = set()
+        cleared_from: dict[str, int] = {}
+        last_state = planner.state_at(0.0)
+
+        def hold(aid: int, st: AgentState, t: float, pos) -> None:
+            if st.held_since is None:
+                st.held_since = t
+            st.state = "held"
+            st.last_try = t
+            _assign(aid, ds_journey, ds_stage, tuple(pos))
+
+        def release(st: AgentState, t: float) -> None:
+            if st.held_since is not None:
+                hold_durations.append(t - st.held_since)
+                st.held_since = None
+
+        def try_replan(aid: int, st: AgentState, t: float) -> bool:
+            pos = sim.agent(aid).position
+            g_now = planner.graph_at(t, st.evacuee)
+            src = model.areas[st.area].node if st.state in ("dwell",) and st.area else planner.nearest_node(*pos, g_now)
+            try:
+                start_leg(aid, st, src, t, pos)
+                release(st, t)
+                return True
+            except RoutingError:
+                hold(aid, st, t, pos)
+                return False
+
+        def on_state_change(t: float, old, new) -> None:
+            closed, reserved = new
+            newly_c, newly_a = closed - old[0], reserved - old[1]
+            opened = (old[0] - closed) | (old[1] - reserved)
+            for w in planner.windows:
+                if abs(w.t0 - t) <= dt * check_every or (w.t1 != float("inf") and abs(w.t1 - t) <= dt * check_every):
+                    what = ", ".join(sorted(w.corridors | w.areas))
+                    events.append({"t": round(t, 1), "type": ("diversion" if w.reason == "diversion" else "closure") if w.active(t) else "reopen",
+                                   "text": f"{w.reason}: {'closed' if w.active(t) else 'reopened'} {what}"})
+            n_rr = n_held = n_cleared = 0
+            for aid, st in list(agents.items()):
+                if st.state == "held":
+                    if opened or newly_c or newly_a:
+                        if try_replan(aid, st, t):
+                            n_rr += 1
+                    continue
+                if st.state == "dwell":
+                    if st.area in newly_a and not st.evacuee:
+                        st.dwell_until = t  # leave the reserved ghat now
+                        n_cleared += 1
+                        cleared_from[st.area] = cleared_from.get(st.area, 0) + 1
+                    continue
+                blocked = False
+                for u, v in zip(st.path[:-1], st.path[1:]):
+                    lk = _link(model, u, v)
+                    if lk is not None and lk.corridor_id in closed:
+                        blocked = True
+                        break
+                    tid = planner.node_target_id(v) if model.node_kind.get(v, "").startswith("area:") else None
+                    if tid in reserved:
+                        blocked = True
+                        break
+                if not blocked and st.state == "approach" and st.area in reserved:
+                    blocked = True
+                if blocked:
+                    if try_replan(aid, st, t):
+                        n_rr += 1
+                    else:
+                        n_held += 1
+            if n_rr or n_held or n_cleared:
+                events.append({"t": round(t, 1), "type": "reroute",
+                               "text": f"{n_rr} re-routed, {n_held} held at barricades, {n_cleared} asked to leave reserved ghat"})
 
         record(0.0)
         for step in range(1, n_steps + 1):
@@ -342,11 +419,14 @@ class JuPedSimEngine:
                                     entry_gate=gid, arrival_t=q.pop(0), spawn_t=t)
                     try:
                         add_agent(cand[0], st, model.gates[gid].node, t)
+                        blocked_gates.discard(gid)
                     except RoutingError as exc:
-                        # no route: the arrival stays in the entry queue (stranded at the gate)
+                        # no route: the arrival stays in the entry queue (held at the gate)
                         q.insert(0, st.arrival_t)
-                        unroutable[gid] = unroutable.get(gid, 0) + 1
-                        warn(f"{gid}: arrivals cannot reach their destination ({exc})")
+                        if not planner.windows:
+                            unroutable[gid] = unroutable.get(gid, 0) + 1
+                            warn(f"{gid}: arrivals cannot reach their destination ({exc})")
+                        blocked_gates.add(gid)
                         break
                     placed += 1
 
@@ -362,27 +442,15 @@ class JuPedSimEngine:
                 trips.append({"entry": st.entry_gate, "exit": tgt, "arrival_t": st.arrival_t, "spawn_t": st.spawn_t,
                               "exit_t": t, "evacuee": st.evacuee, "zone": st.zone_at_trigger})
 
-            # diversion / closure
-            if div and not div_done and t >= div.activation_s:
-                div_done = True
-                closed = planner.closed_div
-                n_rr = 0
-                if div.reroute_existing and closed:
-                    for aid, st in list(agents.items()):
-                        if st.state == "dwell":
-                            continue
-                        if any((lk := _link(model, u, v)) is not None and lk.corridor_id in closed
-                               for u, v in zip(st.path[:-1], st.path[1:])):
-                            pos = sim.agent(aid).position
-                            src = planner.nearest_node(*pos, planner.g_div)
-                            try:
-                                start_leg(aid, st, src, t, pos)
-                                n_rr += 1
-                            except RoutingError:
-                                warn("some pedestrians have no alternative route after the closure")
-                events.append({"t": t, "type": "diversion", "text": f"Diversion activated; closed {sorted(closed) or 'none'}; {n_rr} pedestrians re-routed"})
-                if closed:
-                    pending_geom = _without(model, closed)
+            # time-varying closures: diversion, akhada processions, reserved snan ghats
+            if step % check_every == 0:
+                cur_state = planner.state_at(t)
+                if cur_state != last_state:
+                    on_state_change(t, last_state, cur_state)
+                    if div and not div_done and t >= div.activation_s and planner.closed_div:
+                        div_done = True
+                        pending_geom = _without(model, planner.closed_div)
+                    last_state = cur_state
 
             if ev and not evacuating and t >= ev.trigger_s:
                 evacuating = True
@@ -423,8 +491,13 @@ class JuPedSimEngine:
                         try:
                             start_leg(aid, st, src, t, ag.position)
                         except RoutingError as exc:
-                            warn(f"pedestrians in {model.areas[st.area].name} cannot continue ({exc})")
-                            st.dwell_until = t + 30
+                            if not planner.windows:
+                                warn(f"pedestrians in {model.areas[st.area].name} cannot continue ({exc})")
+                            st.leg -= 1
+                            hold(aid, st, t, ag.position)
+                    elif st.state == "held" and t - st.last_try >= 10:
+                        st.last_try = t
+                        try_replan(aid, st, t)
                     if slow_zones:
                         f = 1.0
                         p = Point(ag.position)
@@ -461,6 +534,9 @@ class JuPedSimEngine:
             "events": events,
             "warnings": warnings[:200],
             "evacuation": evac_info,
+            "held": held_series,
+            "hold_durations": hold_durations + [n_steps * dt - st.held_since for st in agents.values() if st.held_since is not None],
+            "cleared_from": cleared_from,
             "wall_time_s": time.time() - t_wall,
         }
 

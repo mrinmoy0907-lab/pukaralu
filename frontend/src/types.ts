@@ -126,8 +126,60 @@ export interface ScenarioConfig {
     stop_arrivals: boolean;
     use_emergency_corridors: boolean;
   };
+  processions?: ProcessionCfg[];
   density_grid_cell_m: number;
   threshold_profile_id: number | null;
+}
+
+export interface ProcessionCfg {
+  name: string;
+  from_id: string;
+  via_ids: string[];
+  to_id: string;
+  return_to_id: string | null;
+  start_s: number;
+  speed_mps: number;
+  length_m: number;
+  participants: number;
+  cordon_width_m: number;
+  clear_before_s: number;
+  reopen_after_s: number;
+  snan_duration_s: number;
+  reserve_destination: boolean;
+  reserve_before_s: number;
+  public_alternative_ids: string[];
+}
+
+export interface DrillInfo {
+  processions: {
+    name: string;
+    participants: number;
+    route_length_m: number;
+    return_length_m: number | null;
+    start_s: number;
+    head_arrival_s: number;
+    snan_start_s: number;
+    snan_end_s: number;
+    route_clear_s: number;
+    column_density_ppm2: number;
+    column_density_above_limit: boolean;
+    ghat_clearance: null | { area: string; name: string; public_at_reservation: number; cleared_after_s: number | null; cleared_before_arrival: boolean; asked_to_leave: number };
+  }[];
+  closures: { procession: string; what: string[]; names: string[]; from_s: number; to_s: number; duration_s: number; reason: string }[];
+  held: { peak: number; peak_at_s: number | null; duration_s: number; longest_continuous_s: number; max_individual_hold_s: number | null; mean_individual_hold_s: number | null; people_held: number | null; recovery_after_last_reopening_s: number | null; series: number[] };
+  barricades: { corridor: string; lon: number; lat: number; max_density_ppm2: number; above_limit: boolean }[];
+  interventions: string[];
+  note: string;
+}
+
+export interface ProcessionsDoc {
+  processions: {
+    name: string;
+    participants: number;
+    route: Geometry;
+    frames: { t: number; phase: string; geom: Geometry | null; area_m2: number }[];
+    windows: { t0: number; t1: number | null; corridors: string[]; areas: string[]; reason: string }[];
+  }[];
 }
 
 export interface Run {
@@ -196,6 +248,7 @@ export interface Bottleneck {
 }
 
 export interface Analysis {
+  drill?: DrillInfo | null;
   summary: Summary;
   zones: {
     zone_id: string;
@@ -260,6 +313,7 @@ export interface Series {
   corridor_flow_ppm: Record<string, number[]>;
   holding_occupancy_pct: Record<string, number[]>;
   events: { t: number; type: string; text: string }[];
+  held?: number[];
 }
 
 export interface GridDef {
@@ -301,6 +355,7 @@ export interface RunData {
   grid: GridDoc;
   agents: AgentFrame[] | null;
   links: LinksDoc | null;
+  processions: ProcessionsDoc | null;
 }
 
 export interface Observation {

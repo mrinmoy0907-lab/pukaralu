@@ -1,7 +1,7 @@
 import * as Cesium from "cesium";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BAND_COLOURS, LAYER_GROUPS, POINT_SYMBOL, TYPE_STYLE, bandIndex } from "../lib/colors";
-import { denseFrame, fmtTime, frameIndex } from "../lib/replay";
+import { denseFrame, fmtTime, frameIndex, processionState } from "../lib/replay";
 import { basemapFor } from "../lib/basemaps";
 import { sampleHeight, tileHeights } from "../lib/terrain";
 import { useStore } from "../store";
@@ -65,6 +65,7 @@ export default function CesiumView({ runId, syncId, title }: Props) {
   const overlayDs = useRef<Cesium.CustomDataSource | null>(null);
   const modelsDs = useRef<Cesium.CustomDataSource | null>(null);
   const calcDs = useRef<Cesium.CustomDataSource | null>(null);
+  const procDs = useRef<Cesium.CustomDataSource | null>(null);
   const points = useRef<Cesium.PointPrimitiveCollection | null>(null);
   const pointById = useRef<Map<number, Cesium.PointPrimitive>>(new Map());
   const densityPrim = useRef<Cesium.Primitive | null>(null);
@@ -125,6 +126,8 @@ export default function CesiumView({ runId, syncId, title }: Props) {
     viewer.dataSources.add(calcDs.current);
     viewer.dataSources.add(overlayDs.current);
     viewer.dataSources.add(modelsDs.current);
+    procDs.current = new Cesium.CustomDataSource("procession");
+    viewer.dataSources.add(procDs.current);
     points.current = viewer.scene.primitives.add(new Cesium.PointPrimitiveCollection());
     viewerRef.current = viewer;
 
@@ -588,6 +591,59 @@ export default function CesiumView({ runId, syncId, title }: Props) {
         const show = v >= 0.05;
         attrs.show = Cesium.ShowGeometryInstanceAttribute.toValue(show, attrs.show);
         if (show) attrs.color = Cesium.ColorGeometryInstanceAttribute.toValue(cols[bandIndex(v, bands)], attrs.color);
+      }
+    }
+    // akhada procession column and corridors closed to the public at this time
+    const pds = procDs.current;
+    if (pds) {
+      pds.entities.removeAll();
+      if (runData.processions) {
+        const ps = processionState(runData.processions, time);
+        for (const f of features) {
+          if (ps.closedCorridors.has(String(f.id)) && f.geometry.type === "LineString") {
+            pds.entities.add({
+              polyline: {
+                positions: Cesium.Cartesian3.fromDegreesArray((f.geometry.coordinates as number[][]).flat()),
+                width: 5,
+                clampToGround: true,
+                material: new Cesium.PolylineDashMaterialProperty({ color: Cesium.Color.RED, dashLength: 12 }),
+              },
+            });
+          }
+        }
+        for (const p of runData.processions.processions) {
+          const r = p.route;
+          const lines: number[][][] = r.type === "LineString" ? [r.coordinates] : r.coordinates;
+          for (const ln of lines)
+            pds.entities.add({ polyline: { positions: Cesium.Cartesian3.fromDegreesArray(ln.flat()), width: 2, clampToGround: true, material: Cesium.Color.fromCssColorString("#f59e0b").withAlpha(0.6) } });
+        }
+        for (const c of ps.columns) {
+          if (!c.geom) continue;
+          const polys: number[][][][] = c.geom.type === "Polygon" ? [c.geom.coordinates] : c.geom.type === "MultiPolygon" ? c.geom.coordinates : [];
+          let lab: number[] | null = null;
+          for (const rings of polys) {
+            if (!lab) lab = rings[0][0];
+            pds.entities.add({
+              polygon: {
+                hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(rings[0].flat())),
+                material: Cesium.Color.fromCssColorString("#f97316").withAlpha(0.75),
+                classificationType: Cesium.ClassificationType.TERRAIN,
+              },
+            });
+          }
+          if (lab)
+            pds.entities.add({
+              position: Cesium.Cartesian3.fromDegrees(lab[0], lab[1], sampleHeight(terrain, lab[0], lab[1]) + 6),
+              label: {
+                text: `${c.name} · ${c.phase}${c.area > 0 ? ` · ${(c.participants / c.area).toFixed(1)} p/m²` : ""}`,
+                font: "12px sans-serif",
+                showBackground: true,
+                backgroundColor: Cesium.Color.fromCssColorString("#9a3412").withAlpha(0.9),
+                pixelOffset: new Cesium.Cartesian2(0, -20),
+                disableDepthTestDistance: Number.POSITIVE_INFINITY,
+              },
+            });
+        }
       }
     }
     // macroscopic link densities

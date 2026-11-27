@@ -64,6 +64,13 @@ def _fmt(v, nd=1):
     return str(v)
 
 
+def _t(sec) -> str:
+    if sec is None:
+        return "-"
+    sec = int(round(sec))
+    return f"{sec // 60} min {sec % 60:02d} s" if sec >= 60 else f"{sec} s"
+
+
 def _band_colour(v, bands):
     i = 0
     while i < len(bands) and v > bands[i]:
@@ -371,6 +378,34 @@ def run_report(run: dict, site: dict, datasets: list[dict], scenario_cfg, analys
         el.append(Spacer(1, 3))
         el.append(_table(rows, [80 * mm, 45 * mm, 45 * mm]))
         el.append(Paragraph(ev["note"], ss["warn"]))
+    dr = analysis.get("drill")
+    if dr:
+        el.append(Paragraph("8b. Akhada procession and snan drill", ss["Heading2"]))
+        for pr in dr["processions"]:
+            gc = pr.get("ghat_clearance")
+            rows = [["Item", "Value"], ["Procession", f"{pr['name']} ({pr['participants']} participants)"],
+                    ["Route length", f"{pr['route_length_m']:.0f} m" + (f" + return {pr['return_length_m']:.0f} m" if pr['return_length_m'] else "")],
+                    ["Leaves camp / head at ghat", f"{_t(pr['start_s'])} / {_t(pr['head_arrival_s'])}"],
+                    ["Snan", f"{_t(pr['snan_start_s'])} - {_t(pr['snan_end_s'])}"],
+                    ["Route clear", _t(pr["route_clear_s"])],
+                    ["Density inside the column", f"{pr['column_density_ppm2']} p/m2"]]
+            if gc:
+                rows.append(["Ghat cleared", ("not cleared" if gc["cleared_after_s"] is None else f"{_t(gc['cleared_after_s'])} after reservation")
+                             + f"; {gc['public_at_reservation']:.0f} visitors present; " + ("before arrival" if gc["cleared_before_arrival"] else "NOT before arrival")])
+            el.append(_table(rows, [70 * mm, 100 * mm]))
+            el.append(Spacer(1, 3))
+        h = dr["held"]
+        el.append(_table([["Visitors held at barricades / gates", "Value"], ["Peak", f"{h['peak']:.0f} persons" + (f" at {_t(h['peak_at_s'])}" if h["peak_at_s"] is not None else "")],
+                          ["Time with people held", _t(h["duration_s"])],
+                          ["Longest individual wait", _t(h["max_individual_hold_s"]) if h["max_individual_hold_s"] is not None else f"n/a (macroscopic); longest continuous hold {_t(h['longest_continuous_s'])}"],
+                          ["Recovery after last reopening", _t(h["recovery_after_last_reopening_s"]) if h["recovery_after_last_reopening_s"] is not None else "not within run"]],
+                         [70 * mm, 100 * mm]))
+        rows = [["Closed to the public", "From", "To"]]
+        for c in sorted(dr["closures"], key=lambda c: c["from_s"]):
+            rows.append([Paragraph(", ".join(c["names"]) + (" (snan reservation)" if "reserved" in c["reason"] else ""), ss["small"]), _t(c["from_s"]), _t(c["to_s"])])
+        el.append(Spacer(1, 3))
+        el.append(_table(rows, [110 * mm, 30 * mm, 30 * mm]))
+        el.append(Paragraph(dr["note"], ss["small"]))
     el.append(Paragraph("9. Recommended operational interventions (for expert review)", ss["Heading2"]))
     for txt in analysis["interventions"]:
         el.append(Paragraph(f"&bull; {txt}", ss["BodyText"]))

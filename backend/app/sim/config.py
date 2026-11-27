@@ -115,6 +115,34 @@ class Evacuation(BaseModel):
     use_emergency_corridors: bool = True
 
 
+class Procession(BaseModel):
+    """Akhada procession (e.g. Amrit / Shahi Snan) moving to a ghat for its snan slot.
+
+    The head walks the route at ``speed_mps``; each corridor on the route is closed to
+    the public ``clear_before_s`` before the head reaches it and reopens
+    ``reopen_after_s`` after the tail has passed. The destination is reserved for the
+    akhada from ``reserve_before_s`` before the head arrives until the tail has left
+    after the snan; public visitors heading there are sent to ``public_alternative_ids``
+    (or held at the barricades when none is given)."""
+
+    name: str = Field(..., min_length=1, max_length=120)
+    from_id: str = Field(..., description="Gate or area where the procession starts (akhada camp / assembly)")
+    via_ids: list[str] = Field(default_factory=list)
+    to_id: str = Field(..., description="Ghat / bathing area for the snan")
+    return_to_id: str | None = Field(None, description="Where the procession goes after the snan (None = disperses at the ghat)")
+    start_s: float = Field(0, ge=0)
+    speed_mps: float = Field(0.5, gt=0.05, le=2.0)
+    length_m: float = Field(150, gt=0, le=5000, description="Length of the procession column")
+    participants: int = Field(800, ge=1, le=200000)
+    cordon_width_m: float = Field(8, gt=0.5, le=60)
+    clear_before_s: float = Field(180, ge=0, le=7200)
+    reopen_after_s: float = Field(60, ge=0, le=7200)
+    snan_duration_s: float = Field(600, ge=0, le=6 * 3600)
+    reserve_destination: bool = True
+    reserve_before_s: float = Field(600, ge=0, le=7200)
+    public_alternative_ids: list[str] = Field(default_factory=list)
+
+
 class RouteChoice(BaseModel):
     strategy: Literal["shortest_time", "k_shortest_logit"] = "shortest_time"
     k: int = Field(3, ge=1, le=8)
@@ -144,6 +172,7 @@ class ScenarioConfig(BaseModel):
     entry_restrictions: list[EntryRestriction] = Field(default_factory=list)
     diversion: Diversion | None = None
     evacuation: Evacuation | None = None
+    processions: list[Procession] = Field(default_factory=list)
     density_grid_cell_m: float = Field(4.0, ge=1.0, le=50.0)
     threshold_profile_id: int | None = None
 

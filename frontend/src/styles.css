@@ -274,3 +274,6 @@ code { font-family: ui-monospace, monospace; font-size: 11px; color: #1e4fb0; ba
 .toast { padding: 9px 11px; border-radius: 8px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
 .toast.error { background: var(--danger-soft); border-color: #f3b4b4; }
 .toast.success { background: var(--ok-soft); border-color: #bbe8c8; }
+.proc-card { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.proc-card .grid2 select { min-width: 0; width: 100%; }
+.tbl tr.sel td { background: var(--accent-soft); }

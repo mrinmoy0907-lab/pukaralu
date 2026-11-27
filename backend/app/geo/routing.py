@@ -32,6 +32,8 @@ class RoutingError(ValueError):
 
 
 def shortest_path(g: nx.DiGraph, src: int, dst: int) -> list[int]:
+    if src is None or dst is None:
+        raise RoutingError("no reachable destination")
     try:
         return nx.dijkstra_path(g, src, dst, weight="time")
     except (nx.NetworkXNoPath, nx.NodeNotFound) as exc:

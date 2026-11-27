@@ -524,6 +524,58 @@ export default function ScenarioPanel() {
               );
             })()}
           </Section>
+          <Section title="Akhada procession & snan drill" open={!!cfg.processions?.length}>
+            <div className="muted small">
+              Each procession walks from its camp to the snan ghat and back. Corridors on its route close to the public before the head arrives and reopen after
+              the tail has passed; the ghat is cleared and reserved for the snan. Visitors heading there go to the alternative ghats, or wait at the barricades.
+            </div>
+            <RowList
+              items={cfg.processions ?? []}
+              onChange={(v) => upd({ processions: v })}
+              addLabel="procession"
+              make={() => ({
+                name: `Akhada ${(cfg.processions?.length ?? 0) + 1}`,
+                from_id: gates[gates.length - 1]?.value ?? "",
+                via_ids: [],
+                to_id: dests[0]?.value ?? "",
+                return_to_id: exitGates[0]?.value ?? null,
+                start_s: 120,
+                speed_mps: 0.6,
+                length_m: 120,
+                participants: 600,
+                cordon_width_m: 8,
+                clear_before_s: 180,
+                reopen_after_s: 60,
+                snan_duration_s: 600,
+                reserve_destination: true,
+                reserve_before_s: 600,
+                public_alternative_ids: [],
+              })}
+              render={(pc, u) => (
+                <div className="proc-card">
+                  <Txt label="Akhada / procession name" value={pc.name} onChange={(v) => u({ name: v })} />
+                  <div className="grid2">
+                    <Sel label="Starts at (camp)" value={pc.from_id} options={[...gates, ...areas]} onChange={(v) => u({ from_id: v })} />
+                    <Sel label="Snan ghat" value={pc.to_id} options={dests} onChange={(v) => u({ to_id: v })} />
+                    <Sel label="Returns to" value={pc.return_to_id ?? ""} options={[...gates, ...areas]} onChange={(v) => u({ return_to_id: v || null })} allowEmpty="— disperses at ghat —" />
+                    <Sel label="Via (optional)" value={pc.via_ids[0] ?? ""} options={[...gates, ...areas]} onChange={(v) => u({ via_ids: v ? [v] : [] })} allowEmpty="— shortest route —" />
+                    <Num label="Start time" unit="s" value={pc.start_s} onChange={(v) => u({ start_s: v ?? 0 })} />
+                    <Num label="Walking speed" unit="m/s" step={0.05} value={pc.speed_mps} onChange={(v) => u({ speed_mps: v ?? 0.5 })} />
+                    <Num label="Column length" unit="m" value={pc.length_m} onChange={(v) => u({ length_m: v ?? 100 })} />
+                    <Num label="Participants" value={pc.participants} onChange={(v) => u({ participants: v ?? 1 })} />
+                    <Num label="Cordon width" unit="m" value={pc.cordon_width_m} onChange={(v) => u({ cordon_width_m: v ?? 8 })} />
+                    <Num label="Snan duration" unit="s" value={pc.snan_duration_s} onChange={(v) => u({ snan_duration_s: v ?? 0 })} />
+                    <Num label="Close route before head" unit="s" value={pc.clear_before_s} onChange={(v) => u({ clear_before_s: v ?? 0 })} />
+                    <Num label="Reopen after tail" unit="s" value={pc.reopen_after_s} onChange={(v) => u({ reopen_after_s: v ?? 0 })} />
+                    <Num label="Reserve ghat before arrival" unit="s" value={pc.reserve_before_s} onChange={(v) => u({ reserve_before_s: v ?? 0 })} />
+                  </div>
+                  <Check label="Clear and reserve the ghat for the akhada" checked={pc.reserve_destination} onChange={(v) => u({ reserve_destination: v })} />
+                  <div className="muted small">Visitors are sent to these ghats while it is reserved:</div>
+                  <MultiCheck options={dests.filter((d) => d.value !== pc.to_id)} value={pc.public_alternative_ids} onChange={(v) => u({ public_alternative_ids: v })} />
+                </div>
+              )}
+            />
+          </Section>
           <Section title="Advanced (JSON)" open={false}>
             <textarea className="code" rows={10} value={json || JSON.stringify(cfg, null, 1)} onChange={(e) => setJson(e.target.value)} />
             <button
