@@ -138,6 +138,56 @@ export default function ResultsPanel() {
           <div className="alert info small">{a.evacuation.note}</div>
         </Section>
       )}
+      {a.queue_management && (
+        <Section title="Queue management">
+          {a.queue_management.holding_releases.map((h) => (
+            <div key={h.holding_id} className="card">
+              <b>{h.name}</b> <span className="muted small">batch {h.batch_size} every {fmtTime(h.interval_s)}</span>
+              <table className="tbl">
+                <tbody>
+                  <tr><td>Batches / released</td><td>{h.batches} / {fmtNum(h.released, 0)}</td></tr>
+                  <tr><td>Waiting for release (peak / at end)</td><td>{fmtNum(h.queue_peak, 0)} / {fmtNum(h.waiting_at_end, 0)}</td></tr>
+                  <tr><td>Wait for release (mean / max)</td><td>{fmtTime(h.mean_wait_s)} / {fmtTime(h.max_wait_s)}</td></tr>
+                  <tr className={h.keeps_up ? "" : "warn-row"}><td>Ready vs release capacity</td><td>{fmtNum(h.ready_per_h, 0)} vs {fmtNum(h.release_capacity_per_h, 0)} per hour {h.keeps_up ? "✓" : "– queue grows"}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          ))}
+          {s.release_queues && Object.keys(s.release_queues).length > 0 && (
+            <TimeChart title="Waiting for batch release" unit="persons" times={s.times} now={time} series={Object.entries(s.release_queues).map(([h, v]) => ({ key: `r_${h}`, label: h, values: v }))} />
+          )}
+          {a.queue_management.gates.length > 0 && (
+            <table className="tbl">
+              <thead>
+                <tr><th>Gate</th><th>Control</th><th>Admitted</th><th>Stopped</th><th>Queue peak / end</th></tr>
+              </thead>
+              <tbody>
+                {a.queue_management.gates.map((g) => (
+                  <tr key={g.gate_id}>
+                    <td>{g.name}</td>
+                    <td className="small">
+                      {g.max_rate_per_min !== null && `≤ ${g.max_rate_per_min} p/min`}
+                      {g.watch_zone && ` · stop > ${g.stop_above_ppm2} p/m² in ${g.watch_zone}, resume < ${g.resume_below_ppm2}`}
+                    </td>
+                    <td>{fmtNum(g.admitted, 0)}</td>
+                    <td>{fmtTime(g.stopped_s)}</td>
+                    <td>{fmtNum(g.queue_peak, 0)} / {fmtNum(g.queue_at_end, 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {s.gate_states && Object.keys(s.gate_states).length > 0 && (
+            <TimeChart title="Gate state (0 open · 1 metered · 2 stopped)" unit="state" times={s.times} now={time} height={110} series={Object.entries(s.gate_states).map(([g, v]) => ({ key: `g_${g}`, label: g, values: v }))} />
+          )}
+          {a.queue_management.queue_lanes.map((l) => (
+            <div key={l.zone_id} className={`small ${l.time_above_limit_s > 0 ? "warn-text" : ""}`}>
+              Queue lane {l.name}: max {fmtNum(l.max_count, 0)} persons, {l.max_density_ppm2} p/m² (limit {l.limit_ppm2})
+            </div>
+          ))}
+          <div className="muted small">{a.queue_management.note}</div>
+        </Section>
+      )}
       {a.drill && (
         <Section title="Akhada procession & snan drill">
           {a.drill.processions.map((p) => (

@@ -62,6 +62,10 @@ def run_csv_zip(run: dict, analysis: dict, series: dict) -> bytes:
             cols[f"density_ppm2:{z}"] = v["density"]
         rows = [{"t_s": t, **{k: (v[i] if i < len(v) else "") for k, v in cols.items()}} for i, t in enumerate(times)]
         zf.writestr("timeseries.csv", _csv(rows, ["t_s", *cols.keys()]))
+        if analysis.get("queue_management"):
+            qm = analysis["queue_management"]
+            zf.writestr("queue_holding_releases.csv", _csv(qm["holding_releases"]))
+            zf.writestr("queue_gates.csv", _csv(qm["gates"]))
         if analysis.get("drill"):
             dr = analysis["drill"]
             zf.writestr("drill_processions.csv", _csv([{k: v for k, v in pr.items() if k not in ("closures", "ghat_clearance")}

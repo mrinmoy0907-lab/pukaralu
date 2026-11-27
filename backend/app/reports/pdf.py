@@ -378,6 +378,25 @@ def run_report(run: dict, site: dict, datasets: list[dict], scenario_cfg, analys
         el.append(Spacer(1, 3))
         el.append(_table(rows, [80 * mm, 45 * mm, 45 * mm]))
         el.append(Paragraph(ev["note"], ss["warn"]))
+    qm = analysis.get("queue_management")
+    if qm and (qm["holding_releases"] or qm["gates"] or qm["queue_lanes"]):
+        el.append(Paragraph("8a. Queue management", ss["Heading2"]))
+        if qm["holding_releases"]:
+            rows = [["Holding area", "Batch / interval", "Released", "Waiting peak / end", "Wait mean / max", "Ready vs capacity per h"]]
+            for h in qm["holding_releases"]:
+                rows.append([Paragraph(h["name"], ss["small"]), f"{h['batch_size']} / {_t(h['interval_s'])}", f"{h['released']:.0f}",
+                             f"{h['queue_peak']:.0f} / {h['waiting_at_end']:.0f}", f"{_t(h['mean_wait_s'])} / {_t(h['max_wait_s'])}",
+                             f"{h['ready_per_h']:.0f} vs {h['release_capacity_per_h']:.0f}" + ("" if h["keeps_up"] else " (grows)")])
+            el.append(_table(rows, [38 * mm, 25 * mm, 18 * mm, 28 * mm, 30 * mm, 36 * mm]))
+        if qm["gates"]:
+            rows = [["Gate", "Control", "Admitted", "Stopped", "Queue peak / end"]]
+            for g in qm["gates"]:
+                ctl = (f"<= {g['max_rate_per_min']} p/min " if g["max_rate_per_min"] is not None else "") + \
+                      (f"stop > {g['stop_above_ppm2']} p/m2 in {g['watch_zone']}" if g["watch_zone"] else "")
+                rows.append([Paragraph(g["name"], ss["small"]), Paragraph(ctl, ss["small"]), f"{g['admitted']:.0f}", _t(g["stopped_s"]),
+                             f"{g['queue_peak']:.0f} / {g['queue_at_end']:.0f}"])
+            el.append(Spacer(1, 3))
+            el.append(_table(rows, [40 * mm, 60 * mm, 20 * mm, 22 * mm, 30 * mm]))
     dr = analysis.get("drill")
     if dr:
         el.append(Paragraph("8b. Akhada procession and snan drill", ss["Heading2"]))

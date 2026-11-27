@@ -131,7 +131,7 @@ class CTMEngine:
             newP = P * 2
             for ls in links.values():
                 ls.N = np.pad(ls.N, ((0, 0), (0, newP - P)))
-            for d in (node_queue, entry_queue, reservoir_by_c):
+            for d in (node_queue, entry_queue, reservoir_by_c, release_pool):
                 for k in d:
                     d[k] = np.pad(d[k], (0, newP - P))
             P = newP
@@ -178,6 +178,20 @@ class CTMEngine:
         node_queue: dict[int, np.ndarray] = {}  # pedestrians waiting at a node (inside an area)
         entry_queue: dict[int, np.ndarray] = {}  # outside the site at entry gates
         reservoir_by_c: dict[int, np.ndarray] = {}  # dwelling pedestrians per area node, by commodity
+        release_pool: dict[int, np.ndarray] = {}  # holding-area visitors waiting for their batch release
+        from .queues import GateController, ReleaseController
+
+        gate_ctrl = {model.gates[gm.gate_id].node: GateController(gm) for gm in cfg.gate_metering
+                     if model.gates.get(gm.gate_id) is not None and model.gates[gm.gate_id].node is not None}
+        rel_ctrl = {model.areas[hr.holding_id].node: ReleaseController(hr) for hr in cfg.holding_releases
+                    if model.areas.get(hr.holding_id) is not None and model.areas[hr.holding_id].node is not None}
+        rel_in_cum = {n: 0.0 for n in rel_ctrl}
+        rel_out_cum = {n: 0.0 for n in rel_ctrl}
+        rel_series = {n: [] for n in rel_ctrl}
+        rel_in_series = {n: [] for n in rel_ctrl}
+        rel_out_series = {n: [] for n in rel_ctrl}
+        gate_state_series = {n: [] for n in gate_ctrl}
+        admitted_cum = {n: 0.0 for n in gate_ctrl}
         area_of_node = {a.node: a for a in model.areas.values() if a.node is not None}
         storage = {a.node: STORAGE_FACTOR * JAM_DENSITY * a.usable_area for a in area_of_node.values()}
         gate_of_node = {g.node: g for g in model.gates.values() if g.node is not None}
@@ -259,7 +273,8 @@ class CTMEngine:
                 ys.append(ls.pts[:, :, 1].ravel())
                 ws.append(np.repeat(tot / m, m))
             for node, pts in area_pts.items():
-                n_here = float(reservoir_by_c.get(node, np.zeros(1)).sum() + node_queue.get(node, np.zeros(1)).sum())
+                n_here = float(reservoir_by_c.get(node, np.zeros(1)).sum() + node_queue.get(node, np.zeros(1)).sum()
+                               + release_pool.get(node, np.zeros(1)).sum())
                 n_here += extra.get(node, 0.0)
                 # always include the points (weight 0 when empty) so the point set is static
                 xs.append(pts[:, 0])
@@ -271,6 +286,18 @@ class CTMEngine:
             w = np.concatenate(ws) if ws else np.zeros(0)
             flows = {cid: sec_acc[cid] for cid in sec_acc}
             rec.record_frame(t, x, y, weights=w, section_flow=flows, static_points=True)
+            for n_, rc_ in rel_ctrl.items():
+                rel_series[n_].append(round(float(release_pool.get(n_, np.zeros(1)).sum()), 2))
+                rel_in_series[n_].append(round(rel_in_cum[n_], 2))
+                rel_out_series[n_].append(round(rel_out_cum[n_], 2))
+            for n_, gc_ in gate_ctrl.items():
+                z = gc_.cfg.watch_zone_id
+                if z and z in rec.zone_counts:
+                    n_ev = len(gc_.events)
+                    gc_.observe(t, rec.zone_counts[z][-1] / max(model.zones[z]["usable_area"], 1.0))
+                    for te, txt in gc_.events[n_ev:]:
+                        events.append({"t": round(te, 1), "type": "gate", "text": txt})
+                gate_state_series[n_].append(gc_.state)
             for cid in sec_acc:
                 sec_acc[cid] = 0.0
             queued_series.append(round(congested, 2))
@@ -395,6 +422,10 @@ class CTMEngine:
 
             if ev and not evacuating and t >= ev.trigger_s:
                 evacuating = True
+                for n_, pool in release_pool.items():  # waiting visitors evacuate too
+                    nq_ = node_queue[n_] = _fit(node_queue.get(n_, np.zeros(P)), len(pool))
+                    nq_[: len(pool)] += pool
+                    pool[:] = 0
                 if ev.stop_arrivals:
                     turned_away = sum(float(q.sum()) for q in entry_queue.values())
                     for k in entry_queue:
@@ -453,7 +484,15 @@ class CTMEngine:
                 if node in node_queue and node_queue[node].sum() > 1e-12:
                     senders.append((("nq", node), _fit(node_queue[node], P).copy()))
                 if node in entry_queue and entry_queue[node].sum() > 1e-12:
-                    senders.append((("eq", node), _fit(entry_queue[node], P).copy()))
+                    v_eq = _fit(entry_queue[node], P).copy()
+                    gc = gate_ctrl.get(node)
+                    if gc is not None:
+                        allow = gc.allowance()
+                        tot_eq = float(v_eq.sum())
+                        if allow < tot_eq:
+                            v_eq *= allow / tot_eq if tot_eq > 0 else 0.0
+                    if v_eq.sum() > 1e-12:
+                        senders.append((("eq", node), v_eq))
                 if not senders:
                     continue
                 # demand per target
@@ -502,6 +541,9 @@ class CTMEngine:
                         node_queue[node][cid] -= f
                     else:
                         entry_queue[node][cid] -= f
+                        if node in gate_ctrl:
+                            gate_ctrl[node].admitted(f)
+                            admitted_cum[node] += f
                         g = gate_of_node.get(node)
                         if g is not None and g.id in entered_cum:
                             entered_cum[g.id] += f
@@ -536,6 +578,22 @@ class CTMEngine:
                     elif lid in outflow_last:
                         sec_acc[cid_] += float(outflow_last[lid].sum())
 
+            for gc in gate_ctrl.values():
+                gc.tick(dt)
+            # ---------- batch release from holding areas
+            for node, rc in rel_ctrl.items():
+                n_rel = rc.due(t)
+                pool = release_pool.get(node)
+                if n_rel and pool is not None and pool.sum() > 1e-9:
+                    amt = min(n_rel, float(pool.sum()))
+                    move = pool * (amt / float(pool.sum()))
+                    pool -= move
+                    nq = node_queue[node] = _fit(node_queue.get(node, np.zeros(P)), len(move))
+                    nq[: len(move)] += move
+                    rc.released += amt
+                    rel_out_cum[node] += amt
+                    events.append({"t": round(t, 1), "type": "release", "text": f"{amt:.0f} released from {area_of_node[node].name}"})
+
             # ---------- reservoir releases (first-order dwell)
             for node, r in list(reservoir_by_c.items()):
                 for cid in np.flatnonzero(r > 1e-9):
@@ -556,6 +614,14 @@ class CTMEngine:
                         warn(f"pedestrians in {area_of_node[node].name} cannot continue ({exc})")
                         continue
                     r[cid] -= amt
+                    if node in rel_ctrl and c.end == "dwell" and c.target == area_of_node[node].id:
+                        # holding visitors who have waited long enough join the batch-release queue
+                        pool = release_pool[node] = _fit(release_pool.get(node, np.zeros(P)), P)
+                        for c2, pr in opts:
+                            pool = release_pool[node] = _fit(release_pool[node], P)
+                            pool[c2] += amt * pr
+                        rel_in_cum[node] += amt
+                        continue
                     nq = node_queue.setdefault(node, np.zeros(P))
                     nq = node_queue[node] = _fit(nq, P)
                     for c2, pr in opts:
@@ -570,7 +636,7 @@ class CTMEngine:
                 raise Cancelled()
 
         in_site = sum(float(ls.N.sum()) for ls in links.values()) + sum(float(v.sum()) for v in node_queue.values()) \
-            + sum(float(v.sum()) for v in reservoir_by_c.values())
+            + sum(float(v.sum()) for v in reservoir_by_c.values()) + sum(float(v.sum()) for v in release_pool.values())
         if evac_info is not None:
             evac_info["exited"] = evac_exited
         return {
@@ -595,6 +661,12 @@ class CTMEngine:
             "evacuation": evac_info,
             "link_frames": link_frames,
             "held": held_series,
+            "release": {area_of_node[n].id: {"queue": rel_series[n], "in_cum": rel_in_series[n], "out_cum": rel_out_series[n],
+                                              "batches": rel_ctrl[n].batches, "released": rel_ctrl[n].released,
+                                              "waiting_at_end": float(release_pool.get(n, np.zeros(1)).sum())}
+                        for n in rel_ctrl},
+            "gates": {gate_of_node[n].id: {"state": gate_state_series[n], "stopped_s": gate_ctrl[n].stopped_s,
+                                            "admitted": admitted_cum[n]} for n in gate_ctrl},
             "hold_durations": [],
             "cleared_from": cleared_from,
             "wall_time_s": time.time() - t_wall,

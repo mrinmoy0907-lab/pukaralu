@@ -127,6 +127,8 @@ export interface ScenarioConfig {
     use_emergency_corridors: boolean;
   };
   processions?: ProcessionCfg[];
+  holding_releases?: { holding_id: string; interval_s: number; batch_size: number; first_release_s: number }[];
+  gate_metering?: { gate_id: string; max_rate_per_min: number | null; watch_zone_id: string | null; stop_above_ppm2: number; resume_below_ppm2: number }[];
   density_grid_cell_m: number;
   threshold_profile_id: number | null;
 }
@@ -247,7 +249,16 @@ export interface Bottleneck {
   cell_index?: number[];
 }
 
+export interface QueueMgmt {
+  holding_releases: { holding_id: string; name: string; interval_s: number; batch_size: number; batches: number; released: number; waiting_at_end: number; queue_peak: number; mean_wait_s: number; max_wait_s: number; release_capacity_per_h: number; ready_per_h: number; keeps_up: boolean }[];
+  gates: { gate_id: string; name: string; max_rate_per_min: number | null; watch_zone: string | null; stop_above_ppm2: number | null; resume_below_ppm2: number | null; admitted: number; stopped_s: number; queue_peak: number; queue_at_end: number }[];
+  queue_lanes: { zone_id: string; name: string; max_count: number; max_density_ppm2: number; limit_ppm2: number; time_above_limit_s: number }[];
+  interventions: string[];
+  note: string;
+}
+
 export interface Analysis {
+  queue_management?: QueueMgmt | null;
   drill?: DrillInfo | null;
   summary: Summary;
   zones: {
@@ -314,6 +325,8 @@ export interface Series {
   holding_occupancy_pct: Record<string, number[]>;
   events: { t: number; type: string; text: string }[];
   held?: number[];
+  release_queues?: Record<string, number[]>;
+  gate_states?: Record<string, number[]>;
 }
 
 export interface GridDef {

@@ -298,6 +298,8 @@ def build_site_model(
                     warnings.append(f"{t} {fid} must be a polygon; ignored for simulation")
                     continue
             walkable_geoms.append(geom)
+            if t == "queue_lane":
+                zones[fid] = {"id": fid, "name": name, "kind": "queue_lane", "polygon": geom}
             surface = p.get("surface") or (t if t in ("steps", "ramp") else "path")
             if SURFACE_SPEED_FACTOR.get(surface, 1.0) < 1.0:
                 speed_zones.append((geom, SURFACE_SPEED_FACTOR[surface]))

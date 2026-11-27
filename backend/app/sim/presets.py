@@ -25,6 +25,7 @@ PRESETS = [
     ("transit_surge", "Transit-hub arrival surge"),
     ("route_failure", "Failure of a planned route requiring an alternative"),
     ("akhada_procession", "Akhada procession and snan drill"),
+    ("queue_management", "Holding-area batch release and gate metering"),
 ]
 
 DESCRIPTIONS = {
@@ -38,6 +39,8 @@ DESCRIPTIONS = {
     "evacuation": "Ghat, bathing and plaza areas are occupied; an evacuation is triggered and routed with the capacity-aware planner.",
     "transit_surge": "A surge of arrivals from the transit hub / bus terminal for five minutes.",
     "route_failure": "A corridor on the main route fails mid-run; pedestrians are re-routed to alternatives.",
+    "queue_management": ("Peak arrivals are held in holding areas and released in batches every 5 minutes; the main "
+                         "entry gate is metered and stops admitting while the first holding area is too dense."),
     "akhada_procession": ("An akhada procession walks from its camp to the main ghat for its snan slot and back out. "
                           "Corridors close ahead of it and reopen behind it; the ghat is cleared and reserved; visitors "
                           "are sent to the alternative ghat or held at barricades."),
@@ -165,6 +168,13 @@ def build_presets(features: list[dict], origin) -> dict[str, dict]:
                       "length_m": 120, "participants": 600, "cordon_width_m": 8, "clear_before_s": 180,
                       "reopen_after_s": 60, "snan_duration_s": 300, "reserve_destination": True,
                       "reserve_before_s": 600, "public_alternative_ids": [a.id for a in alts]}])
+    if holding:
+        presets["queue_management"] = base(
+            "Holding-area batch release and gate metering", rate=120, key="queue_management",
+            holding_stops=[{"holding_id": h.id, "share": round(1.0 / len(holding), 3), "dwell_s": 60} for h in holding],
+            holding_releases=[{"holding_id": h.id, "interval_s": 300, "batch_size": 400, "first_release_s": 300} for h in holding],
+            gate_metering=[{"gate_id": entries[0].id, "max_rate_per_min": 100, "watch_zone_id": holding[0].id,
+                            "stop_above_ppm2": 1.5, "resume_below_ppm2": 1.0}])
     for key, cfg in presets.items():
         cfg["description"] = cfg.get("description") or DESCRIPTIONS[key]
     return presets

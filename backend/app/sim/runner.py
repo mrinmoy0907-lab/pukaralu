@@ -52,6 +52,8 @@ def _dump(path: Path, obj) -> None:
 
 
 def _np_default(o):
+    if isinstance(o, np.bool_):
+        return bool(o)
     if isinstance(o, (np.floating,)):
         return float(o)
     if isinstance(o, (np.integer,)):
@@ -143,6 +145,8 @@ def run_scenario(features: list[dict], origin, cfg_dict: dict, profile: dict, ou
         "sections": sections,
     }
     series["held"] = result.get("held") or []
+    series["release_queues"] = {h: r["queue"] for h, r in (result.get("release") or {}).items()}
+    series["gate_states"] = {g: r["state"] for g, r in (result.get("gates") or {}).items()}
     if cfg.processions:
         _dump(out_dir / "processions.json.gz", procession_frames(model, cfg, rec.times))
     _dump(out_dir / "series.json.gz", series)

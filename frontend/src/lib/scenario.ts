@@ -51,6 +51,8 @@ export function emptyConfig(name = "New scenario"): ScenarioConfig {
     diversion: null,
     evacuation: null,
     processions: [],
+    holding_releases: [],
+    gate_metering: [],
     density_grid_cell_m: 4,
     threshold_profile_id: null,
   };

@@ -524,6 +524,47 @@ export default function ScenarioPanel() {
               );
             })()}
           </Section>
+          <Section title="Queue management" open={!!(cfg.holding_releases?.length || cfg.gate_metering?.length)}>
+            <div className="muted small">
+              Batch release from holding areas: visitors who have waited the holding dwell time join a first-come-first-served queue; every interval a batch is let
+              out towards the ghat. (The holding area must be a holding stop above.)
+            </div>
+            <RowList
+              items={cfg.holding_releases ?? []}
+              onChange={(v) => upd({ holding_releases: v })}
+              addLabel="batch release"
+              make={() => ({ holding_id: holdings[0]?.value ?? "", interval_s: 300, batch_size: 500, first_release_s: 0 })}
+              render={(d, u) => (
+                <>
+                  <Sel value={d.holding_id} options={holdings} onChange={(v) => u({ holding_id: v })} />
+                  <Num label="every s" value={d.interval_s} onChange={(v) => u({ interval_s: v ?? 300 })} />
+                  <Num label="batch" value={d.batch_size} onChange={(v) => u({ batch_size: v ?? 1 })} />
+                  <Num label="first at s" value={d.first_release_s} onChange={(v) => u({ first_release_s: v ?? 0 })} />
+                </>
+              )}
+            />
+            <div className="muted small">
+              Gate admission: limit the admission rate, and/or stop admitting while a zone is above a density and resume below a lower density.
+            </div>
+            <RowList
+              items={cfg.gate_metering ?? []}
+              onChange={(v) => upd({ gate_metering: v })}
+              addLabel="gate control"
+              make={() => ({ gate_id: entryGates[0]?.value ?? "", max_rate_per_min: 60, watch_zone_id: null, stop_above_ppm2: 2.5, resume_below_ppm2: 1.5 })}
+              render={(d, u) => (
+                <div className="proc-card">
+                  <div className="grid2">
+                    <Sel label="Gate" value={d.gate_id} options={entryGates} onChange={(v) => u({ gate_id: v })} />
+                    <Num label="Max admission" unit="p/min" value={d.max_rate_per_min} onChange={(v) => u({ max_rate_per_min: v })} />
+                    <Sel label="Watch zone" value={d.watch_zone_id ?? ""} options={zones} onChange={(v) => u({ watch_zone_id: v || null })} allowEmpty="— none —" />
+                    <span />
+                    <Num label="Stop above" unit="p/m²" step={0.1} value={d.stop_above_ppm2} onChange={(v) => u({ stop_above_ppm2: v ?? 2.5 })} />
+                    <Num label="Resume below" unit="p/m²" step={0.1} value={d.resume_below_ppm2} onChange={(v) => u({ resume_below_ppm2: v ?? 1.5 })} />
+                  </div>
+                </div>
+              )}
+            />
+          </Section>
           <Section title="Akhada procession & snan drill" open={!!cfg.processions?.length}>
             <div className="muted small">
               Each procession walks from its camp to the snan ghat and back. Corridors on its route close to the public before the head arrives and reopen after

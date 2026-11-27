@@ -115,6 +115,35 @@ class Evacuation(BaseModel):
     use_emergency_corridors: bool = True
 
 
+class HoldingRelease(BaseModel):
+    """Batch release from a holding area: visitors who have waited at least the holding
+    dwell time join a first-come-first-served release queue; every ``interval_s`` up to
+    ``batch_size`` of them are let out towards the ghat."""
+
+    holding_id: str
+    interval_s: float = Field(300, gt=0, le=7200)
+    batch_size: int = Field(500, ge=1, le=100000)
+    first_release_s: float = Field(0, ge=0)
+
+
+class GateMeter(BaseModel):
+    """Admission control at an entry gate: at most ``max_rate_per_min`` admitted; optionally
+    admission stops while ``watch_zone_id`` is above ``stop_above_ppm2`` and resumes
+    when it falls below ``resume_below_ppm2``."""
+
+    gate_id: str
+    max_rate_per_min: float | None = Field(None, ge=0, le=10000)
+    watch_zone_id: str | None = None
+    stop_above_ppm2: float = Field(2.5, gt=0, le=10)
+    resume_below_ppm2: float = Field(1.5, gt=0, le=10)
+
+    @model_validator(mode="after")
+    def _hyst(self):
+        if self.resume_below_ppm2 > self.stop_above_ppm2:
+            raise ValueError("resume_below_ppm2 must not exceed stop_above_ppm2")
+        return self
+
+
 class Procession(BaseModel):
     """Akhada procession (e.g. Amrit / Shahi Snan) moving to a ghat for its snan slot.
 
@@ -173,6 +202,8 @@ class ScenarioConfig(BaseModel):
     diversion: Diversion | None = None
     evacuation: Evacuation | None = None
     processions: list[Procession] = Field(default_factory=list)
+    holding_releases: list[HoldingRelease] = Field(default_factory=list)
+    gate_metering: list[GateMeter] = Field(default_factory=list)
     density_grid_cell_m: float = Field(4.0, ge=1.0, le=50.0)
     threshold_profile_id: int | None = None
 

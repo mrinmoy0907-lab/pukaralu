@@ -131,6 +131,19 @@ class TripPlanner:
                 if a.exit_gate_id not in m.gates and a.exit_gate_id not in m.areas:
                     errors.append(f"evacuation assignment: unknown exit '{a.exit_gate_id}'")
         errors += self._proc_errors
+        for hr in cfg.holding_releases:
+            a = m.areas.get(hr.holding_id)
+            if a is None or a.pk_type != "holding_area":
+                errors.append(f"holding release: '{hr.holding_id}' is not a holding area")
+            elif not any(h.holding_id == hr.holding_id for h in cfg.holding_stops):
+                errors.append(f"holding release: nobody is routed through '{hr.holding_id}' (add it as a holding stop)")
+        for gm in cfg.gate_metering:
+            if gm.gate_id not in m.gates:
+                errors.append(f"gate metering: unknown gate '{gm.gate_id}'")
+            if gm.watch_zone_id and gm.watch_zone_id not in m.zones:
+                errors.append(f"gate metering: unknown zone '{gm.watch_zone_id}'")
+            if gm.max_rate_per_min is None and not gm.watch_zone_id:
+                errors.append(f"gate metering at '{gm.gate_id}': set a maximum rate and/or a zone to watch")
         for pc in cfg.processions:
             for fid in [pc.from_id, *pc.via_ids, pc.to_id, *([pc.return_to_id] if pc.return_to_id else [])]:
                 if fid not in m.gates and fid not in m.areas:

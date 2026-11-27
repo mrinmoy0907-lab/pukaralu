@@ -55,6 +55,8 @@ class AgentState:
     zone_at_trigger: str | None = None
     held_since: float | None = None  # waiting at a barricade (route closed by a procession / closure)
     last_try: float = 0.0
+    waiting_release: bool = False  # in a holding area's batch-release queue
+    ready_t: float = 0.0
 
 
 def _sample_in(poly, rng, n=1, tries=200):
@@ -311,6 +313,10 @@ class JuPedSimEngine:
             last_xy.clear()
             last_xy.update({aid: (xs[i], ys[i]) for i, aid in enumerate(ids)})
             queued_series.append(nq)
+            for hid in rel_series:
+                rel_series[hid].append(sum(1 for a_ in rel_queue[hid] if a_ in agents and agents[a_].waiting_release))
+            for gid_, gc_ in gate_ctrl.items():
+                gate_state_series[gid_].append(gc_.state)
             held_series.append(sum(1 for i in ids if agents[i].state == "held")
                                + sum(len(queues[g]) for g in blocked_gates))
             rec.record_frame(t, xs_a, ys_a, ids=ids_a)
@@ -324,6 +330,19 @@ class JuPedSimEngine:
             exit_series.setdefault(g_.id, [])
 
         held_series: list[int] = []
+        from .queues import GateController, ReleaseController
+
+        gate_ctrl = {gm.gate_id: GateController(gm) for gm in cfg.gate_metering}
+        rel_ctrl = {hr.holding_id: ReleaseController(hr) for hr in cfg.holding_releases}
+        rel_queue: dict[str, list[int]] = {h: [] for h in rel_ctrl}
+        rel_waits: dict[str, list[float]] = {h: [] for h in rel_ctrl}
+        rel_series: dict[str, list[int]] = {h: [] for h in rel_ctrl}
+        gate_state_series: dict[str, list[int]] = {g: [] for g in gate_ctrl}
+        admitted_cum: dict[str, int] = {g: 0 for g in gate_ctrl}
+        watch_zones = {gm.watch_zone_id for gm in cfg.gate_metering if gm.watch_zone_id}
+        watch_geom = {z: model.zones[z]["usable"] for z in watch_zones}
+        for g_ in watch_geom.values():
+            shapely.prepare(g_)
         hold_durations: list[float] = []
         blocked_gates: set[str] = set()
         cleared_from: dict[str, int] = {}
@@ -409,9 +428,13 @@ class JuPedSimEngine:
                             queues[d.gate_id].extend([t] * k)
                             arrivals_cum[d.gate_id] += k
             # place queued arrivals into the simulation if there is space
+            for gc in gate_ctrl.values():
+                gc.tick(dt)
             for gid, q in queues.items():
                 placed = 0
-                while q and placed < 20:
+                gc = gate_ctrl.get(gid)
+                limit = 20 if gc is None else min(20, int(gc.allowance()) if gc.allowance() != float("inf") else 20)
+                while q and placed < limit:
                     cand = _sample_in(spawn_geom[gid], rng, 1, tries=30)
                     if not cand or any(True for _ in sim.agents_in_range(cand[0], 2 * cfg.agent_radius_m + 0.1)):
                         break
@@ -429,6 +452,9 @@ class JuPedSimEngine:
                         blocked_gates.add(gid)
                         break
                     placed += 1
+                if gc is not None and placed:
+                    gc.admitted(placed)
+                    admitted_cum[gid] += placed
 
             sim.iterate()
             for aid in sim.removed_agents():
@@ -483,6 +509,13 @@ class JuPedSimEngine:
                             st.dwell_until = t + leg.dwell_s * rng.uniform(0.75, 1.25)
                             pool = area_pool[st.area]
                             _assign(aid, ds_journey, ds_stage, pool[rng.integers(len(pool))])
+                    elif st.state == "dwell" and st.waiting_release:
+                        pass
+                    elif (st.state == "dwell" and t >= st.dwell_until and not st.evacuee and st.area in rel_ctrl
+                          and st.plan[st.leg].kind == "dwell" and st.plan[st.leg].target_id == st.area):
+                        st.waiting_release = True
+                        st.ready_t = t
+                        rel_queue[st.area].append(aid)
                     elif st.state == "dwell" and t >= st.dwell_until and not st.evacuee:
                         st.leg += 1
                         if st.leg >= len(st.plan):
@@ -506,6 +539,38 @@ class JuPedSimEngine:
                                 f = min(f, fac)
                         ag.model.desired_speed = st.speed * f
 
+            if step % check_every == 0 and rel_ctrl:
+                for hid, rc in rel_ctrl.items():
+                    n_rel = int(rc.due(t))
+                    if not n_rel:
+                        continue
+                    batch, rel_queue[hid] = rel_queue[hid][:n_rel], rel_queue[hid][n_rel:]
+                    for aid in batch:
+                        st = agents.get(aid)
+                        if st is None or not st.waiting_release:
+                            continue
+                        st.waiting_release = False
+                        rel_waits[hid].append(t - st.ready_t)
+                        rc.released += 1
+                        st.leg += 1
+                        if st.leg >= len(st.plan):
+                            st.plan.append(LegSpec("exit", None))
+                        try:
+                            start_leg(aid, st, model.areas[hid].node, t, sim.agent(aid).position)
+                        except RoutingError:
+                            st.leg -= 1
+                            hold(aid, st, t, sim.agent(aid).position)
+                    if batch:
+                        events.append({"t": round(t, 1), "type": "release", "text": f"{len(batch)} released from {model.areas[hid].name}"})
+            if gate_ctrl and step % (check_every * 4) == 0 and watch_geom:
+                pos = np.array([sim.agent(a).position for a in agents]) if agents else np.zeros((0, 2))
+                dens = {z: (float(shapely.contains_xy(g_, pos[:, 0], pos[:, 1]).sum()) if len(pos) else 0.0) / max(model.zones[z]["usable_area"], 1.0)
+                        for z, g_ in watch_geom.items()}
+                for gc in gate_ctrl.values():
+                    n_ev = len(gc.events)
+                    gc.observe(t, dens.get(gc.cfg.watch_zone_id))
+                    for te, txt in gc.events[n_ev:]:
+                        events.append({"t": round(te, 1), "type": "gate", "text": txt})
             if step % out_every == 0:
                 record(t)
             if progress and step % 200 == 0:
@@ -537,6 +602,13 @@ class JuPedSimEngine:
             "held": held_series,
             "hold_durations": hold_durations + [n_steps * dt - st.held_since for st in agents.values() if st.held_since is not None],
             "cleared_from": cleared_from,
+            "release": {h: {"queue": rel_series[h], "waits": rel_waits[h], "batches": rel_ctrl[h].batches,
+                            "released": rel_ctrl[h].released,
+                            "waiting_at_end": sum(1 for a_ in rel_queue[h] if a_ in agents and agents[a_].waiting_release),
+                            "waits_open": [n_steps * dt - agents[a_].ready_t for a_ in rel_queue[h] if a_ in agents and agents[a_].waiting_release]}
+                        for h in rel_ctrl},
+            "gates": {g: {"state": gate_state_series[g], "stopped_s": gate_ctrl[g].stopped_s, "admitted": admitted_cum[g]}
+                      for g in gate_ctrl},
             "wall_time_s": time.time() - t_wall,
         }
 
@@ -572,6 +644,7 @@ class JuPedSimEngine:
             path = opts[rng.choice(len(opts), p=p / p.sum())][0]
             target = planner.node_target_id(path[-1])
             st.evacuee = True
+            st.waiting_release = False
             st.plan = [LegSpec("exit", target)]
             st.leg = 0
             st.state = "move"

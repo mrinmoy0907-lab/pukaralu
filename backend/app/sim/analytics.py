@@ -335,12 +335,17 @@ def analyse(result: dict, model: SiteModel, cfg: ScenarioConfig, profile: dict) 
         "wall_time_s": round(result.get("wall_time_s", 0), 1),
     }
     interventions = _interventions(summary, zone_rows, bottlenecks, holding, exits, evac, corridor_flow, profile)
+    qm = _queue_mgmt(result, model, cfg, rec, profile, zone_rows) if (cfg.holding_releases or cfg.gate_metering
+                                                                         or any(z["kind"] == "queue_lane" for z in zone_rows)) else None
+    if qm:
+        interventions = qm["interventions"] + interventions
     drill = _drill(result, model, cfg, profile, rec, grid) if cfg.processions else None
     if drill:
         summary["held_peak"] = drill["held"]["peak"]
         summary["held_duration_s"] = drill["held"]["duration_s"]
         interventions = drill["interventions"] + interventions
     return {
+        "queue_management": qm,
         "drill": drill,
         "summary": summary,
         "zones": zone_rows,
@@ -528,3 +533,74 @@ def _drill(result: dict, model: SiteModel, cfg: ScenarioConfig, profile: dict, r
             "interventions": notes,
             "note": ("Drill estimate. The procession itself is not simulated as individuals: its column occupies the "
                      "cordoned route, which is closed to the public in the windows shown. Zone counts are public only.")}
+
+
+def _queue_mgmt(result: dict, model: SiteModel, cfg: ScenarioConfig, rec, profile: dict, zone_rows: list[dict]) -> dict:
+    """Batch release at holding areas, gate admission metering and queue lanes."""
+    times = rec.times
+    dt_out = cfg.output_interval_s
+    notes = []
+    releases = []
+    rel = result.get("release") or {}
+    for hr in cfg.holding_releases:
+        r = rel.get(hr.holding_id)
+        if r is None:
+            continue
+        q = r["queue"]
+        if "waits" in r:  # agent-based: exact waits per person
+            w = list(r["waits"]) + list(r.get("waits_open") or [])
+            mean_w = float(np.mean(w)) if w else 0.0
+            max_w = float(np.max(w)) if w else 0.0
+        else:  # macroscopic: FIFO waits from cumulative curves
+            mean_w, max_w = _wait_from_curves(times, r["in_cum"], r["out_cum"])
+            if r["waiting_at_end"] > 0.5 and r["in_cum"]:
+                served = r["out_cum"][-1]
+                t_first = float(np.interp(served, r["in_cum"], times)) if r["in_cum"][-1] > served else times[-1]
+                max_w = max(max_w, times[-1] - t_first)
+        capacity_ph = hr.batch_size / hr.interval_s * 3600.0
+        # demand: people becoming ready per hour over the second half of the run
+        k = len(times) // 2
+        if "in_cum" in r:
+            inflow_ph = (r["in_cum"][-1] - r["in_cum"][k]) / max(times[-1] - times[k], 1.0) * 3600.0
+        else:
+            ready = r["released"] + r["waiting_at_end"]
+            inflow_ph = ready / max(times[-1], 1.0) * 3600.0
+        row = {"holding_id": hr.holding_id, "name": model.areas[hr.holding_id].name, "interval_s": hr.interval_s,
+               "batch_size": hr.batch_size, "batches": r["batches"], "released": round(float(r["released"]), 1),
+               "waiting_at_end": round(float(r["waiting_at_end"]), 1), "queue_peak": round(max(q), 1) if q else 0,
+               "mean_wait_s": round(mean_w, 1), "max_wait_s": round(max_w, 1),
+               "release_capacity_per_h": round(capacity_ph), "ready_per_h": round(inflow_ph),
+               "keeps_up": bool(inflow_ph <= capacity_ph * 1.02)}
+        releases.append(row)
+        if not row["keeps_up"]:
+            need = inflow_ph * hr.interval_s / 3600.0
+            notes.append(f"{row['name']}: visitors become ready at about {inflow_ph:.0f}/h but releases allow {capacity_ph:.0f}/h; "
+                         f"the release queue keeps growing. Release about {need:.0f} per batch every {hr.interval_s:.0f} s, "
+                         "or shorten the interval, if the ghat can take it.")
+        if max_w > float(profile.get("queue_wait_limit_s", 900)):
+            notes.append(f"{row['name']}: longest wait for release {max_w / 60:.0f} min exceeds the configured limit.")
+    gates = []
+    gr = result.get("gates") or {}
+    for gm in cfg.gate_metering:
+        g = gr.get(gm.gate_id)
+        if g is None:
+            continue
+        qser = (result.get("queues") or {}).get(gm.gate_id) or []
+        row = {"gate_id": gm.gate_id, "name": model.gates[gm.gate_id].name, "max_rate_per_min": gm.max_rate_per_min,
+               "watch_zone": model.zones[gm.watch_zone_id]["name"] if gm.watch_zone_id else None,
+               "stop_above_ppm2": gm.stop_above_ppm2 if gm.watch_zone_id else None,
+               "resume_below_ppm2": gm.resume_below_ppm2 if gm.watch_zone_id else None,
+               "admitted": round(float(g["admitted"]), 1), "stopped_s": round(float(g["stopped_s"]), 1),
+               "queue_peak": round(max(qser), 1) if qser else 0, "queue_at_end": round(qser[-1], 1) if qser else 0}
+        gates.append(row)
+        if row["stopped_s"] > 0.25 * cfg.duration_s:
+            notes.append(f"Admission at {row['name']} was stopped for {row['stopped_s'] / 60:.0f} min because {row['watch_zone']} was too dense; "
+                         "divert arrivals to other gates or add holding capacity upstream.")
+    lanes = [{"zone_id": z["zone_id"], "name": z["name"], "max_count": z["max_count"], "max_density_ppm2": z["max_density_ppm2"],
+              "limit_ppm2": z["limit_ppm2"], "time_above_limit_s": z["time_above_limit_s"]}
+             for z in zone_rows if z["kind"] == "queue_lane"]
+    for ln in lanes:
+        if ln["time_above_limit_s"] > 0:
+            notes.append(f"Queue lane {ln['name']} exceeded {ln['limit_ppm2']} p/m2 for {ln['time_above_limit_s']:.0f} s.")
+    return {"holding_releases": releases, "gates": gates, "queue_lanes": lanes, "interventions": notes,
+            "note": "Simulated estimates. Releases and metering are modelled as configured; real operations vary."}

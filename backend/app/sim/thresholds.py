@@ -34,6 +34,7 @@ DEFAULT_PROFILE = {
         "bus_terminal": 2.0,
         "parking": 2.0,
         "zone": 2.0,
+        "queue_lane": 3.0,
     },
     # a location counts as a bottleneck when its limit is exceeded for at least this long
     "bottleneck_min_duration_s": 60,
