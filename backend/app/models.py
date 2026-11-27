@@ -158,3 +158,16 @@ class Observation(Base):
     source: Mapped[str] = mapped_column(String(100), default="manual")  # manual | cctv | counter | sensor
     notes: Mapped[str] = mapped_column(Text, default="")
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Forecast(Base):
+    """A 'next hours' forecast: one simulation run per demand band (low / expected / high)."""
+
+    __tablename__ = "forecasts"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    params: Mapped[dict] = mapped_column(JSONType)
+    run_ids: Mapped[dict] = mapped_column(JSONType, default=dict)  # band -> run id
+    initial_state: Mapped[dict] = mapped_column(JSONType, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

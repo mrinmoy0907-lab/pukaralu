@@ -129,6 +129,11 @@ export const api = {
   zoneArea: (siteId: number, fid: string) => req<any>("POST", `/api/sites/${siteId}/zones/${encodeURIComponent(fid)}/area`),
   approveZones: (siteId: number, b: { fids: string[]; status: string; approved_by?: string; approval_remarks?: string; effective_from?: string; effective_to?: string }) =>
     req<any>("POST", `/api/sites/${siteId}/zones/approve`, b),
+  forecastState: (siteId: number) => req<{ used: any[]; skipped: any[] }>("GET", `/api/sites/${siteId}/forecast-state`),
+  forecasts: (siteId: number) => req<any[]>("GET", `/api/sites/${siteId}/forecasts`),
+  forecast: (id: number) => req<any>("GET", `/api/forecasts/${id}`),
+  createForecast: (siteId: number, b: any) => req<any>("POST", `/api/sites/${siteId}/forecasts`, b),
+  deleteForecast: (id: number) => req<void>("DELETE", `/api/forecasts/${id}`),
   profiles: () => req<ThresholdProfile[]>("GET", "/api/threshold-profiles"),
   updateProfile: (id: number, b: Omit<ThresholdProfile, "id">) => req<ThresholdProfile>("PUT", `/api/threshold-profiles/${id}`, b),
 };

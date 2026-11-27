@@ -32,7 +32,13 @@ export function toRows(series: SeriesSpec[], baseTimes: number[], maxPoints = 40
   return rows;
 }
 
-export function TimeChart({ title, unit, series, times, now, limit, observations, height = 170 }: {
+export function clockLabel(start: string, t: number): string {
+  const [h, m] = start.split(":").map(Number);
+  const total = h * 60 + m + Math.round(t / 60);
+  return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+export function TimeChart({ title, unit, series, times, now, limit, observations, height = 170, clockStart }: {
   title: string;
   unit: string;
   series: SeriesSpec[];
@@ -41,6 +47,7 @@ export function TimeChart({ title, unit, series, times, now, limit, observations
   limit?: { value: number; label: string };
   observations?: Observation[];
   height?: number;
+  clockStart?: string;
 }) {
   const rows = toRows(series, times);
   const obs = (observations ?? []).filter((o) => o.t_offset_s !== null).map((o) => ({ t: o.t_offset_s!, obs: o.count, kind: o.kind }));
@@ -52,9 +59,9 @@ export function TimeChart({ title, unit, series, times, now, limit, observations
       <ResponsiveContainer width="100%" height={height}>
         <ComposedChart data={rows} margin={{ top: 4, right: 12, bottom: 0, left: -8 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-          <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tick={{ fontSize: 10 }} tickFormatter={(v) => `${Math.round(v / 60)}m`} />
+          <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tick={{ fontSize: 10 }} tickFormatter={(v) => (clockStart ? clockLabel(clockStart, v) : `${Math.round(v / 60)}m`)} />
           <YAxis tick={{ fontSize: 10 }} />
-          <Tooltip labelFormatter={(v) => `t = ${Math.round(Number(v))} s`} contentStyle={{ background: "#fff", border: "1px solid #dde3ec", fontSize: 11 }} />
+          <Tooltip labelFormatter={(v) => (clockStart ? clockLabel(clockStart, Number(v)) : `t = ${Math.round(Number(v))} s`)} contentStyle={{ background: "#fff", border: "1px solid #dde3ec", fontSize: 11 }} />
           <Legend wrapperStyle={{ fontSize: 10 }} />
           {series.map((s, i) => (
             <Line key={s.key} dataKey={s.key} name={s.label} dot={false} isAnimationActive={false} stroke={PALETTE[i % PALETTE.length]} strokeDasharray={s.dashed ? "5 3" : undefined} strokeWidth={1.6} />

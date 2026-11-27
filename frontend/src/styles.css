@@ -277,3 +277,5 @@ code { font-family: ui-monospace, monospace; font-size: 11px; color: #1e4fb0; ba
 .proc-card { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .proc-card .grid2 select { min-width: 0; width: 100%; }
 .tbl tr.sel td { background: var(--accent-soft); }
+.tbl.arrivals input.narrow { width: 72px; }
+.filebtn { cursor: pointer; display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }

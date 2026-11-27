@@ -59,10 +59,16 @@ def start_run(scenario_id: int, body: RunIn | None = None, db: Session = Depends
         if body.engine == "jupedsim" and cfg_d.get("time_step_s", 1.0) > 0.1:
             cfg_d["time_step_s"] = 0.05
     cfg = parse_config(cfg_d)
+    run = launch_run(db, site, cfg, sc.name, sc.id)
+    return run_dict(run)
+
+
+def launch_run(db: Session, site, cfg: ScenarioConfig, name: str, scenario_id: int | None) -> Run:
+    """Validate a configuration against the site, store the run with its provenance and queue it."""
     check_against_site(db, site, cfg)
     feats = svc.site_features(db, site.id)
     profile = profile_for(db, cfg.threshold_profile_id)
-    run = Run(id=uuid.uuid4().hex, scenario_id=sc.id, site_id=site.id, name=sc.name, status="queued", engine=cfg.engine,
+    run = Run(id=uuid.uuid4().hex, scenario_id=scenario_id, site_id=site.id, name=name, status="queued", engine=cfg.engine,
               engine_version=engine_version(cfg.engine), seed=cfg.seed, config=cfg.model_dump(mode="json"),
               site_version=site.version, features_hash=svc.features_hash(feats), features_snapshot=feats,
               threshold_profile=profile, app_version=APP_VERSION, review={"status": "draft"},
@@ -70,7 +76,7 @@ def start_run(scenario_id: int, body: RunIn | None = None, db: Session = Depends
     db.add(run)
     db.commit()
     manager().submit(run.id, feats, (site.origin_lon, site.origin_lat), run.config, profile, _dir(run.id))
-    return run_dict(run)
+    return run
 
 
 @router.get("/runs")

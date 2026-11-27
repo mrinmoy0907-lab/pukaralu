@@ -12,6 +12,7 @@ export const NAV: { key: Tab; label: string; icon: string; group?: string }[] = 
   { key: "zones", label: "Zones", icon: "zones" },
   { key: "scenarios", label: "Scenarios", icon: "scenarios" },
   { key: "runs", label: "Simulation Runs", icon: "runs", group: "Simulation" },
+  { key: "forecast", label: "Next-hours Forecast", icon: "forecast" },
   { key: "results", label: "Results", icon: "results" },
   { key: "compare", label: "Compare", icon: "compare" },
   { key: "feeds", label: "Feeds & Sensors", icon: "feeds", group: "Data" },

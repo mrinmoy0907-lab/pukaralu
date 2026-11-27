@@ -4,6 +4,7 @@ import AboutPanel from "./components/AboutPanel";
 import ComparePanel from "./components/ComparePanel";
 import DataPanel from "./components/DataPanel";
 import ErrorBoundary from "./components/ErrorBoundary";
+import ForecastPanel from "./components/ForecastPanel";
 import Icon from "./components/Icon";
 import LayersPanel from "./components/LayersPanel";
 import { FeedsPage, OverviewPage, ReportsPage, UseCasesPage } from "./components/Pages";
@@ -33,6 +34,8 @@ function Page() {
       return <ScenarioPanel />;
     case "runs":
       return <RunsPanel />;
+    case "forecast":
+      return <ForecastPanel />;
     case "results":
       return <ResultsPanel />;
     case "compare":

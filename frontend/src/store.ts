@@ -11,6 +11,7 @@ export type Tab =
   | "zones"
   | "scenarios"
   | "runs"
+  | "forecast"
   | "results"
   | "compare"
   | "feeds"
