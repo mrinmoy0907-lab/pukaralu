@@ -92,6 +92,14 @@ def list_features(site_id: int, pk_type: str | None = None, bbox: str | None = Q
     return {"type": "FeatureCollection", "features": svc.site_features(db, site_id, pk_type, b)}
 
 
+def _changed(site_id: int) -> None:
+    from ..ops.world import registry
+
+    w = registry().worlds.get(site_id)
+    if w is not None:
+        w.features_dirty = True
+
+
 @router.post("/sites/{site_id}/features", status_code=201)
 def create_feature(site_id: int, feature: dict, db: Session = Depends(get_db)):
     s = get_site(db, site_id)
@@ -100,6 +108,7 @@ def create_feature(site_id: int, feature: dict, db: Session = Depends(get_db)):
     except svc.FeatureValidationError as exc:
         raise HTTPException(422, str(exc)) from exc
     db.commit()
+    _changed(site_id)
     f = db.scalar(select(Feature).where(Feature.site_id == site_id, Feature.fid == fids[0]))
     return f.to_geojson()
 
@@ -125,6 +134,7 @@ def update_feature(site_id: int, fid: str, feature: dict, db: Session = Depends(
         f.properties = {**props, "edited": True}
     s.version += 1
     db.commit()
+    _changed(site_id)
     return f.to_geojson()
 
 
@@ -137,6 +147,7 @@ def delete_feature(site_id: int, fid: str, db: Session = Depends(get_db)):
     db.delete(f)
     s.version += 1
     db.commit()
+    _changed(site_id)
 
 
 @router.get("/sites/{site_id}/datasets")
@@ -324,7 +335,7 @@ def list_observations(site_id: int, db: Session = Depends(get_db)):
 @router.post("/sites/{site_id}/observations", status_code=201)
 def add_observations(site_id: int, items: list[ObservationIn], db: Session = Depends(get_db)):
     """Manual or uploaded counts. Stored separately from simulation output and always labelled
-    'observed' or 'forecast'. (No live sensor integration is implemented in this release.)"""
+    'observed' or 'forecast'. (Live feeds go through /api/ops/{site}/sources and /api/ingest.)"""
     from datetime import datetime
 
     get_site(db, site_id)

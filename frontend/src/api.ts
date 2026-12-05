@@ -56,7 +56,7 @@ export function errorDetails(body: any): string[] {
   return [JSON.stringify(d)];
 }
 
-async function req<T>(method: string, url: string, body?: unknown, raw = false): Promise<T> {
+export async function req<T>(method: string, url: string, body?: unknown, raw = false): Promise<T> {
   const init: RequestInit = { method, headers: {} };
   if (body instanceof FormData) init.body = body;
   else if (body !== undefined) {

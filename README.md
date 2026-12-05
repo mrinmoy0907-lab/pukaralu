@@ -7,6 +7,17 @@ holding areas, run **real pedestrian simulations** (agent-based with
 analyse density, bottlenecks, holding-area capacity and evacuation clearance,
 compare alternatives, and export CSV/PDF/GeoJSON outputs for SOP drafting and drills.
 
+The application is organised around the **14 use cases of the AMNEX PoC storyline and techno-functional
+specification** – *See* (V1 3D twin layer by layer, V2 areas, zones & facilities), *Watch* (C1 camera
+planning & coverage, C2 live camera overlay), *Connect* (I1 VA crowd density, I2 lost person &
+unattended object, I3 ICCC & department feeds), *Predict* (S1 crowd simulation, S2 traffic & parking,
+S3 congestion forecast 15–30 min, S4 evacuation) and *Act* (A1 recommended actions & SOP, A2 command
+dashboards & reports, A3 pilgrim mobile app) – for the eleven user types U1–U11. A live operations layer
+runs on a **SIM mela clock**: every live feed (video analytics, VMS, weather, AQI, river, GPS, traffic,
+field teams) is **simulated and labelled SIM** until a real source is connected through the integration
+layer. See [docs/AMNEX_TRACEABILITY.md](docs/AMNEX_TRACEABILITY.md) for the use case → screen → API
+mapping, RFP 4.3 xliii coverage and the honest limits of the PoC.
+
 > **Status: working prototype (phases 1–5 vertical slice).** All results are
 > simulated estimates. Thresholds, demand figures and site geometry must be
 > validated, and every safety-critical decision approved by authorised officials.
@@ -31,7 +42,14 @@ All screenshots show SIM DATA and simulated estimates. Map tiles were unreachabl
 
 | Area | Implemented |
 |---|---|
-| UI | Light operations-centre layout: navigation rail, site selector, SIM / real-map badges, role switcher, map toolbar (2D/3D, search, Select, Draw Zone, Draw Obstruction, Add Gate, Edit, Delete, More), Layers menu with basemaps, snapping & validation |
+| Live operations (AMNEX) | 14 use cases V1–A3 grouped See / Watch / Connect / Predict / Act; user types U1–U11 with their home screens; SIM mela clock with play / speed / jump and **Drill** injection (surge, river rise, camera or feed outage, lost child, unattended object, SOS, medical); notifications; video wall (`#/wall`) and pilgrim app (`#/app`); 3D pilgrims coloured by zone density – details in [AMNEX_TRACEABILITY.md](docs/AMNEX_TRACEABILITY.md) |
+| Live density (I1) | Zone density from VA counts / counted ground area per camera, Normal / Crowded / Critical bands, 60-min trend, replay; SIM counts until a VA engine posts to the webhook |
+| Cameras (C1/C2) | Viewshed coverage with occlusion, blind spots, uncovered risk points, duplicates, proposed cameras, register export; nearest cameras, SIM frames or real HLS/MP4 stream, video wall |
+| Alerts & SOP (A1) | 16 rule types → recommended actions per agency → operator send → supervisor approval → tasks with acknowledge timer and escalation → effects on the twin (hold, divert, close steps, dispatch, advisory, satellite parking) → close; audit log |
+| Forecast (S3) | 15/30-min forecast per zone (damped Holt + history × events), time to Crowded/Critical, Why panel, simulation nowcast, accuracy tracker |
+| Traffic (S2) | Road v/c and queues (BPR), parking fill and full-at, satellite lots, plan A vs B |
+| Integration (I3) | HTTP push (token), REST pull, MQTT, WebSocket connectors with field mapping to a common schema, health, limit alerts |
+| UI | Light operations-centre layout: navigation rail, site selector, SIM / real-map badges, user-type switcher, map toolbar (2D/3D, search, Select, Draw Zone, Draw Obstruction, Add Gate, Edit, Delete, More), Layers menu with basemaps, snapping & validation |
 | Basemaps | OpenStreetMap streets, Esri satellite, CARTO light/dark, custom XYZ, or none – behind both 2D and 3D views |
 | 3D viewer | CesiumJS globe, terrain from DTM/DEM or quantized-mesh, extruded buildings/temples, walls, corridors, gates and service symbols, 3D Tiles, glTF models, orthophotos, picking + inspector |
 | Zones (P-01) | Zone properties (parent, type, owner department, validity), net walkable area (gross − water − obstructions − barricades + DTM step surface), topology checks, zone register with review / Confirm & Activate |
@@ -45,7 +63,8 @@ All screenshots show SIM DATA and simulated estimates. Map tiles were unreachabl
 | Runs | Background worker processes, progress over server-sent events, cancel, reproduce (stored data snapshot + seed + thresholds) |
 | Comparison | Metric table with computed differences, overlaid time series, synchronised side-by-side 3D viewers |
 | Outputs | PDF report (maps, charts, assumptions, provenance, limitations, interventions, review/approval fields), CSV zip, density / bottleneck / layout GeoJSON, comparison PDF/CSV |
-| Observations | Manual/CSV observed and forecast counts, displayed separately from simulated values (no live sensor integration yet) |
+| Observations | Manual/CSV observed and forecast counts, displayed separately from simulated values |
+| Stress test | `backend/scripts/ops_stress_test.py`: extreme footfall + every drill at once for 6 simulated hours, API latency, workflow end to end, S2 + S4 under load ([STRESS_TEST.md](docs/STRESS_TEST.md)) |
 
 ## Quick start on Windows (laptop)
 
@@ -133,13 +152,16 @@ simulated clearance times alone must not be used to call a plan safe.
 ## Tests
 
 ```bash
-cd backend && pytest                    # 35 tests: model, routing, both engines, API, import, data folder, zones, reports
+cd backend && pytest                    # 54 tests: model, routing, both engines, API, import, data folder, zones, reports, live operations
 PK_TEST_PG_URL=postgresql+psycopg://user@host/db pytest tests/test_api.py   # same API tests on PostgreSQL
 cd frontend && npm test && npm run build   # unit tests + type-check + production build
+cd backend && python scripts/ops_stress_test.py --out ../docs/STRESS_TEST.md   # peak-load stress test (RFP xliii (i))
 ```
 
 ## Documentation
 
+* [docs/AMNEX_TRACEABILITY.md](docs/AMNEX_TRACEABILITY.md) – the 14 AMNEX use cases, U1–U11, D1–D12, RFP xliii → screens, APIs, methods, limits
+* [docs/STRESS_TEST.md](docs/STRESS_TEST.md) – peak-load simulation and operational stress test results
 * [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – components, data flow, technology choices (Vadere vs JuPedSim vs SUMO)
 * [docs/MODELS.md](docs/MODELS.md) – simulation and analytics methods, assumptions, units, limitations
 * [docs/API.md](docs/API.md) – REST API (interactive OpenAPI docs at `/docs`)
@@ -157,6 +179,8 @@ backend/
   app/
     geo/        catalog (feature types), site model (walkable area + network), routing (Dijkstra, Yen, CCRP), CRS
     sim/        scenario schema, presets, trip planning, JuPedSim engine, CTM engine, recorder, analytics, thresholds, runner
+    ops/        live operations: SIM clock + crowd model, VA density, camera coverage, feeds/connectors, SOP rules,
+                forecast, traffic, lost & found, frames, dashboards/reports
     services/   GIS importer (GDAL), site services/seeding, background job manager
     reports/    PDF (ReportLab) and CSV/GeoJSON exports
     api/        FastAPI routers (sites, scenarios, runs/compare/reports, meta)
@@ -165,6 +189,7 @@ backend/
   tests/
 frontend/
   src/components  CesiumView (3D), PlanMap (2D), scenario editor, runs, results, compare, data, method panels
+  src/ops         pages of the 14 AMNEX use cases, live store, 3D/2D ops layers, pilgrim app, video wall
   src/lib         colour scales, replay helpers, terrain sampling, scenario pre-checks (+ unit tests)
 data/
   sites/        data drop folder - one sub-folder per site (bundled: 3 demo folders, SIM DATA + real OSM river)

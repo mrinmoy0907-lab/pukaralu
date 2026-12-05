@@ -4,16 +4,17 @@ import AboutPanel from "./components/AboutPanel";
 import ComparePanel from "./components/ComparePanel";
 import DataPanel from "./components/DataPanel";
 import ErrorBoundary from "./components/ErrorBoundary";
-import ForecastPanel from "./components/ForecastPanel";
 import Icon from "./components/Icon";
 import LayersPanel from "./components/LayersPanel";
-import { FeedsPage, OverviewPage, ReportsPage, UseCasesPage } from "./components/Pages";
+import { OverviewPage, ReportsPage, UseCasesPage } from "./components/Pages";
+import { ActPagesLazy } from "./ops/lazy";
 import ResultsPanel from "./components/ResultsPanel";
 import RunsPanel from "./components/RunsPanel";
 import ScenarioPanel from "./components/ScenarioPanel";
 import { MapToolbar, NavRail, SnappingCard, TopBar } from "./components/Shell";
 import Timeline from "./components/Timeline";
 import { RightPanel, ZoneRegister, ZonesGuide } from "./components/Zones";
+import { useOps } from "./ops/store";
 import { featureById, useStore } from "./store";
 
 const CesiumView = lazy(() => import("./components/CesiumView"));
@@ -34,21 +35,44 @@ function Page() {
       return <ScenarioPanel />;
     case "runs":
       return <RunsPanel />;
-    case "forecast":
-      return <ForecastPanel />;
     case "results":
       return <ResultsPanel />;
     case "compare":
       return <ComparePanel />;
-    case "feeds":
-      return <FeedsPage />;
     case "data":
       return <DataPanel />;
     case "reports":
       return <ReportsPage />;
     case "admin":
       return <AboutPanel />;
+    default:
+      return <ActPagesLazy tab={tab} />;
   }
+}
+
+/** Poll the live SIM state every 2 s while a site is open. */
+function useOpsPolling() {
+  const sid = useStore((s) => s.site?.id);
+  const role = useStore((s) => s.role);
+  useEffect(() => {
+    if (!sid) return;
+    useOps.setState({ zonesGeo: null, coverage: null, traffic: null, forecast: null, replay: null, replayAt: null, hazard: null, zoneId: null });
+    const { refresh, loadCoverage, loadTraffic } = useOps.getState();
+    refresh();
+    loadCoverage().catch(() => undefined);
+    loadTraffic().catch(() => undefined);
+    let n = 0;
+    const id = setInterval(() => {
+      refresh();
+      if (++n % 15 === 0) loadTraffic().catch(() => undefined);
+    }, 2000);
+    return () => clearInterval(id);
+  }, [sid, role]);
+  // camera / layout edits change the coverage
+  const features = useStore((s) => s.features);
+  useEffect(() => {
+    if (sid && useOps.getState().coverage) useOps.getState().loadCoverage().catch(() => undefined);
+  }, [features]);
 }
 
 export default function App() {
@@ -58,6 +82,7 @@ export default function App() {
   useEffect(() => {
     init();
   }, [init]);
+  useOpsPolling();
 
   const split = view === "split" && compare.a && compare.b;
   const timelineRuns = split ? [compare.a!, compare.b!] : activeRun ? [activeRun] : [];

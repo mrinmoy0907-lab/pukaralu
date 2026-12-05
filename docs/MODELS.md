@@ -106,10 +106,27 @@ limit 900 s. Sources for orders of magnitude: Fruin (1971) levels of service,
 Weidmann (1993), Still (2014). The profile's status and approver are printed on
 every report; set and approve values in **Method & limits**.
 
-## 6. Known limitations
+## 6. Live operations models (AMNEX use cases)
+
+These run continuously in the backend (`app/ops/`) on a SIM mela clock (default 20× real time, 10 s
+sub-steps, 30 s VA cycle). In the PoC they also *generate* the simulated feeds.
+
+| Model | Used for | Method | Inputs | Limits |
+|---|---|---|---|---|
+| Zone stock-flow crowd model (`dynamics.py`) | SIM crowd behind I1, S3 nowcast | Each pilgrim route (entry gate → bathing area → nearest exit) is a chain of stages (links ≥ 20 m storage, areas); outflow per stage limited by Weidmann speed at the stage density, specific flow 1.3 p/m/s, and the room downstream (jam 5.4 p/m² × 0.92); snan dwell 15 min; controls: hold rate, divert share, closed steps, gate factor, surge | arrivals = level × bathing capacity × D7 hourly profile × D6 event factor × noise | Not calibrated; no counter-flow; one destination per trip |
+| SIM VA count | I1 | count = zone density × camera counted area × lognormal(0, 0.08), capped at jam density | counted area = viewshed ∩ zone | Real VA error depends on the engine and camera angle |
+| Zone density (I1) | I1, A1 | ρ = Σ counts / Σ counted area of the zone's online cameras; Crowded ≥ 60 %, Critical ≥ 100 % of the zone kind's limit (Fruin-type LoS, configurable) | D4, D12 | Coverage below 100 % → estimate extrapolated to the zone |
+| Viewshed (C1) | C1, C2, I1 | 1° rays from the camera within FOV and range, each ray cut where an occluder (building, wall, obstruction with height) shadows the ground behind it; minus a near blind zone under the camera (¼ of the mounting height) | D3 + building/obstruction heights | 2.5D; no terrain occlusion |
+| Statistical forecast (S3) | S3, A1 | resample to 1 min; damped Holt (α 0.5, β 0.2, φ 0.9) blended 50/50 with *current × D7 ratio(t+h)/ratio(t) × D6 event factor*; 80 % band from residual SD × √h; minutes to Crowded/Critical on the mean and the upper band; accuracy = MAE/MAPE against the VA value when the time arrives | I1 series, D6, D7 | No real history: LightGBM planned once data exists |
+| Simulation nowcast (S3) | S3 cross-check | clone the live crowd model, seed with the VA counts, run 30 min forward | live state | Same as the crowd model |
+| Traffic (S2) | S2, A1 | mesoscopic point queues per road with capacity (PCU/h) and BPR travel time t0 (1 + 0.15 (v/c)^4); parking stock-flow with exponential dwell; PCU car 1, 2-wheeler 0.5, bus 3; satellite lots open from a set time | D10 inflow per approach | Not SUMO; no junction modelling |
+| SOP rules (A1) | A1 | 16 alert types → actions (agency, role, effect), approval flag, acknowledge timeout; effects change the crowd model (hold, divert to the alternate ghat with most spare capacity within walking time, close steps) or the traffic plan, and are lifted on close | D12 | Rules are defaults for discussion with the Authority |
+
+## 7. Known limitations
 
 * Not calibrated or validated against Pushkaralu observations.
-* No pushing/falls/group cohesion/announcement response; no vehicles (SUMO not integrated).
+* No pushing/falls/group cohesion/announcement response; vehicles only in the mesoscopic S2 model (SUMO not integrated).
+* Live feeds (VA, VMS, GPS, weather, river, traffic) are simulated in the PoC; forecast accuracy on site is not yet measurable.
 * Stairs are represented by speed factors, not 3D step geometry; terrain is used for display only.
 * Capacity reductions during evacuation affect the CTM and CCRP; in agent-based
   runs physical narrowing must be modelled with a corridor width override.

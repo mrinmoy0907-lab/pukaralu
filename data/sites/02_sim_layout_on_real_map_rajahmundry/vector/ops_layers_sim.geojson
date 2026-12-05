@@ -1,0 +1,1090 @@
+{
+ "type": "FeatureCollection",
+ "name": "ops_layers_sim",
+ "description": "SIM DATA: illustrative roads, parking lots, sectors, facilities and CCTV camera registry",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "rd_north",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7727921,
+      17.0139395
+     ],
+     [
+      81.7727918,
+      17.0040361
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "North approach road",
+    "entry": true,
+    "lanes": 2,
+    "speed_kmh": 40,
+    "capacity_pcu_h": 1800,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_nh_out",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7805865,
+      17.0040358
+     ],
+     [
+      81.77683,
+      17.004036
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "NH-16 approach (outer)",
+    "entry": true,
+    "lanes": 2,
+    "speed_kmh": 50,
+    "capacity_pcu_h": 2200,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_nh_in",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.77683,
+      17.004036
+     ],
+     [
+      81.7727918,
+      17.0040361
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "NH-16 approach (inner)",
+    "lanes": 2,
+    "speed_kmh": 40,
+    "capacity_pcu_h": 1800,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_south_out",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7727916,
+      16.9940604
+     ],
+     [
+      81.7727917,
+      16.9967712
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "South approach (outer)",
+    "entry": true,
+    "lanes": 2,
+    "speed_kmh": 40,
+    "capacity_pcu_h": 1800,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_south_in",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7727917,
+      16.9967712
+     ],
+     [
+      81.7727917,
+      17.0005844
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "South approach (inner)",
+    "lanes": 2,
+    "speed_kmh": 40,
+    "capacity_pcu_h": 1800,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_ghat",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7727918,
+      17.0040361
+     ],
+     [
+      81.7727917,
+      17.0005844
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Ghat road",
+    "lanes": 1,
+    "speed_kmh": 25,
+    "capacity_pcu_h": 900,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_p1",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7727917,
+      17.0005844
+     ],
+     [
+      81.7705755,
+      17.0005844
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Parking P1 access",
+    "lanes": 1,
+    "speed_kmh": 15,
+    "capacity_pcu_h": 700,
+    "lot": "parking",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_bus",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7727918,
+      17.0040361
+     ],
+     [
+      81.7726979,
+      17.0040361
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Bus terminal access",
+    "lanes": 1,
+    "speed_kmh": 15,
+    "capacity_pcu_h": 800,
+    "lot": "bus",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_p2",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.77683,
+      17.004036
+     ],
+     [
+      81.77683,
+      17.0043613
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Satellite parking P2 access",
+    "lanes": 1,
+    "speed_kmh": 15,
+    "capacity_pcu_h": 900,
+    "lot": "p2_sat",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_p3",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7727917,
+      16.9967712
+     ],
+     [
+      81.7732612,
+      16.9967712
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Satellite parking P3 access",
+    "lanes": 1,
+    "speed_kmh": 15,
+    "capacity_pcu_h": 900,
+    "lot": "p3_sat",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "p2_sat",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       81.7763605,
+       17.0043613
+      ],
+      [
+       81.7777691,
+       17.0043612
+      ],
+      [
+       81.7777692,
+       17.005807
+      ],
+      [
+       81.7763605,
+       17.005807
+      ],
+      [
+       81.7763605,
+       17.0043613
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "parking",
+    "name": "Satellite parking P2 (NH-16)",
+    "capacity_vehicles": 2500,
+    "vehicle_types": "car,two_wheeler",
+    "satellite": true,
+    "shuttle_to": "bus",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "p3_sat",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       81.7732612,
+       16.9960483
+      ],
+      [
+       81.7747637,
+       16.9960483
+      ],
+      [
+       81.7747637,
+       16.997494
+      ],
+      [
+       81.7732612,
+       16.9974941
+      ],
+      [
+       81.7732612,
+       16.9960483
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "parking",
+    "name": "Satellite parking P3 (South)",
+    "capacity_vehicles": 1800,
+    "vehicle_types": "car,two_wheeler",
+    "satellite": true,
+    "shuttle_to": "parking",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sec_1",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       81.7682371,
+       17.0025543
+      ],
+      [
+       81.7689415,
+       17.0025543
+      ],
+      [
+       81.7689415,
+       17.0054457
+      ],
+      [
+       81.7682371,
+       17.0054457
+      ],
+      [
+       81.7682371,
+       17.0025543
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "zone",
+    "name": "Sector 1 - Ghat front",
+    "kind": "sector",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sec_2",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       81.7681902,
+       17.0000242
+      ],
+      [
+       81.7706788,
+       17.0000242
+      ],
+      [
+       81.7706788,
+       17.0025542
+      ],
+      [
+       81.7681902,
+       17.0025543
+      ],
+      [
+       81.7681902,
+       17.0000242
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "zone",
+    "name": "Sector 2 - West holding & exit",
+    "kind": "sector",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sec_3",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       81.7681902,
+       17.0054457
+      ],
+      [
+       81.7706788,
+       17.0054457
+      ],
+      [
+       81.7706789,
+       17.0079758
+      ],
+      [
+       81.7681902,
+       17.0079758
+      ],
+      [
+       81.7681902,
+       17.0054457
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "zone",
+    "name": "Sector 3 - East promenade & Ghat B",
+    "kind": "sector",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sec_4",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       81.7689415,
+       17.0025543
+      ],
+      [
+       81.7727918,
+       17.0025542
+      ],
+      [
+       81.7727919,
+       17.0054457
+      ],
+      [
+       81.7689415,
+       17.0054457
+      ],
+      [
+       81.7689415,
+       17.0025543
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "zone",
+    "name": "Sector 4 - Temple street & bus terminal",
+    "kind": "sector",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "toilet_1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7690354,
+     17.0021476
+    ]
+   },
+   "properties": {
+    "pk_type": "toilet",
+    "name": "Toilet block West",
+    "capacity_persons_h": 600,
+    "owner_department": "Municipal Corporation",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "toilet_2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7724162,
+     17.003503
+    ]
+   },
+   "properties": {
+    "pk_type": "toilet",
+    "name": "Toilet block Bus terminal",
+    "capacity_persons_h": 500,
+    "owner_department": "Municipal Corporation",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "water_1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7688006,
+     17.0030964
+    ]
+   },
+   "properties": {
+    "pk_type": "water_point",
+    "name": "Drinking water W",
+    "owner_department": "Municipal Corporation",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "water_2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7697867,
+     17.0042711
+    ]
+   },
+   "properties": {
+    "pk_type": "water_point",
+    "name": "Drinking water Temple St",
+    "owner_department": "Municipal Corporation",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_01",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7689227,
+     17.0026446
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-01",
+    "camera_id": "CAM-01",
+    "height_m": 9.0,
+    "bearing_deg": 330,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "plaza",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_02",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7689227,
+     17.0035482
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-02",
+    "camera_id": "CAM-02",
+    "height_m": 9.0,
+    "bearing_deg": 300,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "plaza",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_03",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7689227,
+     17.0044518
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-03",
+    "camera_id": "CAM-03",
+    "height_m": 9.0,
+    "bearing_deg": 240,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "plaza",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_04",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7689227,
+     17.0053554
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-04",
+    "camera_id": "CAM-04",
+    "height_m": 9.0,
+    "bearing_deg": 210,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "plaza",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_05",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7686597,
+     17.0026446
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-05",
+    "camera_id": "CAM-05",
+    "height_m": 9.0,
+    "bearing_deg": 20,
+    "fov_deg": 80,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "ghat_main",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_06",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7686597,
+     17.004
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-06",
+    "camera_id": "CAM-06",
+    "height_m": 9.0,
+    "bearing_deg": 270,
+    "fov_deg": 100,
+    "tilt_deg": 30.0,
+    "range_m": 60,
+    "zone_id": "bath_main",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_07",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7686597,
+     17.0053554
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-07",
+    "camera_id": "CAM-07",
+    "height_m": 9.0,
+    "bearing_deg": 160,
+    "fov_deg": 80,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "ghat_main",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_08",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7685846,
+     17.006259
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-08",
+    "camera_id": "CAM-08",
+    "height_m": 9.0,
+    "bearing_deg": 30,
+    "fov_deg": 90,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "ghat_alt",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_09",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7685846,
+     17.0071626
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-09",
+    "camera_id": "CAM-09",
+    "height_m": 9.0,
+    "bearing_deg": 200,
+    "fov_deg": 100,
+    "tilt_deg": 30.0,
+    "range_m": 60,
+    "zone_id": "bath_alt",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_10",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7691481,
+     17.0016507
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-10",
+    "camera_id": "CAM-10",
+    "height_m": 10,
+    "bearing_deg": 45,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 70,
+    "zone_id": "hold_w",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_11",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7698993,
+     17.0023916
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-11",
+    "camera_id": "CAM-11",
+    "height_m": 10,
+    "bearing_deg": 225,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 70,
+    "zone_id": "hold_w",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_12",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7691011,
+     17.0063674
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-12",
+    "camera_id": "CAM-12",
+    "height_m": 10,
+    "bearing_deg": 135,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 70,
+    "zone_id": "hold_e",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_13",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7698618,
+     17.0056355
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-13",
+    "camera_id": "CAM-13",
+    "height_m": 10,
+    "bearing_deg": 315,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 70,
+    "zone_id": "hold_e",
+    "status": "offline",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_14",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7721345,
+     17.0043975
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-14",
+    "camera_id": "CAM-14",
+    "height_m": 8,
+    "bearing_deg": 135,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 60,
+    "zone_id": "bus",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_15",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7698148,
+     17.0009459
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-15",
+    "camera_id": "CAM-15",
+    "height_m": 8,
+    "bearing_deg": 135,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 60,
+    "zone_id": "parking",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_16",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7684062,
+     17.0010091
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-16",
+    "camera_id": "CAM-16",
+    "height_m": 8,
+    "bearing_deg": 135,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 50,
+    "zone_id": "assembly_w",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_17",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7689415,
+     17.0040904
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-17 (proposed)",
+    "camera_id": "CAM-17",
+    "height_m": 9.0,
+    "bearing_deg": 340,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "plaza",
+    "status": "online",
+    "stage": "proposed",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_18",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     81.7686597,
+     17.0067108
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-18 (proposed)",
+    "camera_id": "CAM-18",
+    "height_m": 9.0,
+    "bearing_deg": 270,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "ghat_alt",
+    "status": "online",
+    "stage": "proposed",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  }
+ ]
+}

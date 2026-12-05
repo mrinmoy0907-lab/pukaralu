@@ -13,7 +13,8 @@ const LIMITATIONS = [
   "Macroscopic runs (Cell Transmission Model) estimate aggregate flows: no individuals, no counterflow friction; each direction of a two-way corridor uses the full width.",
   "Evacuation clearance time alone does not establish that a route is safe. Accessibility, counterflows, emergency access and secondary hazards need expert review.",
   "Corridor closures during a run are enforced by re-routing; in agent-based runs the corridor is also removed from the walkable area once it is empty.",
-  "No live sensor, CCTV or counter integration exists in this release; observed counts can only be entered manually or uploaded.",
+  "Live feeds (video analytics, VMS, weather, AQI, river, GPS, traffic) are SIMULATED in this PoC. Connectors (HTTP push, REST, MQTT, WebSocket) exist and a real source replaces the simulation once it posts data.",
+  "Forecast accuracy on site cannot be stated until real VA counts and historical footfall are available; the accuracy tracker on SIM data only checks the method.",
 ];
 
 export default function AboutPanel() {

@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     sites_dir: Path = REPO_ROOT / "data" / "sites"
     derived_dir: Path = REPO_ROOT / "var" / "derived"
     auto_ingest: bool = True
+    # run the live operations clock in a background thread (tests switch it off and step the clock)
+    ops_autorun: bool = True
     # Number of simulations that may run concurrently in worker processes.
     max_workers: int = 2
     # "process" (default, isolated worker processes) or "thread" (used by tests)

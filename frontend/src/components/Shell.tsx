@@ -1,29 +1,49 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { basemapFor, BASEMAPS } from "../lib/basemaps";
 import { LAYER_GROUPS } from "../lib/colors";
+import { ops } from "../ops/api";
+import { useOps } from "../ops/store";
 import { ROLES, useStore, type Tab } from "../store";
 import Icon from "./Icon";
 import { Check } from "./ui";
 
-export const NAV: { key: Tab; label: string; icon: string; group?: string }[] = [
+export const NAV: { key: Tab; label: string; icon: string; group?: string; code?: string }[] = [
   { key: "overview", label: "Overview", icon: "overview" },
   { key: "usecases", label: "Use Cases", icon: "usecases" },
-  { key: "workbench", label: "Planning Workbench", icon: "workbench", group: "Planning" },
-  { key: "zones", label: "Zones", icon: "zones" },
-  { key: "scenarios", label: "Scenarios", icon: "scenarios" },
-  { key: "runs", label: "Simulation Runs", icon: "runs", group: "Simulation" },
-  { key: "forecast", label: "Next-hours Forecast", icon: "forecast" },
+  { key: "twin", label: "3D Twin & Layers", icon: "layers", group: "See", code: "V1" },
+  { key: "areas", label: "Areas & Facilities", icon: "zones", code: "V2" },
+  { key: "workbench", label: "Planning Workbench", icon: "workbench" },
+  { key: "cameras", label: "Camera Planning", icon: "camera", group: "Watch", code: "C1" },
+  { key: "live", label: "Live Cameras", icon: "video", code: "C2" },
+  { key: "density", label: "Crowd Density", icon: "density", group: "Connect", code: "I1" },
+  { key: "lostfound", label: "Lost & Found", icon: "person", code: "I2" },
+  { key: "integration", label: "Feeds & Integration", icon: "feeds", code: "I3" },
+  { key: "scenarios", label: "Crowd Simulation", icon: "scenarios", group: "Predict", code: "S1" },
+  { key: "runs", label: "Simulation Runs", icon: "runs" },
   { key: "results", label: "Results", icon: "results" },
   { key: "compare", label: "Compare", icon: "compare" },
-  { key: "feeds", label: "Feeds & Sensors", icon: "feeds", group: "Data" },
+  { key: "traffic", label: "Traffic & Parking", icon: "car", code: "S2" },
+  { key: "forecast", label: "Congestion Forecast", icon: "forecast", code: "S3" },
+  { key: "emergency", label: "Evacuation", icon: "exit", code: "S4" },
+  { key: "alerts", label: "Alerts & SOP", icon: "bell", group: "Act", code: "A1" },
+  { key: "field", label: "Field Tasks", icon: "check" },
+  { key: "command", label: "Command & Reports", icon: "reports", code: "A2" },
+  { key: "app", label: "Pilgrim App", icon: "phone", code: "A3" },
+  { key: "config", label: "Configuration", icon: "admin", group: "Admin" },
   { key: "data", label: "Data Sources", icon: "data" },
-  { key: "reports", label: "Reports", icon: "reports" },
-  { key: "admin", label: "Administration", icon: "admin" },
+  { key: "admin", label: "About & Limits", icon: "usecases" },
 ];
 
 export function NavRail({ collapsed }: { collapsed: boolean }) {
   const { tab, set, runs } = useStore();
+  const live = useOps((s) => s.live);
   const running = runs.filter((r) => r.status === "running" || r.status === "queued").length;
+  const badge: Partial<Record<Tab, number>> = {
+    runs: running,
+    alerts: live?.alerts?.open ?? 0,
+    field: live?.tasks_open ?? 0,
+    lostfound: live?.cases_open ?? 0,
+  };
   return (
     <nav className={`navrail ${collapsed ? "collapsed" : ""}`}>
       <div className="brand">
@@ -35,10 +55,11 @@ export function NavRail({ collapsed }: { collapsed: boolean }) {
       {NAV.map((n) => (
         <div key={n.key}>
           {n.group && !collapsed && <div className="nav-group">{n.group}</div>}
-          <button className={`nav-item ${tab === n.key ? "active" : ""}`} onClick={() => set({ tab: n.key })} title={n.label}>
+          <button className={`nav-item ${tab === n.key ? "active" : ""}`} onClick={() => set({ tab: n.key })} title={n.code ? `${n.code} ${n.label}` : n.label}>
             <Icon name={n.icon} />
             {!collapsed && <span>{n.label}</span>}
-            {n.key === "runs" && running > 0 && <span className="nav-badge">{running}</span>}
+            {!collapsed && n.code && <span className="nav-code">{n.code}</span>}
+            {(badge[n.key] ?? 0) > 0 && <span className={`nav-badge ${n.key === "alerts" && live?.alerts?.high ? "hot" : ""}`}>{badge[n.key]}</span>}
           </button>
         </div>
       ))}
@@ -46,17 +67,102 @@ export function NavRail({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-function Clock() {
-  const [now, setNow] = useState(new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(id);
-  }, []);
+const SCENARIOS: { kind: string; label: string; body?: Record<string, unknown> }[] = [
+  { kind: "surge", label: "Crowd surge at a ghat", body: { factor: 3, minutes: 25 } },
+  { kind: "level", label: "Footfall: extreme", body: { level: "extreme" } },
+  { kind: "level", label: "Footfall: normal", body: { level: "normal" } },
+  { kind: "river_rise", label: "River level rising" },
+  { kind: "river_normal", label: "River back to normal" },
+  { kind: "camera_offline", label: "A camera goes offline" },
+  { kind: "camera_online", label: "Cameras back online" },
+  { kind: "unattended_object", label: "Unattended object (VA)" },
+  { kind: "lost_child", label: "Lost child reported" },
+  { kind: "sos", label: "SOS from the app" },
+  { kind: "medical", label: "Medical emergency" },
+  { kind: "source_outage", label: "Weather feed outage", body: { key: "weather", minutes: 10 } },
+  { kind: "reset", label: "Clear all drill scenarios" },
+];
+
+/** SIM mela clock: play / pause / speed, and scenario injection for drills and demos. */
+export function OpsClock() {
+  const site = useStore((s) => s.site);
+  const { live, act, zoneId } = useOps();
+  const [open, setOpen] = useState(false);
+  if (!site || !live) return null;
+  const sid = site.id;
+  const inject = (sc: (typeof SCENARIOS)[number]) => {
+    setOpen(false);
+    if (sc.kind === "reset" && !confirm("Clear all active drill scenarios (surge, river, outages)?")) return;
+    act(ops.scenario(sid, sc.kind, { zone_id: zoneId ?? undefined, ...(sc.body ?? {}) })).then((r: any) => r?.text && useStore.getState().toast("info", r.text));
+  };
   return (
-    <span className="clock-chip">
-      {now.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" })}{" "}
-      {now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-    </span>
+    <div className="ops-clock">
+      <span className="pill sim" title={live.sim_note}>
+        SIM
+      </span>
+      <b className="mono">{live.clock}</b>
+      <button className="icon-btn" title={live.running ? "Pause" : "Play"} onClick={() => act(ops.clock(sid, { action: live.running ? "pause" : "play" }))}>
+        {live.running ? "❚❚" : "▶"}
+      </button>
+      <select value={live.speed} onChange={(e) => act(ops.clock(sid, { action: "speed", speed: Number(e.target.value) }))} title="Clock speed">
+        {[1, 5, 20, 60, 120].map((x) => (
+          <option key={x} value={x}>
+            {x}×
+          </option>
+        ))}
+      </select>
+      <button className="icon-btn" title="Jump 15 minutes" onClick={() => act(ops.clock(sid, { action: "step", seconds: 900 }))}>
+        +15m
+      </button>
+      <div className="dd-wrap">
+        <button className="secondary small" onClick={() => setOpen(!open)} title="Inject a drill scenario">
+          Drill ▾
+        </button>
+        {open && (
+          <div className="dropdown">
+            {SCENARIOS.map((sc) => (
+              <button key={sc.label} onClick={() => inject(sc)}>
+                {sc.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function Bell() {
+  const live = useOps((s) => s.live);
+  const set = useStore((s) => s.set);
+  const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState<string | null>(null);
+  const notes: any[] = live?.notifications ?? [];
+  const last = notes[notes.length - 1]?.id ?? null;
+  const unread = seen === last ? 0 : notes.filter((n) => !seen || n.id > seen).length;
+  return (
+    <div className="dd-wrap">
+      <button className="icon-btn bell" onClick={() => (setOpen(!open), setSeen(last))} title="Notifications">
+        <Icon name="bell" />
+        {unread > 0 && <span className="nav-badge hot">{Math.min(unread, 99)}</span>}
+      </button>
+      {open && (
+        <div className="dropdown notes">
+          {[...notes].reverse().map((n) => (
+            <button
+              key={n.id}
+              onClick={() => {
+                setOpen(false);
+                set({ tab: n.kind === "case" ? "lostfound" : n.kind === "task" ? "field" : n.kind === "layout" ? "areas" : "alerts" });
+              }}
+            >
+              <span className={`sev-dot s-${n.severity}`} /> <span className="muted small">{n.clock?.slice(0, 5)}</span> {n.text}
+            </button>
+          ))}
+          {notes.length === 0 && <div className="muted small" style={{ padding: 8 }}>No notifications.</div>}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -79,7 +185,6 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
         </select>
       </label>
       <div className="topbar-right">
-        <Clock />
         {site?.is_synthetic ? (
           <span className="pill sim" title="Simulation features are synthetic (not surveyed)">
             SIM <em>Simulated data</em>
@@ -88,10 +193,17 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
           <span className="pill real">Imported data</span>
         )}
         {bm.real && <span className="pill map">Real map base</span>}
-        <span className="pill neutral" title="No live sensor feeds are connected in this release">
-          Feeds: manual only
-        </span>
-        <select className="role-select" value={role} onChange={(e) => set({ role: e.target.value })} title="Acting role (demo – no login)">
+        <OpsClock />
+        <Bell />
+        <select
+          className="role-select"
+          value={role}
+          onChange={(e) => {
+            const r = ROLES.find((x) => x.key === e.target.value);
+            set({ role: e.target.value, ...(r ? { tab: r.home } : {}) });
+          }}
+          title="Acting user type (demo – no login)"
+        >
           {ROLES.map((r) => (
             <option key={r.key} value={r.key}>
               {r.label}

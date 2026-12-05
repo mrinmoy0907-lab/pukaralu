@@ -21,6 +21,8 @@ import { LAYER_GROUPS, POINT_SYMBOL, TYPE_STYLE, densityColour } from "../lib/co
 import { denseFrame, frameIndex, processionState } from "../lib/replay";
 import { api } from "../api";
 import { basemapFor } from "../lib/basemaps";
+import { olOpsFeatures } from "../ops/olOps";
+import { useOps } from "../ops/store";
 import { useStore } from "../store";
 import type { Feature } from "../types";
 
@@ -63,6 +65,7 @@ export default function PlanMap({ runId }: { runId: string | null }) {
   const featSrc = useRef(new VectorSource());
   const simSrc = useRef(new VectorSource());
   const overlaySrc = useRef(new VectorSource());
+  const opsSrc = useRef(new VectorSource());
   const featLayer = useRef<VectorLayer<VectorSource> | null>(null);
   const baseLayer = useRef<TileLayer<any> | null>(null);
   const drawRef = useRef<Draw | null>(null);
@@ -100,11 +103,13 @@ export default function PlanMap({ runId }: { runId: string | null }) {
       source: featSrc.current,
       style: (f, res) => styleFor(f, useStore.getState().selected, res),
     });
+    const opsLayer = new VectorLayer({ source: opsSrc.current });
     const map = new OlMap({
       target: el.current,
       layers: [
         baseLayer.current,
         featLayer.current,
+        opsLayer,
         new VectorLayer({ source: calcSrc.current }),
         new VectorLayer({ source: pendingSrc.current, style: new Style({ fill: new Fill({ color: "rgba(37,99,235,0.25)" }), stroke: new Stroke({ color: "#2563eb", width: 2, lineDash: [6, 4] }), image: new CircleStyle({ radius: 7, fill: new Fill({ color: "#2563eb" }) }) }) }),
         new VectorLayer({ source: overlaySrc.current }),
@@ -118,6 +123,19 @@ export default function PlanMap({ runId }: { runId: string | null }) {
       useStore.getState().set({ selected: f ? String(f.getId()) : null });
     });
     map.addInteraction(select);
+    map.on("singleclick", (e) => {
+      map.forEachFeatureAtPixel(
+        e.pixel,
+        (f) => {
+          const id = String(f.getId() ?? "");
+          if (id.startsWith("z:")) useOps.getState().set({ zoneId: id.slice(2) });
+          else if (id.startsWith("c:")) useStore.getState().set({ selected: id.slice(2) });
+          else if (id.startsWith("a:")) useStore.getState().set({ tab: "alerts" });
+          return id ? true : undefined;
+        },
+        { layerFilter: (l) => l === opsLayer },
+      );
+    });
     mapRef.current = map;
     if (import.meta.env.DEV) {
       // hooks for the scripted user-journey screenshots (dev server only)
@@ -347,6 +365,17 @@ export default function PlanMap({ runId }: { runId: string | null }) {
     }
     simSrc.current.addFeatures(out);
   }, [time, runData, overlays, bands, features]);
+
+  // live operations layer (SIM)
+  const o = useOps();
+  useEffect(() => {
+    opsSrc.current.clear();
+    if (runId) return;
+    const replayZones = o.replayAt !== null && o.replay?.snapshots?.[o.replayAt] ? o.replay.snapshots[o.replayAt].zones : null;
+    opsSrc.current.addFeatures(
+      olOpsFeatures({ live: o.live, zonesGeo: o.zonesGeo, coverage: o.coverage, traffic: o.traffic, layers: o.layers, replayZones, hazard: o.hazard, zoneId: o.zoneId }),
+    );
+  }, [runId, o.live, o.zonesGeo, o.coverage, o.traffic, o.layers, o.replay, o.replayAt, o.hazard, o.zoneId]);
 
   return (
     <div className="plan-wrap">

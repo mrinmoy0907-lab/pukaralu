@@ -28,6 +28,14 @@ const P: Record<string, string> = {
   calc: "M4 2h16v20H4zM8 6h8M8 10h2M14 10h2M8 14h2M14 14h2M8 18h2M14 18h2",
   check: "M20 6L9 17l-5-5",
   close: "M18 6L6 18M6 6l12 12",
+  camera: "M23 7l-7 5 7 5V7zM1 5h15v14H1z",
+  video: "M2 4h20v13H2zM8 21h8M12 17v4",
+  density: "M3 3h4v4H3zM10 3h4v4h-4zM17 3h4v4h-4zM3 10h4v4H3zM10 10h4v4h-4zM3 17h4v4H3z",
+  person: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2",
+  car: "M5 17h14M3 13l2-6h14l2 6v5H3zM7 18v2M17 18v2M6.5 14.5h.01M17.5 14.5h.01",
+  exit: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
+  bell: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0",
+  phone: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",
   temple: "M12 2l3 5H9zM6 10h12M7 10v10M17 10v10M10 13v7M14 13v7M4 22h16",
 };
 

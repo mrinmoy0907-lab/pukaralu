@@ -4,6 +4,8 @@ import { BAND_COLOURS, LAYER_GROUPS, POINT_SYMBOL, TYPE_STYLE, bandIndex } from 
 import { denseFrame, fmtTime, frameIndex, processionState } from "../lib/replay";
 import { basemapFor } from "../lib/basemaps";
 import { sampleHeight, tileHeights } from "../lib/terrain";
+import { PilgrimLayer, renderOps } from "../ops/cesiumOps";
+import { useOps } from "../ops/store";
 import { useStore } from "../store";
 import type { Feature, RunData, Terrain } from "../types";
 
@@ -66,6 +68,8 @@ export default function CesiumView({ runId, syncId, title }: Props) {
   const modelsDs = useRef<Cesium.CustomDataSource | null>(null);
   const calcDs = useRef<Cesium.CustomDataSource | null>(null);
   const procDs = useRef<Cesium.CustomDataSource | null>(null);
+  const opsDs = useRef<Cesium.CustomDataSource | null>(null);
+  const pilgrims = useRef<PilgrimLayer | null>(null);
   const points = useRef<Cesium.PointPrimitiveCollection | null>(null);
   const pointById = useRef<Map<number, Cesium.PointPrimitive>>(new Map());
   const densityPrim = useRef<Cesium.Primitive | null>(null);
@@ -128,6 +132,12 @@ export default function CesiumView({ runId, syncId, title }: Props) {
     viewer.dataSources.add(modelsDs.current);
     procDs.current = new Cesium.CustomDataSource("procession");
     viewer.dataSources.add(procDs.current);
+    opsDs.current = new Cesium.CustomDataSource("ops");
+    viewer.dataSources.add(opsDs.current);
+    const peopleDs = new Cesium.CustomDataSource("pilgrims");
+    viewer.dataSources.add(peopleDs);
+    pilgrims.current = new PilgrimLayer(peopleDs);
+    viewer.clock.shouldAnimate = true; // walking animation of the pilgrim figures
     points.current = viewer.scene.primitives.add(new Cesium.PointPrimitiveCollection());
     viewerRef.current = viewer;
 
@@ -136,6 +146,9 @@ export default function CesiumView({ runId, syncId, title }: Props) {
       const picked = viewer.scene.pick(ev.position);
       const id = picked?.id instanceof Cesium.Entity ? picked.id.id : null;
       if (typeof id === "string" && id.startsWith("f:")) useStore.getState().set({ selected: id.slice(2) });
+      else if (typeof id === "string" && id.startsWith("z:")) useOps.getState().set({ zoneId: id.split(":")[1] });
+      else if (typeof id === "string" && id.startsWith("c:")) useStore.getState().set({ selected: id.slice(2) });
+      else if (typeof id === "string" && id.startsWith("a:")) useStore.getState().set({ tab: "alerts" });
       else if (typeof id === "string" && id.startsWith("b:")) useStore.getState().set({ selected: null });
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
@@ -163,6 +176,7 @@ export default function CesiumView({ runId, syncId, title }: Props) {
       handler.destroy();
       viewer.destroy();
       viewerRef.current = null;
+      pilgrims.current = null;
       pointById.current.clear();
     };
   }, [syncId]);
@@ -659,6 +673,31 @@ export default function CesiumView({ runId, syncId, title }: Props) {
     }
   }, [time, runData, overlays, bands, terrain, primTick]);
 
+  // ------------------------------------------------------------------ live operations layer (SIM)
+  const opsLive = useOps((s) => s.live);
+  const opsZonesGeo = useOps((s) => s.zonesGeo);
+  const opsCoverage = useOps((s) => s.coverage);
+  const opsTraffic = useOps((s) => s.traffic);
+  const opsLayers = useOps((s) => s.layers);
+  const opsReplay = useOps((s) => s.replay);
+  const opsReplayAt = useOps((s) => s.replayAt);
+  const opsHazard = useOps((s) => s.hazard);
+  const opsZoneId = useOps((s) => s.zoneId);
+  useEffect(() => {
+    const ds = opsDs.current;
+    if (!ds) return;
+    // a simulation run being replayed owns the map; the live layer steps aside
+    if (runId) {
+      ds.entities.removeAll();
+      pilgrims.current?.clear();
+      return;
+    }
+    const replayZones = opsReplayAt !== null && opsReplay?.snapshots?.[opsReplayAt] ? opsReplay.snapshots[opsReplayAt].zones : null;
+    const v = { live: opsLive, zonesGeo: opsZonesGeo, coverage: opsCoverage, traffic: opsTraffic, layers: opsLayers, replayZones, hazard: opsHazard, zoneId: opsZoneId };
+    renderOps(ds, v, terrain);
+    pilgrims.current?.update(v, terrain);
+  }, [runId, opsLive, opsZonesGeo, opsCoverage, opsTraffic, opsLayers, opsReplay, opsReplayAt, opsHazard, opsZoneId, terrain]);
+
   return (
     <div
       className="cesium-wrap"
@@ -669,6 +708,11 @@ export default function CesiumView({ runId, syncId, title }: Props) {
       <div ref={container} className="cesium-container" />
       <div className="view-badges">
         {title && <span className="badge dark">{title}</span>}
+        {!runData && opsLive && (
+          <span className="badge sim">
+            {opsReplayAt !== null ? `Replay ${opsReplay?.snapshots?.[opsReplayAt]?.clock ?? ""}` : `Live ${opsLive.clock}`} · SIMULATED FEEDS
+          </span>
+        )}
         {runData && <span className="badge sim">{runData.analysis.engine.method_type === "agent_based" ? "Agent-based simulation" : "Macroscopic flow estimate"} · SIMULATED</span>}
         <span className="badge dark" ref={timeLabel} />
       </div>

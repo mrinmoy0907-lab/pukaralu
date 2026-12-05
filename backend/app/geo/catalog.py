@@ -42,6 +42,9 @@ FEATURE_TYPES: dict[str, dict] = {
     "first_aid": {"label": "First-aid post", "geom": "Point", "roles": ["point"]},
     "control_point": {"label": "Control point / police post", "geom": "Point", "roles": ["point"]},
     "speaker": {"label": "PA speaker", "geom": "Point", "roles": ["point"]},
+    "toilet": {"label": "Toilet block", "geom": "Point", "roles": ["point"]},
+    "water_point": {"label": "Drinking-water point", "geom": "Point", "roles": ["point"]},
+    "camera": {"label": "CCTV camera", "geom": "Point", "roles": ["point"]},
     # Analysis
     "zone": {"label": "Analysis zone", "geom": "Polygon", "roles": ["reference"]},
     "terrain_extent": {"label": "Terrain extent", "geom": "Polygon", "roles": ["reference"]},

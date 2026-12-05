@@ -91,6 +91,42 @@ Zone metadata (`zone_type`, `parent_id`, `owner_department`, `valid_from`, `vali
 | GET | `/compare/report.pdf?a=&b=` | comparison PDF |
 | GET | `/compare/export.csv?a=&b=` | comparison CSV |
 
+## Live operations (AMNEX use cases) – `/api/ops/{site}`
+
+All values are **SIMULATED** unless a real source posts to the ingest webhook; responses carry `"sim": true`.
+`role` is the acting user type `U1`…`U11` (no login in the PoC; approval rights are enforced per role).
+Mapping to use cases: [AMNEX_TRACEABILITY.md](AMNEX_TRACEABILITY.md).
+
+| Method | Path | Use case | Purpose |
+|---|---|---|---|
+| GET | `/api/ops/user-types` | – | U1–U11, home screens, agencies |
+| GET | `/state?role=` | I1 | SIM clock, live zones (density, count, band), cameras, environment, gate queues, controls, alert counts, open alerts, vehicles, notifications, feed health, parking |
+| POST | `/clock` | – | `{action: play\|pause\|speed\|jump\|step\|sim_field, speed?, to?: "HH:MM", seconds?, sim_field?}` |
+| POST | `/scenario/{kind}` | drills | `surge`, `level`, `river_rise`, `river_normal`, `camera_offline`, `camera_online`, `unattended_object`, `lost_child`, `sos`, `medical`, `source_outage`, `reset` |
+| GET | `/zones/{zid}`, `/zones-geo` | I1 | zone detail (series, cameras, forecast, alternates, geometry); zone polygons |
+| GET | `/coverage?include=all\|existing` | C1 | viewsheds, zone coverage, blind spots, risk points, duplicates |
+| GET | `/cameras/nearest?lon&lat`, `/cameras/{id}/frame.svg`, `/snapshot/{ref}.svg` | C2 / I2 | cameras that see a point; SIM frame; SIM VA snapshot |
+| GET | `/cameras/export.{csv,geojson}`; POST `/cameras/auto-place` | C1 | camera register; propose cameras for uncovered areas |
+| GET/PUT | `/wall` | C2 | video-wall tiles |
+| GET/POST | `/alerts`, POST `/alerts/{id}/{edit\|send\|approve\|reject\|dismiss\|close}` | A1 | alerts with SOP actions and audit log |
+| GET | `/tasks?role&agency`; POST `/tasks/{id}/{ack\|done\|reassign}` | A1 | agency tasks with acknowledge timer / escalation |
+| GET/PUT | `/config/{thresholds\|rules\|calendar\|history\|traffic}`; POST `/config/reset/{name}`, `/config/calendar/csv` | D12 / D6 / D7 | configuration |
+| GET/POST | `/cases`, POST `/cases/{id}/photo`, `/cases/{id}/{confirm\|reject\|assign\|found\|close}`; GET `/va-events` | I2 | lost & found |
+| GET/POST/DELETE | `/sources`, POST `/sources/test` | I3 | connectors (http_push, rest_pull, mqtt, websocket) with field mapping |
+| POST | `/api/ingest/{site}/{key}` (header `X-Source-Token`) | I3 | webhook for any source; `va` accepts counts (`camera_id`, `person_count`) and events |
+| GET | `/forecast`, `/forecast/{zid}`; POST `/forecast/detailed` | S3 | 15/30-min forecast, Why, accuracy; next-hours simulation from live counts |
+| GET | `/traffic/live`; POST `/traffic/run` `{plan_a, plan_b}`, `/traffic/plan` | S2 | road load, parking, A/B comparison |
+| POST | `/emergency`; GET/POST `/sops` | S4 | evacuation from the live crowd, access route, saved SOPs |
+| GET | `/dashboard?role`, `/replay`, `/reports/daily.{pdf,xlsx,csv,geojson}?role` | A2 | command dashboard, replay, daily report |
+| GET | `/search?q`, `/card/{fid}`, `/facilities/gaps`; GET/POST `/layouts`, `/layouts/compare`, POST `/layouts/{key}/publish` | V1 / V2 | search, info card, facility gaps, plan layouts |
+| GET | `/api/app/{site}/home?lon&lat`; POST `/api/app/{site}/sos`, `/api/app/{site}/missing` | A3 | pilgrim app |
+
+```bash
+# a real VA engine pushing a count for one camera (overrides the SIM count of CAM-06)
+curl -X POST localhost:8000/api/ingest/2/va -H 'content-type: application/json' \
+     -d '{"camera_id":"CAM-06","person_count":1840,"timestamp":"2027-07-23T06:10:00+05:30"}'
+```
+
 ## Example
 
 ```bash

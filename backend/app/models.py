@@ -171,3 +171,28 @@ class Forecast(Base):
     run_ids: Mapped[dict] = mapped_column(JSONType, default=dict)  # band -> run id
     initial_state: Mapped[dict] = mapped_column(JSONType, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class OpsDoc(Base):
+    """Operations documents: alerts, tasks, lost & found cases, integration sources, SOP rules,
+    layouts, advisories, video-wall tiles. ``kind`` + ``key`` identify a document."""
+
+    __tablename__ = "ops_docs"
+    __table_args__ = (UniqueConstraint("site_id", "kind", "key", name="uq_ops_doc"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(40), index=True)
+    key: Mapped[str] = mapped_column(String(100))
+    data: Mapped[dict] = mapped_column(JSONType)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class OpsSeries(Base):
+    """One snapshot of the live picture per VA cycle (zones, cameras, feeds), for trends, replay and reports."""
+
+    __tablename__ = "ops_series"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"))
+    day: Mapped[str] = mapped_column(String(10))
+    t: Mapped[float] = mapped_column(Float)
+    data: Mapped[dict] = mapped_column(JSONType)

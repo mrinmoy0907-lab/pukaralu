@@ -7,7 +7,7 @@
 | 3 | Animated agents, density heatmaps, queue analysis, holding-area capacity | **Done** |
 | 4 | Diversions, blocked routes, evacuation, comparison | **Done** – incl. CCRP capacity-aware evacuation routing, synchronised split view |
 | 5 | Validation, reporting, reproducibility, SOP workflows | **Partly** – reproducibility, PDF/CSV/GeoJSON, review records done; *calibration against real observations not possible without data* |
-| 6 | Sensor integration, synchronisation with the wider Digital Twin | **Not started** – data model and endpoints for observed/forecast counts exist; no live feeds |
+| 6 | Sensor integration, synchronisation with the wider Digital Twin | **PoC done on SIM feeds** – live operations layer for the 14 AMNEX use cases (I1 density, C1/C2 cameras, I2, I3 connectors HTTP/REST/MQTT/WebSocket, S2, S3, S4, A1 workflow, A2, A3); *no real VA/VMS/GPS/traffic feed connected yet* |
 
 ## Minimum acceptance criteria
 
@@ -24,7 +24,7 @@
 | 9 | Compare baseline and alternative with computed metrics | `/api/compare`, Compare tab; test asserts differences equal run summaries |
 | 10 | Export results and maps | PDF with maps, CSV zip, GeoJSON |
 | 11 | Assumptions, units, limitations, provenance | Method & limits tab, PDF sections, MODELS.md |
-| 12 | Automated tests, error handling | 33 backend tests (SQLite + PostgreSQL), 9 frontend unit tests; validation errors returned with field messages |
+| 12 | Automated tests, error handling | 54 backend tests (SQLite + PostgreSQL) incl. 8 live-operations tests, 10 frontend unit tests, stress test script; validation errors returned with field messages |
 
 ## Known limitations / next steps
 
@@ -34,4 +34,6 @@
 * Counterflow and bidirectional capacity in the macroscopic model; group behaviour; stairs as geometry.
 * Vadere / SUMO adapters (vehicle–pedestrian interaction at approach roads).
 * Authentication/authorisation and audit log for approvals (not implemented in the prototype).
-* Live CCTV / counter / IoT ingestion (Phase 6).
+* Connect the real VA engine, VMS (HLS), GPS, weather/river and traffic sources through the I3 connectors and measure forecast accuracy on site (agreed metric).
+* LightGBM forecast once real history (D7) exists; SUMO for detailed traffic.
+* Authentication (SSO) with the U1–U11 roles; SMS/radio gateway for field tasks; native pilgrim app.

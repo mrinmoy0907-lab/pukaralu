@@ -1,30 +1,46 @@
 import { create } from "zustand";
 import { api, ApiError } from "./api";
 import { decimation } from "./lib/replay";
+import { USER_TYPES } from "./ops/users";
 import type { Feature, Meta, Run, RunData, Scenario, Site, Terrain, ThresholdProfile } from "./types";
 
 export type ViewMode = "3d" | "2d" | "split";
 export type Tab =
   | "overview"
   | "usecases"
+  // See
+  | "twin"
+  | "areas"
   | "workbench"
   | "zones"
+  // Watch
+  | "cameras"
+  | "live"
+  // Connect
+  | "density"
+  | "lostfound"
+  | "integration"
+  // Predict
   | "scenarios"
   | "runs"
-  | "forecast"
   | "results"
   | "compare"
-  | "feeds"
-  | "data"
+  | "traffic"
+  | "forecast"
+  | "emergency"
+  // Act
+  | "alerts"
+  | "field"
+  | "command"
   | "reports"
+  | "app"
+  // Admin
+  | "config"
+  | "data"
   | "admin";
 
-export const ROLES = [
-  { key: "R1", label: "R1 · Mela administrator" },
-  { key: "R3", label: "R3 · Zone in-charge" },
-  { key: "R5", label: "R5 · Crowd safety officer" },
-  { key: "R7", label: "R7 · Planner / GIS analyst" },
-];
+/** Acting user type (demo: no login). U1-U11 of the AMNEX techno-functional spec. */
+export const ROLES = USER_TYPES.map((u) => ({ key: u.key, label: `${u.key} · ${u.label}`, home: u.home as Tab }));
 
 export interface AreaCalc {
   fid: string;
@@ -107,7 +123,7 @@ export const useStore = create<State>((set, get) => ({
   scenarios: [],
   runs: [],
   profiles: [],
-  tab: "overview",
+  tab: "density",
   view: "3d",
   selected: null,
   hiddenGroups: {},
@@ -126,7 +142,7 @@ export const useStore = create<State>((set, get) => ({
   busy: {},
   basemap: "osm",
   baseLayers: { imagery: true, tiles3d: true, models: true, terrain: true, buildings: true },
-  role: "R7",
+  role: "U1",
   snapping: { roads: true, river: true, preventOverlap: true, showTopology: true },
   focus: null,
   pendingGeometry: null,
@@ -153,6 +169,8 @@ export const useStore = create<State>((set, get) => ({
       const q = new URLSearchParams(location.search);
       const want = Number(q.get("site")) || sites[0]?.id;
       if (want) await get().selectSite(want);
+      const roleQ = ROLES.find((r) => r.key === q.get("role"));
+      if (roleQ) set({ role: roleQ.key, tab: roleQ.home });
       const tab = q.get("tab") as Tab | null;
       if (q.get("view")) set({ view: q.get("view") as ViewMode });
       if (q.get("run")) await get().setActiveRun(q.get("run"));

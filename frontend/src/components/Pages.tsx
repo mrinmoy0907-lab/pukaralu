@@ -43,17 +43,20 @@ export function OverviewPage() {
           <button className="secondary small" onClick={() => setActiveRun(last.id)}>Open results</button>
         </Section>
       )}
-      <Section title="Start a task">
-        {USE_CASES.slice(0, 6).map((u) => (
-          <div key={u.id} className="step" onClick={() => set({ tab: u.tab })}>
-            <span className="step-n small">{u.id.slice(2)}</span>
-            <div>
-              <b>{u.title}</b>
-              <div className="muted small">{u.goal}</div>
+      <Section title="The 14 use cases">
+        {["See", "Watch", "Connect", "Predict", "Act"].map((g) => (
+          <div key={g} className="uc-group">
+            <div className="nav-group dark">{g}</div>
+            <div className="uc-chips">
+              {USE_CASES.filter((u) => u.group === g).map((u) => (
+                <button key={u.id} className="secondary small" onClick={() => set({ tab: u.tab })} title={u.goal}>
+                  <b>{u.id}</b> {u.title}
+                </button>
+              ))}
             </div>
           </div>
         ))}
-        <button className="secondary small" onClick={() => set({ tab: "usecases" })}>All use cases →</button>
+        <button className="secondary small" onClick={() => set({ tab: "usecases" })}>All use cases with user journeys →</button>
       </Section>
     </div>
   );
@@ -67,7 +70,8 @@ export function UseCasesPage() {
       <h2 className="page-title">Use cases</h2>
       <p className="muted small">
         Each use case opens the screen where it is carried out. Step-by-step journeys with screenshots:{" "}
-        <a href="/api/docs/user-journeys.pdf" target="_blank" rel="noreferrer">User journeys (PDF)</a>.
+        <a href="/api/docs/user-journeys.pdf" target="_blank" rel="noreferrer">User journeys (PDF)</a>. Switch the user type (U1–U11) at the top right to see each
+        user's home screen.
       </p>
       {USE_CASES.map((u) => (
         <div key={u.id} className="uc">
@@ -77,7 +81,10 @@ export function UseCasesPage() {
             <button className="primary small" onClick={() => set({ tab: u.tab })}>Open</button>
           </div>
           <div className="small">{u.goal}</div>
-          <div className="muted small">Roles: {u.roles.map(roleLabel).join(", ")}</div>
+          <div className="muted small">
+            {u.group} · Users: {u.roles.map(roleLabel).join(", ")}
+            {u.rfp ? ` · RFP ${u.rfp}` : ""}
+          </div>
           <ol className="uc-steps">
             {u.steps.map((s) => (
               <li key={s}>{s}</li>
@@ -164,7 +171,7 @@ export function FeedsPage() {
     <div>
       <h2 className="page-title">Feeds & sensors</h2>
       <div className="alert warn small">
-        {meta?.live_sensor_integration ? "Live feeds connected." : "No live CCTV, counter or IoT feed is connected in this release."} Counts can be entered manually or uploaded; they
+        {meta?.live_sensor_integration ? "Live feeds connected." : "Live feeds are SIMULATED in this PoC (see Connect › Feeds & Integration)."} Counts can be entered manually or uploaded; they
         are always shown as <b>observed</b> or <b>forecast</b>, separately from simulated values.
       </div>
       <Section title="Upload counts (CSV)">

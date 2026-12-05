@@ -334,7 +334,7 @@ await shot("Review and approval record", "Review status, reviewer and approver a
 
 // ------------------------------------------------------------------ P-13
 journey("P-13", "Observed and forecast counts", ["R7"], "Upload manual or counter counts and compare them with simulated values.");
-await goto(`site=${S}&tab=feeds&view=3d`, 4000);
+await goto(`site=${S}&tab=forecast&view=3d`, 4000);
 await page.locator(".sheet input[type=file]").setInputFiles(join(ROOT, "data", "examples", "observations_example.csv"));
 await btn("Upload").click();
 await page.waitForTimeout(2500);
