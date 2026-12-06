@@ -254,7 +254,7 @@ await shot("Live traffic and parking", "Road links and parking lots with SIM loa
 await btn("Compare A vs B").click();
 await page.waitForSelector("text=Running…", { state: "detached", timeout: 180000 }).catch(() => {});
 await page.waitForTimeout(3000);
-await sheetTo("vehicles");
+await sheetTo("A (current) vs B");
 await shot("Plan A vs plan B", "Plan B opens the satellite lots earlier: vehicles turned away, peak queue and walk distance compared; 'Apply plan B live' makes it the live plan.", ".sheet");
 
 journey("S3", "Congestion forecast (15–30 min)", ["U1", "U2"], "Forecast density per zone for the next 15–30 minutes and warn before a zone turns critical.");
