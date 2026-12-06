@@ -120,6 +120,7 @@ async function mapClick(lon, lat, dbl = false) {
   await page.waitForTimeout(300);
 }
 async function setTime(t) {
+  await page.waitForSelector(".scrub input", { timeout: 120000 }); // the timeline renders after the KPIs
   await page.evaluate((tt) => {
     const r = document.querySelector(".scrub input");
     const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
@@ -243,7 +244,7 @@ await shot("Manual and CSV counts", "Where no feed exists, counts can be typed i
 journey("S1", "Crowd simulation (planning)", ["U5", "U2"], "Simulate crowd movement for planned scenarios (normal day, peak snan, closures, evacuation) before the event.");
 await goto(`site=${S}&role=U5&tab=scenarios&view=3d`, 5000);
 await shot("Scenario presets", "Presets generated from the site's own zones, gates and corridors; every arrival, route and restriction is editable.", ".sheet");
-await goto(`site=${S}&role=U5&run=${runs.peak_bathing.id}&tab=results&view=3d&t=1000`, 8000);
+await goto(`site=${S}&run=${runs.peak_bathing.id}&tab=results&view=3d&t=1000`, 8000);
 await setTime(1000);
 await shot("Agent-based result", "JuPedSim agents and the density heatmap for the peak-snan scenario; KPIs and bottlenecks in the panel.", ".kpis");
 
