@@ -167,7 +167,7 @@ await drill("level", { level: "peak" });
 journey("V1", "3D Digital Twin, layer by layer", ["U1", "U4", "U5"], "A geospatially enabled 3D twin of the event area, with configurable layers, 2D/3D views and object-level navigation.");
 await opsGo("U1", "twin", "3d", 9000);
 await shot("Open the 3D twin", "The operator's twin opens in 3D: terrain, river, ghats, roads and live layers (zone density, cameras, alerts) in one scene; SIM figures show where the crowd is.", ".sheet");
-await page.locator(".sheet input").first().fill("ghat");
+await page.locator(".sheet input").first().fill("Main Ghat bathing");
 await page.waitForTimeout(1500);
 await page.locator(".sheet .list-item").first().click().catch(() => {});
 await page.waitForTimeout(4500);
