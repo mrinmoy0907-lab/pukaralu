@@ -198,9 +198,10 @@ await drill("camera_offline");
 await clock("step", 60);
 await page.waitForTimeout(4000);
 await shot("Camera goes offline", "An offline camera is flagged; the operator reports the fault to the Camera SI (U11) with one click, which creates a ticket.", ".sheet");
+await api("PUT", O("/wall"), { tiles: ["CAM-05", "CAM-06", "CAM-07", "CAM-01"] });
 await page.goto(`${UI}/?site=${S}#/wall`, { waitUntil: "load" });
 await page.waitForTimeout(6000);
-await shot("Video wall", "#/wall: the ICCC video wall with the cameras the operator sent to it.");
+await shot("Video wall", "#/wall: the ICCC video wall with the cameras the operator sent to it (main ghat and plaza).");
 
 journey("I1", "VA crowd density", ["U1", "U2"], "Turn VA counts into density bands per area and sector, on the map and on charts, with replay of the day.");
 await opsGo("U1", "density", "3d", 9000);
