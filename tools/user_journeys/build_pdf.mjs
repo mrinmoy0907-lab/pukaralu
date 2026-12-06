@@ -6,21 +6,35 @@ import { createRequire } from "node:module";
 
 const require = createRequire(join(dirname(fileURLToPath(import.meta.url)), "../../frontend/package.json"));
 const { chromium } = require("playwright");
+// use a preinstalled Chromium when the frontend's Playwright has no matching browser download (PK_CHROMIUM overrides)
+const { existsSync } = await import("node:fs");
+const executablePath = process.env.PK_CHROMIUM || (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const DIR = join(ROOT, "docs", "journeys");
 const { generated, journeys } = JSON.parse(readFileSync(join(DIR, "journeys.json"), "utf8"));
 
 const ROLES = {
-  R1: ["Mela administrator", "Approves thresholds, SOPs and drill packages; activates zones."],
-  R3: ["Zone in-charge", "Reviews zone boundaries and owner departments; confirms and activates zones."],
-  R5: ["Crowd safety officer", "Runs and reviews density, bottleneck and evacuation analyses; reviews reports."],
-  R7: ["Planner / GIS analyst", "Prepares GIS data, zones, corridors and scenarios; runs simulations."],
+  U1: ["ICCC Operator", "Watches density, cameras and alerts; sends alerts with SOP actions."],
+  U2: ["ICCC Supervisor / Shift In-charge", "Approves critical alerts; reviews forecasts, simulations and evacuation runs."],
+  U3: ["Police Sector / Field Officer", "Receives, acknowledges and closes field tasks; reviews zones."],
+  U4: ["Mela Officer / District Collector", "Command dashboard, approvals of thresholds, plans and reports."],
+  U5: ["Planner / GIS Analyst", "Zones, facilities, cameras, layouts, scenarios and simulations."],
+  U6: ["Health / Fire / SDRF Team", "Field tasks for medical, fire and rescue."],
+  U7: ["Traffic & Transport Officer", "Traffic and parking plans."],
+  U8: ["Lost & Found Help Desk", "Missing-person and lost-object cases."],
+  U9: ["Pilgrim (mobile app)", "Ghat status, advisories, SOS, missing-person reports."],
+  U10: ["System Administrator / Integrator", "Feeds, webhooks and configuration."],
+  U11: ["Camera SI / VA Partner", "Camera installation, coverage and fault tickets."],
 };
+const GROUP = { V: "See", C: "Watch", I: "Connect", S: "Predict", A: "Act", P: "Planning toolkit" };
+const groupOf = (id) => GROUP[id[0]] ?? "";
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const img = (p) => `data:image/jpeg;base64,${readFileSync(join(DIR, p)).toString("base64")}`;
 const chips = (roles) => roles.map((r) => `<span class="chip">${r} · ${esc(ROLES[r]?.[0] ?? r)}</span>`).join("");
 
-const uc = journeys.filter((j) => j.id.startsWith("P-"));
+const uc = journeys.filter((j) => j.id !== "OVERVIEW");
+const amnex = uc.filter((j) => !j.id.startsWith("P-"));
+const planning = uc.filter((j) => j.id.startsWith("P-"));
 const cover = journeys.find((j) => j.id === "OVERVIEW");
 
 function journeyPages(j) {
@@ -32,7 +46,7 @@ function journeyPages(j) {
   <section class="page">
     <header class="band">
       <div class="logo">PT</div>
-      <div class="bt"><b>Pushkaralu Twin</b><span>User journey</span></div>
+      <div class="bt"><b>Pushkaralu Twin</b><span>${esc(groupOf(j.id))} · user journey</span></div>
       <div class="uc">${esc(j.id)}</div>
       <div class="ttl"><h1>${esc(j.title)}${pi ? " (cont.)" : ""}</h1><p>${esc(j.goal)}</p></div>
       <div class="roles">${chips(j.roles)}</div>
@@ -66,7 +80,7 @@ body { margin: 0; font-family: "Segoe UI", Inter, Roboto, Arial, sans-serif; col
 .logo { width: 34px; height: 34px; border-radius: 8px; background: #f5b400; color: #0b1f4b; display: grid; place-items: center; font-weight: 800; }
 .bt { display: flex; flex-direction: column; font-size: 12px; line-height: 1.2; padding-right: 10px; border-right: 1px solid #3b5694; }
 .bt span { color: #9fb3dc; font-size: 10px; }
-.uc { font-size: 22px; font-weight: 800; letter-spacing: 0.02em; }
+.uc { font-size: 22px; min-width: 40px; font-weight: 800; letter-spacing: 0.02em; }
 .ttl h1 { margin: 0; font-size: 19px; }
 .ttl p { margin: 2px 0 0; font-size: 11px; color: #c9d6f0; }
 .roles { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 300px; }
@@ -85,29 +99,30 @@ body { margin: 0; font-family: "Segoe UI", Inter, Roboto, Arial, sans-serif; col
 .step p { margin: 0; font-size: 10px; color: #4a5a72; line-height: 1.3; }
 footer { font-size: 8.5px; color: #8a1c1c; margin-top: 5px; }
 .cover { background: linear-gradient(135deg, #0b1f4b, #12306b 60%, #1d5fd6); color: #fff; padding: 12mm 14mm 9mm; }
-.cover h1 { font-size: 30px; margin: 8px 0 2px; }
+.cover h1 { font-size: 25px; margin: 8px 0 2px; }
 .cover .sub { color: #c9d6f0; font-size: 14px; margin: 0 0 14px; }
 .cover .cols { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; flex: 1; min-height: 0; }
-.box { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 8px 11px; font-size: 10px; }
+.box { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 6px 10px; font-size: 9px; }
 .box h3 { margin: 0 0 6px; font-size: 13px; color: #ffd35c; }
 .box table { width: 100%; border-collapse: collapse; }
-.box td { padding: 2px 4px; border-bottom: 1px solid rgba(255,255,255,.12); vertical-align: top; }
+.box td { padding: 1.5px 4px; border-bottom: 1px solid rgba(255,255,255,.12); vertical-align: top; }
 .toc td:first-child { font-weight: 700; width: 46px; }
-.cover img { width: 100%; max-height: 72mm; object-fit: contain; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); }
+.cover img { width: 100%; max-height: 62mm; object-fit: contain; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); }
 .warn { background: #fde8e8; color: #8a1c1c; border-radius: 8px; padding: 7px 10px; font-size: 10.5px; margin-top: 8px; }
 </style></head><body>
 <section class="page cover">
   <div style="display:flex;align-items:center;gap:10px"><div class="logo">PT</div><b>Pushkaralu Crowd Digital Twin</b></div>
-  <h1>User journeys for all use cases</h1>
+  <h1>User journeys – 14 AMNEX use cases and the planning toolkit</h1>
   <p class="sub">Step-by-step workflows with screenshots of the running application · generated ${esc(generated.slice(0, 10))}</p>
   <div class="cols">
     <div style="display:flex;flex-direction:column;gap:10px;min-height:0">
-      <div class="box toc"><h3>Use cases</h3><table>${uc.map((j) => `<tr><td>${j.id}</td><td>${esc(j.title)}</td><td>${j.roles.join(", ")}</td></tr>`).join("")}</table></div>
-      <div class="box"><h3>Roles</h3><table>${Object.entries(ROLES).map(([k, [n, d]]) => `<tr><td><b>${k}</b></td><td><b>${esc(n)}</b> – ${esc(d)}</td></tr>`).join("")}</table>
-      <p style="margin:6px 0 0;color:#c9d6f0">Roles are selected in the top bar; the prototype has no login, so approvals are records, not authenticated sign-off.</p></div>
+      <div class="box toc"><h3>AMNEX use cases (See · Watch · Connect · Predict · Act)</h3><table>${amnex.map((j) => `<tr><td>${j.id}</td><td>${esc(groupOf(j.id))}</td><td>${esc(j.title)}</td><td>${j.roles.join(", ")}</td></tr>`).join("")}</table></div>
+      <div class="box toc"><h3>Planning toolkit</h3><table>${planning.map((j) => `<tr><td>${j.id}</td><td>${esc(j.title)}</td><td>${j.roles.join(", ")}</td></tr>`).join("")}</table></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:10px">
-      ${cover ? cover.steps.map((s) => `<img src="${img(s.img)}"/>`).join("") : ""}
+      ${cover ? cover.steps.slice(0, 1).map((s) => `<img src="${img(s.img)}"/>`).join("") : ""}
+      <div class="box"><h3>User types</h3><table>${Object.entries(ROLES).map(([k, [n, d]]) => `<tr><td><b>${k}</b></td><td><b>${esc(n)}</b> – ${esc(d)}</td></tr>`).join("")}</table>
+      <p style="margin:6px 0 0;color:#c9d6f0">User types U1–U11 of the AMNEX techno-functional specification. They are selected in the top bar (or ?role=U4); the prototype has no login, so approvals are records, not authenticated sign-off.</p></div>
     </div>
   </div>
   <div class="warn">All screenshots use the bundled SIM DATA layouts (synthetic geometry; the Rajahmundry layout is illustrative and placed on the real OpenStreetMap river bank). Simulation results are estimates. Basemap tiles were not reachable in the environment where these screenshots were captured, so the map background appears plain; on a connected computer the selected real basemap is shown.</div>
@@ -116,7 +131,7 @@ ${uc.map(journeyPages).join("")}
 </body></html>`;
 
 writeFileSync(join(DIR, "user-journeys.html"), html);
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath });
 const page = await browser.newPage();
 await page.setContent(html, { waitUntil: "load" });
 await page.pdf({ path: join(ROOT, "docs", "user-journeys.pdf"), format: "A4", landscape: true, printBackground: true, preferCSSPageSize: true });

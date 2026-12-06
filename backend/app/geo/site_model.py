@@ -290,6 +290,9 @@ def build_site_model(
                 river_geoms.append(geom)
             elif _as_bool(p.get("enabled"), True):
                 obstacle_geoms.append(geom)
+        elif t in WALKABLE_TYPES and not _as_bool(p.get("pedestrian_network"), True):
+            # e.g. satellite parking reached by shuttle: an ops / traffic zone, not part of the walkable geometry
+            continue
         elif t in WALKABLE_TYPES:
             if geom.geom_type not in ("Polygon", "MultiPolygon"):
                 if geom.geom_type == "Point" and t == "assembly_point":

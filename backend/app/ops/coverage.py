@@ -174,7 +174,11 @@ def zone_polygons(model: SiteModel, features: list[dict]) -> dict[str, dict]:
                        "level": "area"}
     for f in features:
         p = f.get("properties") or {}
-        if p.get("pk_type") == "zone":
+        if p.get("pedestrian_network") is not None and not p["pedestrian_network"] and str(f["id"]) not in zones:
+            # off the pedestrian network (e.g. satellite parking reached by shuttle): still an operations zone
+            zones[str(f["id"])] = {"id": str(f["id"]), "name": p.get("name") or f["id"], "kind": p.get("pk_type"),
+                                   "polygon": model.proj.to_local(f["geometry"]), "level": "area"}
+        elif p.get("pk_type") == "zone":
             zones[str(f["id"])] = {"id": str(f["id"]), "name": p.get("name") or f["id"], "kind": p.get("kind") or "sector",
                                    "polygon": model.proj.to_local(f["geometry"]), "level": "sector",
                                    "owner": p.get("owner_department")}

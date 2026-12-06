@@ -308,7 +308,8 @@
     "satellite": true,
     "shuttle_to": "bus",
     "source": "synthetic",
-    "synthetic": true
+    "synthetic": true,
+    "pedestrian_network": false
    }
   },
   {
@@ -349,7 +350,8 @@
     "satellite": true,
     "shuttle_to": "parking",
     "source": "synthetic",
-    "synthetic": true
+    "synthetic": true,
+    "pedestrian_network": false
    }
   },
   {

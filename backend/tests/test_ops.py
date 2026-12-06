@@ -152,3 +152,18 @@ def test_search_card_gaps_layouts_app(ops):
     sos = c.post(f"/api/app/{sid}/sos", json={"lon": 81.768, "lat": 17.004}).json()
     assert sos["ok"]
     assert c.post(f"/api/app/{sid}/missing", json={"name": "Ramu", "description": "white shirt"}).json()["ok"]
+
+
+def test_satellite_parking_outside_pedestrian_geometry(ops):
+    """Shuttle-served satellite lots (pedestrian_network: false) stay ops / traffic zones but must not add
+    unconnected islands to the walkable area, which the agent-based engine rejects."""
+    c, sid = ops
+    from app.geo.site_model import build_site_model
+
+    site = next(s for s in c.get("/api/sites").json() if s["id"] == sid)
+    feats = c.get(f"/api/sites/{sid}/features").json()["features"]
+    assert {f["id"] for f in feats if f["properties"].get("pedestrian_network") is not None and not f["properties"]["pedestrian_network"]} == {"p2_sat", "p3_sat"}
+    m = build_site_model(feats, tuple(site["origin"]))
+    assert m.walkable.geom_type == "Polygon"
+    zones = {z["zone_id"] for z in c.get(f"/api/ops/{sid}/state").json()["zones"]}
+    assert {"p2_sat", "p3_sat"} <= zones
