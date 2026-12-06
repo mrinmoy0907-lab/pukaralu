@@ -6,7 +6,7 @@
 //
 // The journeys use the bundled SIM DATA sites. Every screenshot shows simulated data.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -79,6 +79,7 @@ const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 page.on("pageerror", (e) => console.warn("pageerror", e.message));
 page.setDefaultTimeout(60000);
 const journeys = [];
+const save = () => writeFileSync(join(OUT, "journeys.json"), JSON.stringify({ generated: new Date().toISOString(), journeys }, null, 1));
 let cur = null;
 let n = 0;
 
@@ -108,6 +109,7 @@ async function shot(title, caption, focus) {
   console.log(`  ${cur.id} step ${cur.steps.length}: ${title}`);
 }
 function journey(id, title, roles, goal) {
+  save();
   cur = { id, title, roles, goal, steps: [] };
   journeys.push(cur);
   console.log(id, title);
@@ -143,8 +145,13 @@ const M_LON = 1 / (111320 * Math.cos((real.origin[1] * Math.PI) / 180));
 const [olon, olat] = real.origin;
 
 // ================================================================== AMNEX use cases (V1 ... A3)
-// Live operations on the SIM world: the clock is paused and stepped so every screenshot is reproducible.
+// PK_SKIP_AMNEX=1 re-captures only the planning journeys and keeps the AMNEX ones from journeys.json
 const O = (p) => `/api/ops/${S}${p}`;
+if (process.env.PK_SKIP_AMNEX) {
+  const prev = JSON.parse(readFileSync(join(OUT, "journeys.json"), "utf8")).journeys;
+  journeys.push(...prev.filter((j) => !j.id.startsWith("P-") && j.id !== "OVERVIEW"));
+} else {
+// Live operations on the SIM world: the clock is paused and stepped so every screenshot is reproducible.
 const clock = (action, seconds) => api("POST", O("/clock"), { action, ...(seconds ? { seconds } : {}) });
 const drill = (kind, body = {}) => api("POST", O(`/scenario/${kind}`), body);
 const opsGo = (role, tab, view = "3d", wait = 5000, extra = "") => goto(`site=${S}&role=${role}&tab=${tab}&view=${view}${extra}`, wait);
@@ -322,19 +329,22 @@ await phone.close();
 await drill("reset");
 await clock("pause");
 
+}
+
 // ------------------------------------------------------------------ P-01
 journey("P-01", "Zone and walkable-area setup", ["U5", "U3"], "Define operational zones and calculate usable crowd area (excluding water, stalls and barricades).");
 await goto(`site=${S}&tab=zones&view=2d`);
-await btn("Layers").click();
+await page.locator(".map-toolbar button", { hasText: "Layers" }).click();
 await shot("Turn on layers", "U5 opens Layers: operational layers (zones, walkable areas, obstructions, barricades, gates) and base layers (real map, ortho imagery, 3D buildings, DTM).", '.layers-menu');
 await page.keyboard.press("Escape");
 await page.mouse.click(900, 600);
 await btn("Draw Zone").click();
 const z = [
-  [olon - 20 * M_LON, olat - 80 * M_LAT],
+  // inside Police Sector 1 (x -15..60 m), drawn as its child zone
+  [olon - 12 * M_LON, olat - 80 * M_LAT],
   [olon + 54 * M_LON, olat - 80 * M_LAT],
   [olon + 54 * M_LON, olat + 30 * M_LAT],
-  [olon - 20 * M_LON, olat + 30 * M_LAT],
+  [olon - 12 * M_LON, olat + 30 * M_LAT],
 ];
 await mapClick(...z[0]);
 await mapClick(...z[1]);
@@ -343,6 +353,7 @@ await shot("Draw zone boundary", "U5 clicks Draw Zone and traces the boundary on
 await mapClick(...z[3], true);
 await page.getByLabel("Zone name *", { exact: true }).fill("Main Ghat Sector");
 await page.getByLabel("Owner department *", { exact: true }).selectOption("Mela Administration");
+await page.getByLabel("Parent zone", { exact: true }).selectOption({ label: "Sector 1 - Ghat front" });
 await page.getByLabel("Type", { exact: true }).selectOption("ghat");
 await page.getByLabel("Valid from", { exact: true }).fill("2026-10-10T00:00");
 await page.getByLabel("Valid to", { exact: true }).fill("2026-10-31T23:59");
@@ -377,7 +388,7 @@ await openSection("Site & data provenance");
 await page.locator("details.section:has(> summary:has-text(\"Site & data provenance\"))").scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
 await shot("Provenance and licences", "Every dataset is recorded with licence, attribution, synthetic/surveyed flags, source CRS and SHA-256.", 'details.section:has(> summary:has-text("Site & data provenance"))');
 await goto(`site=${offshore.id}&tab=overview&view=3d`, 6000);
-await btn("Layers").click();
+await page.locator(".map-toolbar button", { hasText: "Layers" }).click();
 await shot("Verify in 3D", "The DTM drives the 3D terrain; Layers toggles ortho imagery, 3D buildings, 3D Tiles, glTF models and terrain.", '.layers-menu');
 
 // ------------------------------------------------------------------ P-03
@@ -544,6 +555,6 @@ await shot("Overview", "Overview: site KPIs, latest result and quick start.");
 await goto(`site=${S}&tab=usecases&view=2d`, 4000);
 await shot("Use cases", "Use-case catalogue: each entry opens the screen where it is carried out.");
 
-writeFileSync(join(OUT, "journeys.json"), JSON.stringify({ generated: new Date().toISOString(), journeys }, null, 1));
+save();
 await browser.close();
 console.log(`captured ${n} screenshots`);
