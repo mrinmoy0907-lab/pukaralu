@@ -315,7 +315,7 @@ await phone.waitForTimeout(1500);
 {
   const file = `${cur.id}_${cur.steps.length + 1}.jpg`;
   await phone.screenshot({ path: join(OUT, "img", file), type: "jpeg", quality: 82 });
-  cur.steps.push({ title: "Phone app in Telugu", caption: "#/app on a phone, switched to Telugu (draft translation, needs native-speaker review).", img: `img/${file}`, portrait: true });
+  cur.steps.push({ title: "Phone app in Telugu", caption: "#/app on a phone, switched to Telugu: the app's own labels are translated (draft, needs native-speaker review); advisory texts are shown as the ICCC wrote them.", img: `img/${file}`, portrait: true });
   n += 1;
 }
 await phone.close();
