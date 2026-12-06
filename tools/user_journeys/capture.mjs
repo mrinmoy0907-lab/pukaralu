@@ -232,8 +232,8 @@ await shot("Matches and actions", "SIM VA sightings near the last-seen zone are 
 journey("I3", "ICCC & department feeds", ["U10", "U1"], "Connect department feeds (VA, VMS, weather, river level, parking) and watch their health.");
 await opsGo("U10", "integration", "2d", 5000);
 await shot("Feed register and health", "Every source with its last update, freshness limit and status; webhook URL for push feeds.", ".sheet");
-await drill("source_outage", { key: "weather", minutes: 20 });
-await clock("step", 600);
+await drill("source_outage", { key: "weather", minutes: 30 });
+await clock("step", 1200); // stale after 3 missed 5-min updates
 await page.waitForTimeout(4000);
 await shot("Feed outage", "A feed that stops sending is marked stale and raises a 'feed limit' alert so the ICCC knows the data on screen is old.", ".sheet");
 await page.locator("details.card > summary", { hasText: "Manual / CSV" }).click({ force: true });
