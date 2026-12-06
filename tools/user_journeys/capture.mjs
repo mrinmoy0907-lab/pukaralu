@@ -291,7 +291,8 @@ await shot("Sent for approval", "Critical alerts need supervisor approval: the a
 }
 await opsGo("U2", "alerts", "3d", 6000);
 await page.locator(".seg button", { hasText: "active" }).click().catch(() => {});
-await page.locator(".sheet .list-item").first().click().catch(() => {});
+await page.waitForTimeout(1500);
+await page.locator(".sheet .list-item", { hasText: "Active" }).first().click().catch(() => {});
 await page.waitForTimeout(1500);
 await shot("Approved, tasks out", "The supervisor (U2) approves; tasks go to police, medical and other agencies with an acknowledge timer, and an advisory goes to the app.", ".sheet");
 await opsGo("U3", "field", "2d", 5000);
