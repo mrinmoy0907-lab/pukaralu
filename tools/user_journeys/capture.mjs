@@ -351,7 +351,9 @@ await shot("Fill zone properties", "U5 fills name, parent zone, type, owner depa
 await page.locator(".side-panel").getByRole("button", { name: "Save" }).click();
 await page.waitForSelector(".area-card", { timeout: 30000 });
 await shot("Recalculate walkable area", "Net walkable area = gross area − water − obstructions (stalls) − barricades + DTM step surface; topology is checked.", '.area-card');
-await page.locator(".role-select").selectOption("U3");
+// U3 reviews: changing the user type opens its home screen, so reopen the zone register as U3
+await goto(`site=${S}&role=U3&tab=zones&view=2d`);
+await page.waitForSelector(".register-table", { timeout: 60000 });
 for (const name of ["Main Ghat Sector", "Holding Area West", "Holding Area East", "Ghat front plaza"]) {
   await page.locator(".register-table tr", { hasText: name }).first().locator("input[type=checkbox]").check();
 }
