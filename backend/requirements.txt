@@ -11,7 +11,7 @@ psycopg[binary]==3.3.6
 jupedsim==1.4.2
 shapely==2.2.0
 pyproj>=3.7.2,<3.9
-networkx==3.7
+networkx>=3.4,<3.8
 numpy>=2.0,<2.6
 pyogrio==0.13.0
 rasterio>=1.4.3,<1.6

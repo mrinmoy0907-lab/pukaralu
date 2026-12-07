@@ -67,9 +67,39 @@ All screenshots show SIM DATA and simulated estimates. Map tiles were unreachabl
 | Observations | Manual/CSV observed and forecast counts, displayed separately from simulated values |
 | Stress test | `backend/scripts/ops_stress_test.py`: extreme footfall + every drill at once for 6 simulated hours, API latency, workflow end to end, S2 + S4 under load ([STRESS_TEST.md](docs/STRESS_TEST.md)) |
 
-## Quick start on Windows (laptop)
+## Quick start on Windows – company PC (virtual environment, no admin, no Node.js)
 
-Install **Python 3.11–3.13 (64-bit)** from python.org (tick *Add python.exe to PATH*) and **Node.js LTS**. Then, in the project folder:
+1. Python **3.11, 3.12 or 3.13 (64-bit)**: from python.org choose *Install for me only* (no admin) and tick
+   *Add python.exe to PATH*, or take it from the company software portal. Python 3.14 is not supported yet.
+2. Unzip the download (e.g. to `C:\Users\<you>\pushkaralu`, not inside OneDrive-synced folders if they are slow).
+3. Double-click **`run.bat`**. The first run creates a private virtual environment `.venv` in that folder and
+   downloads the packages (~500 MB, 5–15 minutes); later runs start in seconds. The browser opens
+   http://localhost:8000. Keep the black window open; close it to stop.
+
+Nothing is installed system-wide and `Activate.ps1` is not needed (often blocked by policy): the script calls
+`.venv\Scripts\python.exe` directly. The web application is prebuilt in `frontend\dist` in the release ZIP,
+so Node.js is not needed. The person-detection model is in `models\` in the ZIP (copied to `var\models`).
+
+**Behind a company proxy**: if the package download fails, in the same window
+`set HTTPS_PROXY=http://proxy:8080` and `set HTTP_PROXY=http://proxy:8080`, then `run.bat` again.
+Certificate errors: `.venv\Scripts\python -m pip config set global.cert C:\path\company-ca.pem`.
+
+**Offline install** (no access to PyPI): on any PC with internet and the *same Python version*, run
+`py -3.12 -m pip download -r backend\requirements.txt -d wheels --only-binary=:all: --platform win_amd64`
+(use your version), copy the `wheels` folder next to `run.bat`; `run.bat` then installs only from it.
+
+Manual equivalent of `run.bat`:
+
+```bat
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r backend\requirements.txt
+cd backend
+..\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+### Developer setup on Windows (with Node.js)
+
+Install **Python 3.11–3.13 (64-bit)** and **Node.js LTS**. Then, in the project folder:
 
 ```bat
 setup_windows.bat        :: once: creates .venv, installs backend + frontend, builds the web app

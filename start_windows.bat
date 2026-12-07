@@ -9,13 +9,13 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 set PYTHONUTF8=1
 
-if not exist ".venv\Scripts\python.exe" (
-  echo The virtual environment is missing - running setup_windows.bat first ...
-  call setup_windows.bat || exit /b 1
+REM Normal start = run.bat (private venv, no admin, no Node.js needed).
+if /I not "%~1"=="dev" (
+  call run.bat
+  exit /b %errorlevel%
 )
-call ".venv\Scripts\activate.bat"
-
-if /I "%~1"=="dev" goto :dev
+if not exist ".venv\Scripts\python.exe" call run.bat
+goto :dev
 
 if not exist "frontend\dist\index.html" (
   echo Building the web application ...
