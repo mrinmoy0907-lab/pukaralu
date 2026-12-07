@@ -6,6 +6,9 @@ Checked against the package metadata of the installed versions (October 2026).
 
 | Package | Version | Licence | Use |
 |---|---|---|---|
+| opencv-python-headless | ≥ 4.10 | Apache-2.0 | reading uploaded videos, annotated frames |
+| onnxruntime | ≥ 1.20 | MIT | running the person-detection model |
+| YOLOX-S model weights (Megvii) | 0.1.1rc0 | Apache-2.0 | person detection on uploaded videos (downloaded to `var/models/`, COCO-trained) |
 | JuPedSim | 1.4.2 | LGPL-3.0-or-later | agent-based pedestrian simulation (used unmodified as a dynamically loaded library) |
 | FastAPI | 0.143.0 | MIT | REST API |
 | Uvicorn | 0.54.0 | BSD-3-Clause | ASGI server |

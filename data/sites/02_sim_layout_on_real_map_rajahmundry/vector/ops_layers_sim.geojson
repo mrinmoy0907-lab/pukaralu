@@ -272,6 +272,226 @@
   },
   {
    "type": "Feature",
+   "id": "rd_north_far",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7727921,
+      17.0139395
+     ],
+     [
+      81.7732619,
+      17.023879
+     ],
+     [
+      81.7724168,
+      17.0347221
+     ],
+     [
+      81.7736382,
+      17.0455651
+     ],
+     [
+      81.7730749,
+      17.0582154
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "North approach road (far, SIM)",
+    "width_m": 9,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_north_link",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7732619,
+      17.023879
+     ],
+     [
+      81.7824663,
+      17.0252339
+     ],
+     [
+      81.7927976,
+      17.0247812
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Market link road (SIM)",
+    "width_m": 6,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_north_lane",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7724168,
+      17.0347221
+     ],
+     [
+      81.7646209,
+      17.0360775
+     ],
+     [
+      81.7561675,
+      17.0356253
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Colony lane (SIM)",
+    "width_m": 4,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_nh_far",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7805865,
+      17.0040358
+     ],
+     [
+      81.7918559,
+      17.005083
+     ],
+     [
+      81.8040644,
+      17.004539
+     ],
+     [
+      81.8172123,
+      17.005982
+     ],
+     [
+      81.8275425,
+      17.0053468
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "NH-16 approach (far, SIM)",
+    "width_m": 12,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_nh_service",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7918559,
+      17.005083
+     ],
+     [
+      81.7927962,
+      17.0139381
+     ],
+     [
+      81.7927976,
+      17.0247812
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "NH-16 service road (SIM)",
+    "width_m": 5,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_south_far",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7727916,
+      16.9940604
+     ],
+     [
+      81.7719462,
+      16.9832173
+     ],
+     [
+      81.7732605,
+      16.9714705
+     ],
+     [
+      81.772603,
+      16.9606274
+     ],
+     [
+      81.7728844,
+      16.9497842
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "South approach road (far, SIM)",
+    "width_m": 8,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_south_link",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      81.7732605,
+      16.9714705
+     ],
+     [
+      81.7834011,
+      16.9705665
+     ],
+     [
+      81.7937298,
+      16.9723726
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Village road (SIM)",
+    "width_m": 5,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
    "id": "p2_sat",
    "geometry": {
     "type": "Polygon",
@@ -307,9 +527,9 @@
     "vehicle_types": "car,two_wheeler",
     "satellite": true,
     "shuttle_to": "bus",
+    "pedestrian_network": false,
     "source": "synthetic",
-    "synthetic": true,
-    "pedestrian_network": false
+    "synthetic": true
    }
   },
   {
@@ -349,9 +569,9 @@
     "vehicle_types": "car,two_wheeler",
     "satellite": true,
     "shuttle_to": "parking",
+    "pedestrian_network": false,
     "source": "synthetic",
-    "synthetic": true,
-    "pedestrian_network": false
+    "synthetic": true
    }
   },
   {

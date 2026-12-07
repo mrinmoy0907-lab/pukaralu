@@ -12,7 +12,7 @@ import VectorSource from "ol/source/Vector";
 import { Circle as CircleStyle, Fill, Stroke, Style, Text } from "ol/style";
 import { Draw, Modify, Select, Snap } from "ol/interaction";
 import { click } from "ol/events/condition";
-import { fromLonLat } from "ol/proj";
+import { fromLonLat, toLonLat } from "ol/proj";
 import Collection from "ol/Collection";
 import OlFeature from "ol/Feature";
 import { Point, Polygon } from "ol/geom";
@@ -23,6 +23,7 @@ import { api } from "../api";
 import { basemapFor } from "../lib/basemaps";
 import { olOpsFeatures } from "../ops/olOps";
 import { useOps } from "../ops/store";
+import { placeVideoCameraAt } from "../ops/video";
 import { useStore } from "../store";
 import type { Feature } from "../types";
 
@@ -124,6 +125,11 @@ export default function PlanMap({ runId }: { runId: string | null }) {
     });
     map.addInteraction(select);
     map.on("singleclick", (e) => {
+      if (useOps.getState().placeVideo) {
+        const [lon, lat] = toLonLat(e.coordinate);
+        placeVideoCameraAt(lon, lat);
+        return;
+      }
       map.forEachFeatureAtPixel(
         e.pixel,
         (f) => {
@@ -170,6 +176,11 @@ export default function PlanMap({ runId }: { runId: string | null }) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !focus) return;
+    if (focus.bbox) {
+      const [w, s, e, n] = focus.bbox;
+      map.getView().fit([...fromLonLat([w, s]), ...fromLonLat([e, n])], { padding: [60, 60, 60, 60], duration: 600 });
+      return;
+    }
     const f = featSrc.current.getFeatureById(focus.fid);
     const g = f?.getGeometry();
     if (g) map.getView().fit(g.getExtent(), { padding: [120, 120, 120, 120], maxZoom: 19, duration: 600 });
@@ -373,9 +384,9 @@ export default function PlanMap({ runId }: { runId: string | null }) {
     if (runId) return;
     const replayZones = o.replayAt !== null && o.replay?.snapshots?.[o.replayAt] ? o.replay.snapshots[o.replayAt].zones : null;
     opsSrc.current.addFeatures(
-      olOpsFeatures({ live: o.live, zonesGeo: o.zonesGeo, coverage: o.coverage, traffic: o.traffic, layers: o.layers, replayZones, hazard: o.hazard, zoneId: o.zoneId }),
+      olOpsFeatures({ live: o.live, zonesGeo: o.zonesGeo, coverage: o.coverage, traffic: o.traffic, layers: o.layers, replayZones, hazard: o.hazard, zoneId: o.zoneId, roadDens: o.roadDens }),
     );
-  }, [runId, o.live, o.zonesGeo, o.coverage, o.traffic, o.layers, o.replay, o.replayAt, o.hazard, o.zoneId]);
+  }, [runId, o.live, o.zonesGeo, o.coverage, o.traffic, o.layers, o.replay, o.replayAt, o.hazard, o.zoneId, o.roadDens]);
 
   return (
     <div className="plan-wrap">

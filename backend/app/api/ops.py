@@ -14,7 +14,7 @@ from pathlib import Path
 
 import networkx as nx
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Request, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from shapely.geometry import Point, mapping, shape
 from sqlalchemy.orm import Session
@@ -178,6 +178,15 @@ def frame(site_id: int, camera_id: str, db: Session = Depends(get_db)):
     cam = next((c for c in w.cams if c.camera_id == camera_id), None)
     if cam is None:
         raise HTTPException(404, "camera not found")
+    vid = cam.props.get("va_video")
+    if vid and live.get("status") == "online" and live.get("video_status") == "done":
+        # camera fed by an uploaded video: the annotated frame at the clip position the VA count came from
+        from ..ops import video_va
+
+        series = video_va.read_series(site_id, vid)
+        i = next((k for k, s in enumerate(series) if s["t"] == live.get("video_t")), None)
+        if i is not None:
+            return FileResponse(video_va.frame_path(site_id, vid, series[i]["i"]), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
     zone = w.zones.get(cam.zone_id, {}).get("name", cam.zone_id or "")
     svg = frame_svg(camera_id, hhmm(w.t, True), live.get("person_count"), live.get("status", cam.status), zone)
     return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})

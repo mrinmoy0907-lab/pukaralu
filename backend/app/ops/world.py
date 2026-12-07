@@ -34,6 +34,7 @@ from ..models import OpsDoc, OpsSeries, Site, ThresholdProfile
 from ..services import sites as site_svc
 from . import forecast_stat as fs
 from . import rules as R
+from . import video_va
 from .coverage import cams_from_features, occluders, viewshed, zone_polygons
 from .dynamics import CrowdDynamics
 from .feeds import BUILTIN_SOURCES, Environment, Fleet, Integration
@@ -316,6 +317,26 @@ class World:
             self.counted[c.fid] = c.counted_area_m2 or (self.visible[c.fid].intersection(zp).area if zp is not None else 0.0)
         self.features_dirty = False
 
+    def _video_series(self, vid: str):
+        """(period_s, series) of an analysed video, cached; None while it is still being analysed."""
+        cache = self.__dict__.setdefault("_vid_cache", {})
+        hit = cache.get(vid)
+        if hit is not None and hit[0] is not None:
+            return hit[0]
+        if hit is not None and time.monotonic() - hit[1] < 5.0:
+            return None
+        try:
+            meta = video_va.read_meta(self.site_id, vid)
+            val = None
+            if meta.get("status") == "done":
+                series = video_va.read_series(self.site_id, vid)
+                if series:
+                    val = (float(meta.get("analysed_s") or series[-1]["t"] + 1.0), series)
+        except (KeyError, ValueError, OSError):
+            val = None
+        cache[vid] = (val, time.monotonic())
+        return val
+
     def _va_cycle(self, warm: bool = False) -> None:
         if self.features_dirty:
             self.refresh_features()
@@ -336,6 +357,21 @@ class World:
                 cnt = min(rho * float(np.exp(self.rng.normal(0, 0.08))), JAM_DENSITY) * self.counted[c.fid]
                 row.update(person_count=int(round(cnt)), density=round(cnt / self.counted[c.fid], 3), t=t)
             cams[c.camera_id] = row
+        # cameras fed by an uploaded video: person counts from the clip (looped on the mela clock) replace the SIM count
+        for c in self.cams:
+            vid = c.props.get("va_video")
+            if not vid or c.camera_id not in cams or cams[c.camera_id]["status"] != "online":
+                continue
+            vs = self._video_series(vid)
+            if vs is None:
+                cams[c.camera_id].update(video=vid, video_status="analysing")
+                continue
+            period, series = vs
+            _, s = video_va.series_at(series, t, period)
+            ca = self.counted.get(c.fid, 0.0)
+            if s is not None and ca > 1:
+                cams[c.camera_id].update(person_count=int(s["count"]), density=round(min(s["count"] / ca, JAM_DENSITY), 3), t=t, real=True,
+                                         video=vid, video_t=s["t"], video_status="done", sim=False)
         # real VA counts (ingested) override the SIM count for that camera when fresh
         for cid, rec in self.integration.sources["va"].latest.items():
             if cid in cams and rec.get("value") is not None and t - rec.get("t", -1e9) <= 3 * VA_CYCLE_S:

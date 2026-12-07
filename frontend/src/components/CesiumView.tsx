@@ -6,6 +6,7 @@ import { basemapFor } from "../lib/basemaps";
 import { sampleHeight, tileHeights } from "../lib/terrain";
 import { PilgrimLayer, renderOps } from "../ops/cesiumOps";
 import { useOps } from "../ops/store";
+import { placeVideoCameraAt } from "../ops/video";
 import { useStore } from "../store";
 import type { Feature, RunData, Terrain } from "../types";
 
@@ -143,6 +144,14 @@ export default function CesiumView({ runId, syncId, title }: Props) {
 
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
     handler.setInputAction((ev: { position: Cesium.Cartesian2 }) => {
+      if (useOps.getState().placeVideo) {
+        const cart = (viewer.scene.pickPositionSupported && viewer.scene.pickPosition(ev.position)) || viewer.camera.pickEllipsoid(ev.position);
+        if (cart) {
+          const c = Cesium.Cartographic.fromCartesian(cart);
+          placeVideoCameraAt(Cesium.Math.toDegrees(c.longitude), Cesium.Math.toDegrees(c.latitude));
+        }
+        return;
+      }
       const picked = viewer.scene.pick(ev.position);
       const id = picked?.id instanceof Cesium.Entity ? picked.id.id : null;
       if (typeof id === "string" && id.startsWith("f:")) useStore.getState().set({ selected: id.slice(2) });
@@ -255,8 +264,8 @@ export default function CesiumView({ runId, syncId, title }: Props) {
     const viewer = viewerRef.current;
     if (!viewer || !focus) return;
     const f = features.find((x) => String(x.id) === focus.fid);
-    if (!f) return;
-    const flat = JSON.stringify(f.geometry.coordinates).match(/-?\d+\.?\d*(e-?\d+)?/g)?.map(Number) ?? [];
+    if (!f && !focus.bbox) return;
+    const flat = focus.bbox ? focus.bbox : JSON.stringify(f!.geometry.coordinates).match(/-?\d+\.?\d*(e-?\d+)?/g)?.map(Number) ?? [];
     let w = 180, s = 90, e = -180, n = -90;
     for (let i = 0; i + 1 < flat.length; i += 2) {
       w = Math.min(w, flat[i]); e = Math.max(e, flat[i]);
@@ -264,7 +273,7 @@ export default function CesiumView({ runId, syncId, title }: Props) {
     }
     const c = Cesium.Cartesian3.fromDegrees((w + e) / 2, (s + n) / 2, sampleHeight(terrain, (w + e) / 2, (s + n) / 2));
     const r = Math.max(60, Cesium.Cartesian3.distance(Cesium.Cartesian3.fromDegrees(w, s), Cesium.Cartesian3.fromDegrees(e, n)));
-    viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(c, r), { offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-45), r * 2.2), duration: 1.2 });
+    viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(c, r), { offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-45), r * (focus.bbox ? 1.1 : 2.2)), duration: 1.2 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus]);
 
@@ -683,6 +692,7 @@ export default function CesiumView({ runId, syncId, title }: Props) {
   const opsReplayAt = useOps((s) => s.replayAt);
   const opsHazard = useOps((s) => s.hazard);
   const opsZoneId = useOps((s) => s.zoneId);
+  const opsRoadDens = useOps((s) => s.roadDens);
   useEffect(() => {
     const ds = opsDs.current;
     if (!ds) return;
@@ -693,10 +703,10 @@ export default function CesiumView({ runId, syncId, title }: Props) {
       return;
     }
     const replayZones = opsReplayAt !== null && opsReplay?.snapshots?.[opsReplayAt] ? opsReplay.snapshots[opsReplayAt].zones : null;
-    const v = { live: opsLive, zonesGeo: opsZonesGeo, coverage: opsCoverage, traffic: opsTraffic, layers: opsLayers, replayZones, hazard: opsHazard, zoneId: opsZoneId };
+    const v = { live: opsLive, zonesGeo: opsZonesGeo, coverage: opsCoverage, traffic: opsTraffic, layers: opsLayers, replayZones, hazard: opsHazard, zoneId: opsZoneId, roadDens: opsRoadDens };
     renderOps(ds, v, terrain);
     pilgrims.current?.update(v, terrain);
-  }, [runId, opsLive, opsZonesGeo, opsCoverage, opsTraffic, opsLayers, opsReplay, opsReplayAt, opsHazard, opsZoneId, terrain]);
+  }, [runId, opsLive, opsZonesGeo, opsCoverage, opsTraffic, opsLayers, opsReplay, opsReplayAt, opsHazard, opsZoneId, opsRoadDens, terrain]);
 
   return (
     <div

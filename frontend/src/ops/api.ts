@@ -23,6 +23,21 @@ export const ops = {
   autoPlace: (sid: number) => req<any>("POST", o(sid, "/cameras/auto-place")),
   wall: (sid: number) => req<any>("GET", o(sid, "/wall")),
   setWall: (sid: number, tiles: (string | null)[]) => req<any>("PUT", o(sid, "/wall"), { tiles }),
+  // your own video as a camera feed (VA on the clip) and the road density it implies
+  videos: (sid: number) => req<any>("GET", o(sid, "/videos")),
+  video: (sid: number, vid: string) => req<any>("GET", o(sid, `/videos/${vid}`)),
+  uploadVideo: (sid: number, file: File, name: string, sampleFps = 2) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("name", name);
+    fd.append("sample_fps", String(sampleFps));
+    return req<any>("POST", o(sid, "/videos"), fd);
+  },
+  deleteVideo: (sid: number, vid: string) => req<any>("DELETE", o(sid, `/videos/${vid}`)),
+  videoFrameUrl: (sid: number, vid: string, idx: number) => o(sid, `/videos/${vid}/frames/${String(idx)}.jpg`),
+  videoSourceUrl: (sid: number, vid: string) => o(sid, `/videos/${vid}/source`),
+  placeVideoCamera: (sid: number, vid: string, body: Record<string, unknown>) => req<any>("POST", o(sid, `/videos/${vid}/camera`), body),
+  roadDensity: (sid: number, q: Record<string, string | number | undefined>) => req<any>("GET", o(sid, `/road-density${qs(q)}`)),
   // A1
   alerts: (sid: number, status?: string, role?: string) => req<any>("GET", o(sid, `/alerts${qs({ status, role })}`)),
   newAlert: (sid: number, role: string, body: Record<string, unknown>) => req<any>("POST", o(sid, `/alerts${qs({ role })}`), body),

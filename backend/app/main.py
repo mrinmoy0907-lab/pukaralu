@@ -11,7 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api import forecasts, meta, ops, runs, scenarios, sites, zones
+from .api import forecasts, meta, ops, runs, scenarios, sites, videos, zones
 from .config import APP_VERSION, REPO_ROOT, get_settings
 from .db import SessionLocal, migrate
 from .services.jobs import manager
@@ -53,6 +53,12 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
     manager()
+    try:
+        from .ops.video_va import resume_interrupted
+
+        resume_interrupted()
+    except Exception:  # noqa: BLE001 - video analytics is optional (opencv / onnxruntime missing)
+        log.warning("video analytics: could not resume interrupted analyses", exc_info=True)
     yield
     manager().shutdown()
     from .ops.world import registry
@@ -70,7 +76,7 @@ app = FastAPI(
 app.add_middleware(GZipMiddleware, minimum_size=2048)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
                    allow_methods=["*"], allow_headers=["*"])
-for r in (meta.router, sites.router, scenarios.router, runs.router, zones.router, forecasts.router, ops.router):
+for r in (meta.router, sites.router, scenarios.router, runs.router, zones.router, forecasts.router, ops.router, videos.router):
     app.include_router(r)
 
 

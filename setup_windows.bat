@@ -36,6 +36,10 @@ python -m pip install --upgrade pip wheel >nul || goto :fail
 
 echo [3/5] Installing backend packages (JuPedSim, GDAL wheels, FastAPI ...) - this can take a few minutes ...
 pip install -r backend\requirements-dev.txt || goto :fail
+echo       Downloading the person-detection model for uploaded videos (36 MB, YOLOX-S, Apache-2.0) ...
+pushd backend
+python -c "from app.ops.video_va import ensure_model; print(ensure_model())" || echo       (model download failed - it is fetched again on the first video upload)
+popd
 
 echo [4/5] Installing frontend packages ...
 where npm >nul 2>&1 || (

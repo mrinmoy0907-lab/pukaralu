@@ -3,6 +3,7 @@ import { useStore } from "../store";
 import { ops } from "./api";
 import { download, PageHead, SimNote, StatusChip, ZoneSelect } from "./common";
 import { fmt, useOps, useSid } from "./store";
+import { RoadDensityCard, VideoFeedsCard } from "./VideoFeeds";
 
 // ======================================================================== C1
 export function CameraPlanningPage() {
@@ -210,7 +211,7 @@ export function LiveCamerasPage() {
           </a>
         }
       />
-      <SimNote>No VMS is connected: frames are synthetic images drawn from the VA count. Set a camera's stream_url (HLS/MP4) to show the real feed.</SimNote>
+      <SimNote>No VMS is connected: frames of the registry cameras are synthetic images drawn from the SIM VA count. Upload your own video below to run real person detection on it and place it on the map as a camera.</SimNote>
       <div className="row" style={{ margin: "8px 0" }}>
         <ZoneSelect value={zid} onChange={(v) => set({ zoneId: v })} />
         {zone && <span className="small muted">{zone.density?.toFixed(2) ?? "–"} p/m²</span>}
@@ -247,6 +248,8 @@ export function LiveCamerasPage() {
         ))}
         {near.length === 0 && <div className="muted small">No camera near this zone.</div>}
       </div>
+      <VideoFeedsCard />
+      <RoadDensityCard />
       <h4>Video wall</h4>
       <div className="cam-grid">
         {wall.map((cam, i) => (

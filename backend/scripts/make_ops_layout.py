@@ -52,6 +52,16 @@ feats = [
     line("rd_bus", "Bus terminal access", [(470, 4), (460, 4)], lanes=1, speed_kmh=15, capacity_pcu_h=800, lot="bus"),
     line("rd_p2", "Satellite parking P2 access", [(900, 4), (900, 40)], lanes=1, speed_kmh=15, capacity_pcu_h=900, lot="p2_sat"),
     line("rd_p3", "Satellite parking P3 access", [(470, -800), (520, -800)], lanes=1, speed_kmh=15, capacity_pcu_h=900, lot="p3_sat"),
+    # Long approach roads out to ~6 km (SIM). Pedestrian streams only: no capacity_pcu_h, so the vehicle traffic
+    # model ignores them; the road-density extrapolation from a video camera uses them (5-6 km buffer).
+    # Replace with real roads from OpenStreetMap: scripts/fetch_osm_roads.py.
+    line("rd_north_far", "North approach road (far, SIM)", [(470, 1100), (520, 2200), (430, 3400), (560, 4600), (500, 6000)], width_m=9),
+    line("rd_north_link", "Market link road (SIM)", [(520, 2200), (1500, 2350), (2600, 2300)], width_m=6),
+    line("rd_north_lane", "Colony lane (SIM)", [(430, 3400), (-400, 3550), (-1300, 3500)], width_m=4),
+    line("rd_nh_far", "NH-16 approach (far, SIM)", [(1300, 4), (2500, 120), (3800, 60), (5200, 220), (6300, 150)], width_m=12),
+    line("rd_nh_service", "NH-16 service road (SIM)", [(2500, 120), (2600, 1100), (2600, 2300)], width_m=5),
+    line("rd_south_far", "South approach road (far, SIM)", [(470, -1100), (380, -2300), (520, -3600), (450, -4800), (480, -6000)], width_m=8),
+    line("rd_south_link", "Village road (SIM)", [(520, -3600), (1600, -3700), (2700, -3500)], width_m=5),
     rect("p2_sat", "parking", "Satellite parking P2 (NH-16)", 850, 40, 1000, 200, capacity_vehicles=2500, vehicle_types="car,two_wheeler",
          satellite=True, shuttle_to="bus", pedestrian_network=False),
     rect("p3_sat", "parking", "Satellite parking P3 (South)", 520, -880, 680, -720, capacity_vehicles=1800, vehicle_types="car,two_wheeler",

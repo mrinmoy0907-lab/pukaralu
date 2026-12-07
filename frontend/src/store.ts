@@ -95,7 +95,7 @@ interface State {
   baseLayers: { imagery: boolean; tiles3d: boolean; models: boolean; terrain: boolean; buildings: boolean };
   role: string;
   snapping: { roads: boolean; river: boolean; preventOverlap: boolean; showTopology: boolean };
-  focus: { fid: string; ts: number } | null;
+  focus: { fid: string; ts: number; bbox?: [number, number, number, number] } | null;
   pendingGeometry: { geometry: any; pk_type: string } | null;
   areaCalc: AreaCalc | null;
   zoneRegisterVersion: number;

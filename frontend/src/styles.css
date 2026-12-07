@@ -351,3 +351,7 @@ ul.why { margin: 2px 0 4px; padding-left: 18px; }
 .site-select select { max-width: 270px; }
 @media (max-width: 1600px) { .topbar .pill.map, .topbar .pill.real { display: none; } }
 .grid2 > * { min-width: 0; width: 100%; }
+/* uploaded video feeds (C2) */
+.video-item { align-items: flex-start; cursor: default; }
+.video-thumb { width: 150px; flex: none; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #111; }
+.place-hint { margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); font-weight: 600; font-size: 12px; }

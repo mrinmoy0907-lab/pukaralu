@@ -19,6 +19,8 @@ interface OpsState {
   replayAt: number | null; // when set, the map shows a replay snapshot instead of the live state
   replay: any | null;
   hazard: any | null; // S4 incident hazard polygon + access route for the map
+  placeVideo: string | null; // video id waiting for a map click to become a camera
+  roadDens: any | null; // road density from a video camera (segments for the map)
   set: (p: Partial<OpsState>) => void;
   refresh: () => Promise<void>;
   loadCoverage: (include?: string) => Promise<void>;
@@ -40,6 +42,8 @@ export const useOps = create<OpsState>((set, get) => ({
   replayAt: null,
   replay: null,
   hazard: null,
+  placeVideo: null,
+  roadDens: null,
   set: (p) => set(p as any),
   refresh: async () => {
     const { site, role } = useStore.getState();

@@ -19,6 +19,7 @@ export interface OpsView {
   replayZones: Record<string, { d: number | null; c: number | null; b: string }> | null;
   hazard: any | null;
   zoneId: string | null;
+  roadDens?: any | null; // road density carried from a video camera (segments)
 }
 
 const col = (c: string, a = 1) => Cesium.Color.fromCssColorString(c).withAlpha(a);
@@ -218,6 +219,29 @@ export function renderOps(ds: Cesium.CustomDataSource, v: OpsView, terrain: Terr
           material: new Cesium.PolylineArrowMaterialProperty(col("#e11d48")),
         },
       });
+  }
+
+  // road density from a video camera: 50 m segments coloured by band, width ~ road width; bottlenecks marked
+  if (v.roadDens?.segments) {
+    for (const s of v.roadDens.segments) {
+      ds.entities.add({
+        id: `rd:${s.dist_m}:${s.side}:${Math.random().toString(36).slice(2, 6)}`,
+        name: `${s.name}: ${s.density.toFixed(2)} p/m² (${s.low.toFixed(2)}–${s.high.toFixed(2)}) at ${Math.round(s.dist_m)} m ${s.side}`,
+        polyline: {
+          positions: Cesium.Cartesian3.fromDegreesArrayHeights(s.coords.flatMap(([x, y]: number[]) => [x, y, h(x, y) + 2])),
+          width: Math.min(14, 4 + s.width_m * 0.6),
+          material: s.queue ? new Cesium.PolylineDashMaterialProperty({ color: col(BAND_COLOR[s.band] ?? "#94a3b8", 0.95), dashLength: 12 }) : col(BAND_COLOR[s.band] ?? "#94a3b8", 0.9),
+        },
+      });
+      if (s.bottleneck) {
+        const [x, y] = s.coords[Math.floor(s.coords.length / 2)];
+        ds.entities.add({
+          position: Cesium.Cartesian3.fromDegrees(x, y, h(x, y) + 6),
+          point: { pixelSize: 11, color: col("#7f1d1d"), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+          label: { text: "bottleneck", font: "11px Inter, sans-serif", pixelOffset: new Cesium.Cartesian2(0, -16), fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: col("#7f1d1d", 0.9), disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 4000) },
+        });
+      }
+    }
   }
 }
 

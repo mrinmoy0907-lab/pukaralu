@@ -120,8 +120,17 @@ Mapping to use cases: [AMNEX_TRACEABILITY.md](AMNEX_TRACEABILITY.md).
 | GET | `/dashboard?role`, `/replay`, `/reports/daily.{pdf,xlsx,csv,geojson}?role` | A2 | command dashboard, replay, daily report |
 | GET | `/search?q`, `/card/{fid}`, `/facilities/gaps`; GET/POST `/layouts`, `/layouts/compare`, POST `/layouts/{key}/publish` | V1 / V2 | search, info card, facility gaps, plan layouts |
 | GET | `/api/app/{site}/home?lon&lat`; POST `/api/app/{site}/sos`, `/api/app/{site}/missing` | A3 | pilgrim app |
+| POST | `/videos` (multipart: `file`, `name`, `sample_fps`, `model`) | C2 | upload a clip; person detection (YOLOX-S) runs in the background |
+| GET | `/videos`, `/videos/{vid}`, `/videos/{vid}/frames/{i}.jpg`, `/videos/{vid}/frame-at.jpg?t`, `/videos/{vid}/source`; DELETE `/videos/{vid}` | C2 | status / progress, per-frame counts, annotated frames, original file |
+| POST | `/videos/{vid}/camera` (`lon`, `lat`, optional `bearing_deg`, `height_m`, `fov_deg`, `range_m`, `counted_area_m2`, `walk_share`) | C2 / I1 | place the clip on the map as camera `VID-nn`: its counts replace the SIM count there (looped on the mela clock) |
+| GET | `/road-density?camera_id&buffer_m=6000&walk_share&attrition_pct_km&direction=to_ghat\|from_ghat&horizon_s` | I1 | density on every road segment within the buffer, carried from that camera's flow (see MODELS.md §6) |
 
 ```bash
+# your own clip as a camera on the north approach road, then the road density 6 km around it
+curl -F file=@street.mp4 -F name="North road" localhost:8000/api/ops/2/videos          # -> {"id": "<vid>", ...}
+curl localhost:8000/api/ops/2/videos/<vid>                                               # wait for "status": "done"
+curl -X POST localhost:8000/api/ops/2/videos/<vid>/camera -H 'content-type: application/json' -d '{"lon":81.77284,"lat":17.01758}'
+curl 'localhost:8000/api/ops/2/road-density?camera_id=VID-19&buffer_m=6000'
 # a real VA engine pushing a count for one camera (overrides the SIM count of CAM-06)
 curl -X POST localhost:8000/api/ingest/2/va -H 'content-type: application/json' \
      -d '{"camera_id":"CAM-06","person_count":1840,"timestamp":"2027-07-23T06:10:00+05:30"}'

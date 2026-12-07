@@ -88,5 +88,16 @@ export function olOpsFeatures(v: OpsView): OlFeature[] {
         );
   if (v.hazard?.hazard) add(out, v.hazard.hazard, new Style({ fill: new Fill({ color: "rgba(220,38,38,0.35)" }), stroke: new Stroke({ color: "#dc2626", width: 2 }) }));
   if (v.hazard?.route) add(out, v.hazard.route, new Style({ stroke: new Stroke({ color: "#e11d48", width: 5, lineDash: [10, 6] }) }));
+  // road density from a video camera
+  if (v.roadDens?.segments)
+    for (const s of v.roadDens.segments) {
+      const c = BAND_COLOR[s.band] ?? BAND_COLOR.unknown;
+      const styles = [new Style({ stroke: new Stroke({ color: hex(c, 0.9), width: Math.min(12, 3 + s.width_m * 0.5), lineDash: s.queue ? [8, 6] : undefined }) })];
+      add(out, { type: "LineString", coordinates: s.coords }, styles);
+      if (s.bottleneck) {
+        const mid = s.coords[Math.floor(s.coords.length / 2)];
+        add(out, { type: "Point", coordinates: mid }, new Style({ image: new CircleStyle({ radius: 7, fill: new Fill({ color: "#7f1d1d" }), stroke: new Stroke({ color: "#fff", width: 2 }) }), text: new Text({ text: "bottleneck", offsetY: -14, font: "11px Inter, sans-serif", fill: new Fill({ color: "#7f1d1d" }), stroke: new Stroke({ color: "#fff", width: 3 }) }) }));
+      }
+    }
   return out;
 }
