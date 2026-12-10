@@ -1,0 +1,2994 @@
+{
+ "type": "FeatureCollection",
+ "name": "corridor_sim",
+ "description": "SIM DATA: Nashik POC corridor, precinct ops layers, cameras",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "rd_ghat",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.7965915,
+      20.0076361
+     ],
+     [
+      73.7965914,
+      20.0041854
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Ghat road",
+    "lanes": 1,
+    "speed_kmh": 25,
+    "capacity_pcu_h": 900,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_p1",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.7965914,
+      20.0041854
+     ],
+     [
+      73.7943361,
+      20.0041855
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Parking P1 access",
+    "lanes": 1,
+    "speed_kmh": 15,
+    "capacity_pcu_h": 700,
+    "lot": "parking",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_bus",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.7965915,
+      20.0076361
+     ],
+     [
+      73.7964959,
+      20.0076361
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Bus terminal access",
+    "lanes": 1,
+    "speed_kmh": 15,
+    "capacity_pcu_h": 800,
+    "lot": "bus",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sec_1",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.7919567,
+       20.0061547
+      ],
+      [
+       73.7926734,
+       20.0061547
+      ],
+      [
+       73.7926734,
+       20.0090453
+      ],
+      [
+       73.7919567,
+       20.0090453
+      ],
+      [
+       73.7919567,
+       20.0061547
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "zone",
+    "name": "Sector 1 - Ghat front",
+    "kind": "sector",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sec_2",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.7919089,
+       20.0036254
+      ],
+      [
+       73.7944413,
+       20.0036254
+      ],
+      [
+       73.7944413,
+       20.0061547
+      ],
+      [
+       73.7919089,
+       20.0061547
+      ],
+      [
+       73.7919089,
+       20.0036254
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "zone",
+    "name": "Sector 2 - West holding & exit",
+    "kind": "sector",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sec_3",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.7919089,
+       20.0090453
+      ],
+      [
+       73.7944413,
+       20.0090453
+      ],
+      [
+       73.7944414,
+       20.0115745
+      ],
+      [
+       73.7919089,
+       20.0115745
+      ],
+      [
+       73.7919089,
+       20.0090453
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "zone",
+    "name": "Sector 3 - East promenade & Ghat B",
+    "kind": "sector",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sec_4",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.7926734,
+       20.0061547
+      ],
+      [
+       73.7965915,
+       20.0061547
+      ],
+      [
+       73.7965915,
+       20.0090452
+      ],
+      [
+       73.7926734,
+       20.0090453
+      ],
+      [
+       73.7926734,
+       20.0061547
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "zone",
+    "name": "Sector 4 - Temple street & bus terminal",
+    "kind": "sector",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "toilet_1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7927689,
+     20.0057482
+    ]
+   },
+   "properties": {
+    "pk_type": "toilet",
+    "name": "Toilet block West",
+    "capacity_persons_h": 600,
+    "owner_department": "Municipal Corporation",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "toilet_2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7962092,
+     20.0071031
+    ]
+   },
+   "properties": {
+    "pk_type": "toilet",
+    "name": "Toilet block Bus terminal",
+    "capacity_persons_h": 500,
+    "owner_department": "Municipal Corporation",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "water_1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.79253,
+     20.0066967
+    ]
+   },
+   "properties": {
+    "pk_type": "water_point",
+    "name": "Drinking water W",
+    "owner_department": "Municipal Corporation",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "water_2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7935335,
+     20.007871
+    ]
+   },
+   "properties": {
+    "pk_type": "water_point",
+    "name": "Drinking water Temple St",
+    "owner_department": "Municipal Corporation",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_01",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7926543,
+     20.006245
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-01",
+    "camera_id": "CAM-01",
+    "height_m": 9.0,
+    "bearing_deg": 330,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "plaza",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_02",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7926543,
+     20.0071483
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-02",
+    "camera_id": "CAM-02",
+    "height_m": 9.0,
+    "bearing_deg": 300,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "plaza",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_03",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7926543,
+     20.0080517
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-03",
+    "camera_id": "CAM-03",
+    "height_m": 9.0,
+    "bearing_deg": 240,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "plaza",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_04",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7926543,
+     20.008955
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-04",
+    "camera_id": "CAM-04",
+    "height_m": 9.0,
+    "bearing_deg": 210,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "plaza",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_05",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7923867,
+     20.006245
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-05",
+    "camera_id": "CAM-05",
+    "height_m": 9.0,
+    "bearing_deg": 20,
+    "fov_deg": 80,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "ghat_main",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_06",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7923867,
+     20.0076
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-06",
+    "camera_id": "CAM-06",
+    "height_m": 9.0,
+    "bearing_deg": 270,
+    "fov_deg": 100,
+    "tilt_deg": 30.0,
+    "range_m": 60,
+    "zone_id": "bath_main",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_07",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7923867,
+     20.008955
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-07",
+    "camera_id": "CAM-07",
+    "height_m": 9.0,
+    "bearing_deg": 160,
+    "fov_deg": 80,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "ghat_main",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_08",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7923102,
+     20.0098583
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-08",
+    "camera_id": "CAM-08",
+    "height_m": 9.0,
+    "bearing_deg": 30,
+    "fov_deg": 90,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "ghat_alt",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_09",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7923102,
+     20.0107616
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-09",
+    "camera_id": "CAM-09",
+    "height_m": 9.0,
+    "bearing_deg": 200,
+    "fov_deg": 100,
+    "tilt_deg": 30.0,
+    "range_m": 60,
+    "zone_id": "bath_alt",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_10",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7928836,
+     20.0052514
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-10",
+    "camera_id": "CAM-10",
+    "height_m": 10,
+    "bearing_deg": 45,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 70,
+    "zone_id": "hold_w",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_11",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7936481,
+     20.0059921
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-11",
+    "camera_id": "CAM-11",
+    "height_m": 10,
+    "bearing_deg": 225,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 70,
+    "zone_id": "hold_w",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_12",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7928359,
+     20.0099667
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-12",
+    "camera_id": "CAM-12",
+    "height_m": 10,
+    "bearing_deg": 135,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 70,
+    "zone_id": "hold_e",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_13",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7936099,
+     20.009235
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-13",
+    "camera_id": "CAM-13",
+    "height_m": 10,
+    "bearing_deg": 315,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 70,
+    "zone_id": "hold_e",
+    "status": "offline",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_14",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7959226,
+     20.0079974
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-14",
+    "camera_id": "CAM-14",
+    "height_m": 8,
+    "bearing_deg": 135,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 60,
+    "zone_id": "bus",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_15",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7935621,
+     20.0045468
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-15",
+    "camera_id": "CAM-15",
+    "height_m": 8,
+    "bearing_deg": 135,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 60,
+    "zone_id": "parking",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_16",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7921287,
+     20.0046101
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-16",
+    "camera_id": "CAM-16",
+    "height_m": 8,
+    "bearing_deg": 135,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 50,
+    "zone_id": "assembly_w",
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_17",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7926734,
+     20.0076903
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-17 (proposed)",
+    "camera_id": "CAM-17",
+    "height_m": 9.0,
+    "bearing_deg": 340,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "plaza",
+    "status": "online",
+    "stage": "proposed",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_18",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7923867,
+     20.0103099
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "CAM-18 (proposed)",
+    "camera_id": "CAM-18",
+    "height_m": 9.0,
+    "bearing_deg": 270,
+    "fov_deg": 70.0,
+    "tilt_deg": 30.0,
+    "range_m": 55.0,
+    "zone_id": "ghat_alt",
+    "status": "online",
+    "stage": "proposed",
+    "stream_url": "",
+    "owner_department": "Police Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_south_in",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.7965913,
+      20.0003735
+     ],
+     [
+      73.7965914,
+      20.0041854
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "South approach (inner)",
+    "lanes": 2,
+    "speed_kmh": 30,
+    "capacity_pcu_h": 1600,
+    "entry": true,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rd_north",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.7965918,
+      20.0175363
+     ],
+     [
+      73.7965915,
+      20.0076361
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "North approach road",
+    "entry": true,
+    "lanes": 2,
+    "speed_kmh": 40,
+    "capacity_pcu_h": 1800,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "nh_mumbai",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.63934566475235,
+      19.853971116885873
+     ],
+     [
+      73.68228411589196,
+      19.88832886163796
+     ],
+     [
+      73.70996467753889,
+      19.911830020032642
+     ],
+     [
+      73.7266750937739,
+      19.919515133166882
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Mumbai NH approach (SIM)",
+    "entry": true,
+    "chain": "arrival",
+    "lanes": 3,
+    "width_m": 10.5,
+    "speed_kmh": 60,
+    "road_class": "NH",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "op",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.73431618535803,
+       19.918885459802052
+      ],
+      [
+       73.73431408472922,
+       19.924666674954704
+      ],
+      [
+       73.72571783690472,
+       19.924663672900163
+      ],
+      [
+       73.72572025002312,
+       19.91888245869034
+      ],
+      [
+       73.73431618535803,
+       19.918885459802052
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "parking",
+    "name": "Outer Parking OP (SIM)",
+    "chain": "op",
+    "capacity_vehicles": 6600,
+    "satellite": true,
+    "pedestrian_network": false,
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "op_board",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.7334548929758,
+       19.923492084448398
+      ],
+      [
+       73.73345455982603,
+       19.9243953990821
+      ],
+      [
+       73.73173531309742,
+       19.92439482361976
+      ],
+      [
+       73.73173565601377,
+       19.923491509014298
+      ],
+      [
+       73.7334548929758,
+       19.923492084448398
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "bus_terminal",
+    "name": "OP shuttle boarding bays (SIM)",
+    "chain": "op_board",
+    "pedestrian_network": false,
+    "owner_department": "MSRTC",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sh_main",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.73288161214083,
+      19.92403388326996
+     ],
+     [
+      73.74624972456157,
+      19.937135889647227
+     ],
+     [
+      73.76439579619475,
+      19.954302589078903
+     ],
+     [
+      73.78732289625485,
+      19.97146759803392
+     ],
+     [
+      73.80786560978738,
+      19.983209987440556
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "MSRTC shuttle route OP -> IP (SIM)",
+    "chain": "shuttle",
+    "lanes": 2,
+    "width_m": 7.5,
+    "speed_kmh": 40,
+    "shuttle_only": true,
+    "road_class": "arterial",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sh_alt_a",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.74624972456157,
+      19.937135889647227
+     ],
+     [
+      73.7424226533652,
+      19.95700773582674
+     ],
+     [
+      73.757704071637,
+      19.97507756826455
+     ],
+     [
+      73.77776770911017,
+      19.982306799960302
+     ],
+     [
+      73.80595474527068,
+      19.98456511051468
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Alternate route A - ring road (SIM)",
+    "chain": "alt",
+    "lanes": 2,
+    "width_m": 7.0,
+    "speed_kmh": 35,
+    "road_class": "ring",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sh_alt_b",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.74624972456157,
+      19.937135889647227
+     ],
+     [
+      73.75771385518689,
+      19.929911966002287
+     ],
+     [
+      73.78254742367515,
+      19.944368055749496
+     ],
+     [
+      73.79783226335309,
+      19.964241084593734
+     ],
+     [
+      73.80643114784851,
+      19.969660462869754
+     ],
+     [
+      73.80929871957576,
+      19.98203555239946
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Alternate route B - east link (SIM)",
+    "chain": "alt",
+    "lanes": 1,
+    "width_m": 5.5,
+    "speed_kmh": 30,
+    "road_class": "collector",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cross_j1",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.74910900824183,
+      19.96062272635078
+     ],
+     [
+      73.76439579619475,
+      19.954302589078903
+     ],
+     [
+      73.78063664764177,
+      19.947981194064063
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Cross street at J1 (SIM)",
+    "lanes": 2,
+    "width_m": 7.0,
+    "speed_kmh": 30,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cross_j3",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.77490134903059,
+      19.981403235962194
+     ],
+     [
+      73.78732289625485,
+      19.97146759803392
+     ],
+     [
+      73.80069829710965,
+      19.96243434668846
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Cross street at J3 (SIM)",
+    "lanes": 1,
+    "width_m": 6.0,
+    "speed_kmh": 30,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ip",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.81101869928135,
+       19.982938686383452
+      ],
+      [
+       73.8110189796279,
+       19.98528728963759
+      ],
+      [
+       73.80757916525442,
+       19.985287623268544
+      ],
+      [
+       73.80757893587999,
+       19.98293901997194
+      ],
+      [
+       73.81101869928135,
+       19.982938686383452
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "parking",
+    "name": "Inner Parking IP & drop-off bays (SIM)",
+    "chain": "ip",
+    "capacity_vehicles": 400,
+    "pedestrian_network": false,
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "walk_ip",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      73.80929907244986,
+      19.98528746479384
+     ],
+     [
+      73.80643327133724,
+      19.993146503126326
+     ],
+     [
+      73.80070030620186,
+      19.99947002817699
+     ],
+     [
+      73.79659129664978,
+      20.000373487327483
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "road",
+    "name": "Pedestrian route IP -> holding areas (SIM)",
+    "chain": "walk",
+    "width_m": 12,
+    "pedestrian_only": true,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "jn_j1",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.76457252989337,
+       19.954302616566956
+      ],
+      [
+       73.76457170463648,
+       19.954286679229337
+      ],
+      [
+       73.76456923128677,
+       19.954270895120185
+      ],
+      [
+       73.76456513366443,
+       19.954255416249044
+      ],
+      [
+       73.76455945123223,
+       19.954240391685797
+      ],
+      [
+       73.76455223871548,
+       19.954225966125048
+      ],
+      [
+       73.76454356557498,
+       19.954212278492648
+      ],
+      [
+       73.76453351533804,
+       19.954199460607796
+      ],
+      [
+       73.7645221847941,
+       19.954187635913488
+      ],
+      [
+       73.76450968306254,
+       19.95417691828778
+      ],
+      [
+       73.7644961305418,
+       19.954167410947033
+      ],
+      [
+       73.76448165774994,
+       19.95415920545191
+      ],
+      [
+       73.7644664040676,
+       19.954152380825622
+      ],
+      [
+       73.76445051639581,
+       19.95414700279286
+      ],
+      [
+       73.7644341477411,
+       19.95414312314687
+      ],
+      [
+       73.76441745574215,
+       19.954140779250665
+      ],
+      [
+       73.76440060115156,
+       19.954139993677174
+      ],
+      [
+       73.76438374628775,
+       19.95414077399188
+      ],
+      [
+       73.76436705347177,
+       19.95414311267994
+      ],
+      [
+       73.7643506834641,
+       19.95414698721859
+      ],
+      [
+       73.76433479391643,
+       19.954152360293993
+      ],
+      [
+       73.7643195378534,
+       19.954159180160655
+      ],
+      [
+       73.7643050621989,
+       19.95416738113971
+      ],
+      [
+       73.76429150636119,
+       19.95417688425144
+      ],
+      [
+       73.76427900089023,
+       19.954187597975913
+      ],
+      [
+       73.7642676662205,
+       19.954199419134337
+      ],
+      [
+       73.76425761151113,
+       19.95421223388272
+      ],
+      [
+       73.76424893359459,
+       19.954225918808255
+      ],
+      [
+       73.7642417160442,
+       19.954240342117824
+      ],
+      [
+       73.76423602836923,
+       19.954255364907254
+      ],
+      [
+       73.76423192534548,
+       19.954270842499024
+      ],
+      [
+       73.76422944648775,
+       19.954286625835564
+      ],
+      [
+       73.76422861566928,
+       19.95430256291479
+      ],
+      [
+       73.7642294408918,
+       19.95431850025393
+      ],
+      [
+       73.76423191420845,
+       19.95433428436769
+      ],
+      [
+       73.76423601180032,
+       19.954349763246352
+      ],
+      [
+       73.76424169420581,
+       19.954364787819735
+      ],
+      [
+       73.76424890670062,
+       19.95437921339285
+      ],
+      [
+       73.76425757982479,
+       19.954392901039363
+      ],
+      [
+       73.76426763005165,
+       19.954405718939547
+      ],
+      [
+       73.76427896059214,
+       19.954417543649797
+      ],
+      [
+       73.76429146232704,
+       19.954428261291465
+      ],
+      [
+       73.76430501485775,
+       19.954437768647566
+      ],
+      [
+       73.76431948766584,
+       19.954445974156847
+      ],
+      [
+       73.76433474137002,
+       19.954452798795568
+      ],
+      [
+       73.76435062906849,
+       19.95445817683854
+      ],
+      [
+       73.76436699775363,
+       19.95446205649212
+      ],
+      [
+       73.76438368978559,
+       19.954464400393025
+      ],
+      [
+       73.76440054441053,
+       19.954465185968132
+      ],
+      [
+       73.76441739930871,
+       19.9544644056519
+      ],
+      [
+       73.76443409215773,
+       19.95446206695923
+      ],
+      [
+       73.76445046219588,
+       19.954458192413075
+      ],
+      [
+       73.76446635177028,
+       19.954452819327532
+      ],
+      [
+       73.76448160785526,
+       19.954445999448502
+      ],
+      [
+       73.76449608352608,
+       19.95443779845533
+      ],
+      [
+       73.76450963937387,
+       19.95442829532827
+      ],
+      [
+       73.76452214484827,
+       19.954417581587848
+      ],
+      [
+       73.76453347951467,
+       19.954405760413465
+      ],
+      [
+       73.76454353421407,
+       19.95439294564973
+      ],
+      [
+       73.76455221211438,
+       19.954379260710034
+      ],
+      [
+       73.76455942964292,
+       19.954364837388045
+      ],
+      [
+       73.76456511729123,
+       19.954349814588404
+      ],
+      [
+       73.76456922028456,
+       19.954334336989035
+      ],
+      [
+       73.76457169910925,
+       19.954318553647795
+      ],
+      [
+       73.76457252989337,
+       19.954302616566956
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "control_point",
+    "name": "Junction J1 (SIM)",
+    "junction": "j1",
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "jn_j2",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.74642643912274,
+       19.93713593515988
+      ],
+      [
+       73.74642561577298,
+       19.93711999771028
+      ],
+      [
+       73.74642314449132,
+       19.937104213321334
+      ],
+      [
+       73.74641904907806,
+       19.937088734005272
+      ],
+      [
+       73.7464133689747,
+       19.93707370883626
+      ],
+      [
+       73.74640615888413,
+       19.93705928251475
+      ],
+      [
+       73.74639748824379,
+       19.937045593973917
+      ],
+      [
+       73.74638744055689,
+       19.9370327750417
+      ],
+      [
+       73.74637611258832,
+       19.937020949171195
+      ],
+      [
+       73.74636361343266,
+       19.937010230251772
+      ],
+      [
+       73.74635006346357,
+       19.937000721512263
+      ],
+      [
+       73.74633559317448,
+       19.936992514526796
+      ],
+      [
+       73.74632034192197,
+       19.936985688332932
+      ],
+      [
+       73.74630445658364,
+       19.936980308670456
+      ],
+      [
+       73.7462880901436,
+       19.93697642734833
+      ],
+      [
+       73.74627140021914,
+       19.93697408174568
+      ],
+      [
+       73.74625454754293,
+       19.93697329445189
+      ],
+      [
+       73.74623769441493,
+       19.936974073048997
+      ],
+      [
+       73.74622100313948,
+       19.936976410038707
+      ],
+      [
+       73.74620463446223,
+       19.936980282914604
+      ],
+      [
+       73.74618874602203,
+       19.936985654378876
+      ],
+      [
+       73.74617349083287,
+       19.936992472701537
+      ],
+      [
+       73.74615901581026,
+       19.937000672218584
+      ],
+      [
+       73.74614546035633,
+       19.937010173964396
+      ],
+      [
+       73.74613295501736,
+       19.937020886432176
+      ],
+      [
+       73.74612162022655,
+       19.937032706455245
+      ],
+      [
+       73.74611156514419,
+       19.937045520200538
+      ],
+      [
+       73.74610288660637,
+       19.937059204264912
+      ],
+      [
+       73.74609566819237,
+       19.93707362686354
+      ],
+      [
+       73.74608997941978,
+       19.937088649099117
+      ],
+      [
+       73.74608587507497,
+       19.93710412629942
+      ],
+      [
+       73.74608339468547,
+       19.937119909410676
+      ],
+      [
+       73.74608256213926,
+       19.937135846432952
+      ],
+      [
+       73.74608338545471,
+       19.93715178388405
+      ],
+      [
+       73.74608585670333,
+       19.937167568277577
+      ],
+      [
+       73.74608995208612,
+       19.93718304760112
+      ],
+      [
+       73.74609563216278,
+       19.93719807278023
+      ],
+      [
+       73.74610284223138,
+       19.93721249911408
+      ],
+      [
+       73.74611151285539,
+       19.937226187668998
+      ],
+      [
+       73.74612156053217,
+       19.93723900661652
+      ],
+      [
+       73.74613288849729,
+       19.937250832502954
+      ],
+      [
+       73.74614538765623,
+       19.937261551438326
+      ],
+      [
+       73.74615893763526,
+       19.937271060193183
+      ],
+      [
+       73.74617340794053,
+       19.937279267192814
+      ],
+      [
+       73.74618865921484,
+       19.937286093399116
+      ],
+      [
+       73.74620454457977,
+       19.937291473071802
+      ],
+      [
+       73.74622091105019,
+       19.937295354401552
+      ],
+      [
+       73.74623760100762,
+       19.93729770000892
+      ],
+      [
+       73.74625445371815,
+       19.937298487304354
+      ],
+      [
+       73.74627130688049,
+       19.937297708705753
+      ],
+      [
+       73.74628799818896,
+       19.937295371711468
+      ],
+      [
+       73.74630436689668,
+       19.937291498828085
+      ],
+      [
+       73.74632025536359,
+       19.937286127353712
+      ],
+      [
+       73.7463355105747,
+       19.93727930901872
+      ],
+      [
+       73.74634998561365,
+       19.937271109487583
+      ],
+      [
+       73.7463635410777,
+       19.937261607726473
+      ],
+      [
+       73.74637604642014,
+       19.93725089524275
+      ],
+      [
+       73.74638738120765,
+       19.937239075203742
+      ],
+      [
+       73.74639743628008,
+       19.937226261443097
+      ],
+      [
+       73.74640611480173,
+       19.937212577364566
+      ],
+      [
+       73.74641333319393,
+       19.937198154753492
+      ],
+      [
+       73.7464190219399,
+       19.937183132507716
+      ],
+      [
+       73.74642312625434,
+       19.937167655299792
+      ],
+      [
+       73.74642560661086,
+       19.937151872183808
+      ],
+      [
+       73.74642643912274,
+       19.93713593515988
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "control_point",
+    "name": "Junction J2 (SIM)",
+    "junction": "j2",
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "jn_j3",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.78749964909298,
+       19.971467602704795
+      ],
+      [
+       73.78749882144515,
+       19.97145166550307
+      ],
+      [
+       73.7874963455482,
+       19.971435881742316
+      ],
+      [
+       73.78749224524684,
+       19.97142040342871
+      ],
+      [
+       73.78748656002962,
+       19.97140537962676
+      ],
+      [
+       73.7874793446487,
+       19.97139095502374
+      ],
+      [
+       73.78747066859246,
+       19.97137726853629
+      ],
+      [
+       73.7874606154163,
+       19.97136445197257
+      ],
+      [
+       73.78744928193794,
+       19.97135262876286
+      ],
+      [
+       73.787436777305,
+       19.971341912770914
+      ],
+      [
+       73.78742322194393,
+       19.97133240719736
+      ],
+      [
+       73.78740874640008,
+       19.971324203585834
+      ],
+      [
+       73.78739349008063,
+       19.971317380941414
+      ],
+      [
+       73.78737759991198,
+       19.971312004969704
+      ],
+      [
+       73.78736122892472,
+       19.971308127444107
+      ],
+      [
+       73.78734453478,
+       19.971305785707216
+      ],
+      [
+       73.78732767825106,
+       19.971305002311148
+      ],
+      [
+       73.787310821675,
+       19.97130578480043
+      ],
+      [
+       73.7872941273894,
+       19.971308125639283
+      ],
+      [
+       73.78727775616882,
+       19.971312002284208
+      ],
+      [
+       73.78726186567667,
+       19.971317377401114
+      ],
+      [
+       73.78724660894667,
+       19.971324199224824
+      ],
+      [
+       73.78723213290915,
+       19.971332402057634
+      ],
+      [
+       73.78721857697606,
+       19.971341906901973
+      ],
+      [
+       73.78720607169828,
+       19.971352622221232
+      ],
+      [
+       73.78719473750841,
+       19.971364444821234
+      ],
+      [
+       73.78718468356097,
+       19.971377260844132
+      ],
+      [
+       73.7871760066811,
+       19.971390946864837
+      ],
+      [
+       73.78716879043212,
+       19.971405371079673
+      ],
+      [
+       73.7871631043108,
+       19.971420394575766
+      ],
+      [
+       73.78715900307796,
+       19.971435872668767
+      ],
+      [
+       73.78715652623113,
+       19.9714516562963
+      ],
+      [
+       73.78715569762423,
+       19.97146759345347
+      ],
+      [
+       73.78715652523765,
+       19.971483530656755
+      ],
+      [
+       73.78715900110151,
+       19.971499314422157
+      ],
+      [
+       73.7871631013724,
+       19.97151479274332
+      ],
+      [
+       73.78716878656289,
+       19.971529816555453
+      ],
+      [
+       73.78717600192188,
+       19.971544241170868
+      ],
+      [
+       73.78718467796182,
+       19.97155792767246
+      ],
+      [
+       73.78719473112795,
+       19.97157074425154
+      ],
+      [
+       73.78720606460291,
+       19.971582567477213
+      ],
+      [
+       73.78721856923922,
+       19.971593283485134
+      ],
+      [
+       73.78723212461033,
+       19.971602789074048
+      ],
+      [
+       73.78724660017046,
+       19.971610992699723
+      ],
+      [
+       73.78726185651182,
+       19.971617815356556
+      ],
+      [
+       73.78727774670719,
+       19.97162319133845
+      ],
+      [
+       73.78729411772491,
+       19.971627068871616
+      ],
+      [
+       73.78731081190271,
+       19.971629410613183
+      ],
+      [
+       73.78732766846603,
+       19.971630194010828
+      ],
+      [
+       73.78734452507648,
+       19.971629411519977
+      ],
+      [
+       73.78736121939518,
+       19.97162707067648
+      ],
+      [
+       73.78737759064624,
+       19.971623194023994
+      ],
+      [
+       73.78739348116513,
+       19.971617818896917
+      ],
+      [
+       73.78740873791705,
+       19.971610997060807
+      ],
+      [
+       73.78742321397087,
+       19.971602794213847
+      ],
+      [
+       73.787436769914,
+       19.971593289354153
+      ],
+      [
+       73.78744927519519,
+       19.97158257401893
+      ],
+      [
+       73.78746060938167,
+       19.971570751402954
+      ],
+      [
+       73.7874706633191,
+       19.971557935364697
+      ],
+      [
+       73.78747934018267,
+       19.971544249329845
+      ],
+      [
+       73.78748655640973,
+       19.971529825102593
+      ],
+      [
+       73.78749224250436,
+       19.971514801596314
+      ],
+      [
+       73.78749634370672,
+       19.97149932349574
+      ],
+      [
+       73.78749882052045,
+       19.97148353986354
+      ],
+      [
+       73.78749964909298,
+       19.971467602704795
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "control_point",
+    "name": "Junction J3 (SIM)",
+    "junction": "j3",
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "gangapur_dam",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.6679352748409,
+       20.042423992701163
+      ],
+      [
+       73.66799149051647,
+       20.042421422362203
+      ],
+      [
+       73.668047168901,
+       20.04241365719037
+      ],
+      [
+       73.66810177377592,
+       20.04240077196924
+      ],
+      [
+       73.66815477926146,
+       20.042382890791732
+      ],
+      [
+       73.66820567488153,
+       20.042360185864954
+      ],
+      [
+       73.66825397047994,
+       20.04233287585174
+      ],
+      [
+       73.66829920094102,
+       20.0423012237647
+      ],
+      [
+       73.66834093066905,
+       20.042265534433188
+      ],
+      [
+       73.66837875778336,
+       20.042226151567554
+      ],
+      [
+       73.66841231798864,
+       20.042183454448875
+      ],
+      [
+       73.66844128808339,
+       20.042137854276223
+      ],
+      [
+       73.6684653890723,
+       20.042089790206486
+      ],
+      [
+       73.66848438885319,
+       20.042039725124933
+      ],
+      [
+       73.66849810445204,
+       20.04198814118734
+      ],
+      [
+       73.66850640378502,
+       20.041935535176457
+      ],
+      [
+       73.6685092069303,
+       20.041882413717712
+      ],
+      [
+       73.66850648689761,
+       20.04182928840007
+      ],
+      [
+       73.66849826988788,
+       20.041776670849174
+      ],
+      [
+       73.66848463504071,
+       20.041725067800083
+      ],
+      [
+       73.66846571367206,
+       20.041674976217173
+      ],
+      [
+       73.66844168800938,
+       20.041626878508172
+      ],
+      [
+       73.66841278943647,
+       20.04158123787834
+      ],
+      [
+       73.66837929626506,
+       20.041538493869623
+      ],
+      [
+       73.66834153105432,
+       20.041499058127744
+      ],
+      [
+       73.6682998575045,
+       20.041463310437894
+      ],
+      [
+       73.66825467695409,
+       20.04143159506729
+      ],
+      [
+       73.66820642451499,
+       20.041404217449834
+      ],
+      [
+       73.66815556488194,
+       20.041381441244635
+      ],
+      [
+       73.66810258785753,
+       20.041363485797003
+      ],
+      [
+       73.66804800363519,
+       20.041350524026047
+      ],
+      [
+       73.66799233788596,
+       20.04134268075946
+      ],
+      [
+       73.6679361266961,
+       20.04134003153142
+      ],
+      [
+       73.66784054266621,
+       20.041339964421827
+      ],
+      [
+       73.66778432737337,
+       20.041342534715163
+      ],
+      [
+       73.66772864935417,
+       20.041350299807146
+      ],
+      [
+       73.6676740448131,
+       20.0413631849164
+      ],
+      [
+       73.66762103961678,
+       20.041381065953463
+      ],
+      [
+       73.66757014422993,
+       20.041403770715785
+      ],
+      [
+       73.6675218487994,
+       20.04143108054606
+      ],
+      [
+       73.6674766184339,
+       20.041462732437964
+      ],
+      [
+       73.66743488872496,
+       20.041498421568924
+      ],
+      [
+       73.66739706155188,
+       20.041537804235656
+      ],
+      [
+       73.66736350121155,
+       20.041580501164116
+      ],
+      [
+       73.66733453090994,
+       20.04162610116203
+      ],
+      [
+       73.6673104296495,
+       20.041674165078778
+      ],
+      [
+       73.66729142954202,
+       20.041724230034575
+      ],
+      [
+       73.66727771357317,
+       20.04177581387818
+      ],
+      [
+       73.66726941384015,
+       20.041828419830246
+      ],
+      [
+       73.66726661027919,
+       20.041881541267458
+      ],
+      [
+       73.66726932989566,
+       20.04193466660164
+      ],
+      [
+       73.66727754650367,
+       20.04198728420655
+      ],
+      [
+       73.66729118097815,
+       20.04203888734517
+      ],
+      [
+       73.66731010201657,
+       20.042088979049893
+      ],
+      [
+       73.6673341274033,
+       20.042137076908613
+      ],
+      [
+       73.66736302576426,
+       20.04218271771067
+      ],
+      [
+       73.66739651879513,
+       20.04222546190795
+      ],
+      [
+       73.66743428394133,
+       20.04226489784799
+      ],
+      [
+       73.6674759575045,
+       20.042300645738592
+      ],
+      [
+       73.66752113814485,
+       20.04233236130544
+      ],
+      [
+       73.6675693907466,
+       20.04235973910782
+      ],
+      [
+       73.66762025060824,
+       20.04238251548024
+      ],
+      [
+       73.66767322791797,
+       20.04240047107177
+      ],
+      [
+       73.6677278124711,
+       20.042413432958586
+      ],
+      [
+       73.66778347858364,
+       20.04242127630939
+      ],
+      [
+       73.66783969015523,
+       20.04242392558764
+      ],
+      [
+       73.6679352748409,
+       20.042423992701163
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "control_point",
+    "name": "Upstream dam (SIM, ~15 km)",
+    "role": "dam",
+    "owner_department": "Water Resources Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "gauge_hb",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.79085763926474,
+       20.011484213180513
+      ],
+      [
+       73.79086700639479,
+       20.011483778279334
+      ],
+      [
+       73.79087628332093,
+       20.011482477632747
+      ],
+      [
+       73.79088538070114,
+       20.011480323766715
+      ],
+      [
+       73.79089421092254,
+       20.01147733742417
+      ],
+      [
+       73.79090268894517,
+       20.011473547365267
+      ],
+      [
+       73.79091073312092,
+       20.011468990090414
+      ],
+      [
+       73.79091826597993,
+       20.01146370948871
+      ],
+      [
+       73.79092521497657,
+       20.01145775641531
+      ],
+      [
+       73.7909315131882,
+       20.011451188201637
+      ],
+      [
+       73.79093709995965,
+       20.01144406810325
+      ],
+      [
+       73.79094192148726,
+       20.011436464690647
+      ],
+      [
+       73.79094593133718,
+       20.01142845118892
+      ],
+      [
+       73.79094909089243,
+       20.011420104772533
+      ],
+      [
+       73.79095136972491,
+       20.01141150582207
+      ],
+      [
+       73.79095274588836,
+       20.011402737150167
+      ],
+      [
+       73.7909532061297,
+       20.011393883203947
+      ],
+      [
+       73.79095274601673,
+       20.011385029251755
+      ],
+      [
+       73.79095136998073,
+       20.011376260561995
+      ],
+      [
+       73.79094909127382,
+       20.011367661581907
+      ],
+      [
+       73.79094593184132,
+       20.011359315124345
+      ],
+      [
+       73.79094192211045,
+       20.011351301570215
+      ],
+      [
+       73.79093710069718,
+       20.01134369809436
+      ],
+      [
+       73.79093151403443,
+       20.01133657792235
+      ],
+      [
+       73.79092521592486,
+       20.01133000962527
+      ],
+      [
+       73.79091826702272,
+       20.011324056459333
+      ],
+      [
+       73.79091073424975,
+       20.011318775756706
+      ],
+      [
+       73.79090269015059,
+       20.0113142183734
+      ],
+      [
+       73.79089421219426,
+       20.011310428199412
+      ],
+      [
+       73.79088538202801,
+       20.011307441736154
+      ],
+      [
+       73.79087628469104,
+       20.011305287744847
+      ],
+      [
+       73.79086700779555,
+       20.01130398696957
+      ],
+      [
+       73.79085764068297,
+       20.011303551937484
+      ],
+      [
+       73.79076207458169,
+       20.01130355124144
+      ],
+      [
+       73.79075270746202,
+       20.01130398613708
+      ],
+      [
+       73.79074343054533,
+       20.011305286777215
+      ],
+      [
+       73.79073433317326,
+       20.01130744063601
+      ],
+      [
+       73.79072550295831,
+       20.011310426970642
+      ],
+      [
+       73.79071702494018,
+       20.011314217021127
+      ],
+      [
+       73.79070898076672,
+       20.011318774287265
+      ],
+      [
+       73.79070144790765,
+       20.011324054880156
+      ],
+      [
+       73.79069449890845,
+       20.011330007944863
+      ],
+      [
+       73.79068820069179,
+       20.011336576150207
+      ],
+      [
+       73.79068261391296,
+       20.01134369624083
+      ],
+      [
+       73.7906777923757,
+       20.01135129964645
+      ],
+      [
+       73.79067378251418,
+       20.01135931314217
+      ],
+      [
+       73.79067062294561,
+       20.01136765955371
+      ],
+      [
+       73.79066834409849,
+       20.011376258500604
+      ],
+      [
+       73.79066696791953,
+       20.011385027170316
+      ],
+      [
+       73.7906665076622,
+       20.011393881115804
+      ],
+      [
+       73.79066696775918,
+       20.011402735068724
+      ],
+      [
+       73.79066834377967,
+       20.011411503760673
+      ],
+      [
+       73.79067062247195,
+       20.011420102744328
+      ],
+      [
+       73.79067378189112,
+       20.01142844920674
+      ],
+      [
+       73.79067779161038,
+       20.01143646276688
+      ],
+      [
+       73.79068261301401,
+       20.011444066249705
+      ],
+      [
+       73.79068819966938,
+       20.011451186429483
+      ],
+      [
+       73.79069449777391,
+       20.0114577547349
+      ],
+      [
+       73.7907014466735,
+       20.011463707909524
+      ],
+      [
+       73.79070897944639,
+       20.01146898862095
+      ],
+      [
+       73.79071702354784,
+       20.011473546012983
+      ],
+      [
+       73.79072550150867,
+       20.01147733619538
+      ],
+      [
+       73.79073433168139,
+       20.011480322666557
+      ],
+      [
+       73.79074342902649,
+       20.011482476665112
+      ],
+      [
+       73.79075270593141,
+       20.011483777446834
+      ],
+      [
+       73.79076207305437,
+       20.01148421248446
+      ],
+      [
+       73.79085763926474,
+       20.011484213180513
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "control_point",
+    "name": "River gauge near the ghats (SIM)",
+    "role": "gauge",
+    "owner_department": "Water Resources Department",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "river_sim",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.78999795460274,
+       19.98050074809256
+      ],
+      [
+       73.78961569374198,
+       19.98501728880287
+      ],
+      [
+       73.78923341107783,
+       19.989533826388374
+      ],
+      [
+       73.78999777485896,
+       19.994050378155638
+      ],
+      [
+       73.78961548125936,
+       19.998566911965796
+      ],
+      [
+       73.78923316583848,
+       20.00308344264924
+      ],
+      [
+       73.78999759496755,
+       20.007599987525257
+      ],
+      [
+       73.78961526860225,
+       20.012116514431376
+      ],
+      [
+       73.78923292039775,
+       20.016633038208894
+      ],
+      [
+       73.78999741492845,
+       20.021149576189785
+      ],
+      [
+       73.78961505577058,
+       20.02566609618799
+      ],
+      [
+       73.78923267475557,
+       20.0301826130557
+      ],
+      [
+       73.7899972347416,
+       20.034699144137605
+      ],
+      [
+       73.7921,
+       20.034699156630648
+      ],
+      [
+       73.79195663373773,
+       20.030182636222833
+      ],
+      [
+       73.7921,
+       20.025666113628436
+      ],
+      [
+       73.79195664192692,
+       20.021149588615643
+      ],
+      [
+       73.7921,
+       20.016633061417068
+      ],
+      [
+       73.7921,
+       20.012116531859032
+      ],
+      [
+       73.7921,
+       20.0076
+      ],
+      [
+       73.7921,
+       20.0030834658404
+      ],
+      [
+       73.7921,
+       19.99856692938067
+      ],
+      [
+       73.79195666646763,
+       19.994050390563284
+      ],
+      [
+       73.7921,
+       19.989533849562527
+      ],
+      [
+       73.79195667463893,
+       19.98501730614705
+      ],
+      [
+       73.7921,
+       19.980500760549003
+      ],
+      [
+       73.78999795460274,
+       19.98050074809256
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "pk_type": "river",
+    "name": "Godavari - SIM channel (not the surveyed river)",
+    "flood_line_rl": 556.5,
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_tc_j1_s",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7640137,
+     19.9539412
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "TC-J1-S",
+    "camera_id": "TC-J1-S",
+    "height_m": 10.0,
+    "bearing_deg": 225,
+    "fov_deg": 60.0,
+    "tilt_deg": 25.0,
+    "range_m": 120.0,
+    "zone_id": null,
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "purpose": "junction J1 south arm (from OP)",
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_tc_j1_n",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7647779,
+     19.954664
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "TC-J1-N",
+    "camera_id": "TC-J1-N",
+    "height_m": 10.0,
+    "bearing_deg": 45,
+    "fov_deg": 60.0,
+    "tilt_deg": 25.0,
+    "range_m": 120.0,
+    "zone_id": null,
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "purpose": "junction J1 north arm (to IP)",
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_tc_j1_w",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7640136,
+     19.9545735
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "TC-J1-W",
+    "camera_id": "TC-J1-W",
+    "height_m": 10.0,
+    "bearing_deg": 300,
+    "fov_deg": 60.0,
+    "tilt_deg": 25.0,
+    "range_m": 120.0,
+    "zone_id": null,
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "purpose": "junction J1 west arm",
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_tc_j1_e",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.764778,
+     19.9540317
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "TC-J1-E",
+    "camera_id": "TC-J1-E",
+    "height_m": 10.0,
+    "bearing_deg": 120,
+    "fov_deg": 60.0,
+    "tilt_deg": 25.0,
+    "range_m": 120.0,
+    "zone_id": null,
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "purpose": "junction J1 east arm",
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_tc_op",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7331681,
+     19.924305
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "TC-OP",
+    "camera_id": "TC-OP",
+    "height_m": 10.0,
+    "bearing_deg": 220,
+    "fov_deg": 60.0,
+    "tilt_deg": 25.0,
+    "range_m": 120.0,
+    "zone_id": null,
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "purpose": "OP exit / boarding",
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_tc_ip",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.8080567,
+     19.9833906
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "TC-IP",
+    "camera_id": "TC-IP",
+    "height_m": 10.0,
+    "bearing_deg": 210,
+    "fov_deg": 60.0,
+    "tilt_deg": 25.0,
+    "range_m": 120.0,
+    "zone_id": null,
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "purpose": "IP drop-off",
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cam_anpr_nh",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.7099647,
+     19.91183
+    ]
+   },
+   "properties": {
+    "pk_type": "camera",
+    "name": "ANPR-NH",
+    "camera_id": "ANPR-NH",
+    "height_m": 10.0,
+    "bearing_deg": 230,
+    "fov_deg": 40,
+    "tilt_deg": 25.0,
+    "range_m": 150,
+    "zone_id": null,
+    "status": "online",
+    "stage": "existing",
+    "stream_url": "",
+    "purpose": "NH ANPR / traffic counts",
+    "owner_department": "Traffic Police",
+    "source": "synthetic",
+    "synthetic": true
+   }
+  }
+ ]
+}

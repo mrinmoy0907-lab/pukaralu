@@ -13,3 +13,6 @@ playwright-report/
 test-results/
 docs/journeys/
 frontend/tsconfig.tsbuildinfo
+
+# issued (confidential) values for the POC models - never committed
+data/sites/*/poc/private/

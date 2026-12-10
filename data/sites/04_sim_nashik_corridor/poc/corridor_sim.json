@@ -1,0 +1,655 @@
+{
+ "name": "SIM Nashik POC corridor (Mumbai NH -> OP -> shuttle -> IP -> holding -> ghats)",
+ "sim": true,
+ "note": "All values are declared SIM assumptions for building the POC before the issued data arrive. Override with poc/private/*.json.",
+ "demand": {
+  "corridor_pilgrims_day": {
+   "value": 120000,
+   "unit": "pilgrims/day",
+   "justification": "SIM peak-day pilgrims on the POC corridor reaching this ghat cluster",
+   "source": "SIM assumption",
+   "sens": 0.2
+  },
+  "hourly_profile": {
+   "value": [
+    0.5,
+    0.5,
+    1,
+    2,
+    5,
+    8,
+    10,
+    11,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4,
+    3,
+    3,
+    2,
+    2,
+    1.5,
+    1,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "unit": "% of day per hour (00-23)",
+   "justification": "SIM Snan-day profile: night arrivals, morning peak 05-09 h",
+   "source": "SIM assumption"
+  },
+  "mode_share": {
+   "value": {
+    "road_parking": 0.7,
+    "train": 0.05,
+    "local_walk": 0.2,
+    "dropoff": 0.05
+   },
+   "unit": "share",
+   "justification": "SIM: most of the ghat load passes through parking (layered access model)",
+   "source": "SIM assumption"
+  },
+  "vehicle_mix": {
+   "value": {
+    "car": 0.51,
+    "two_wheeler": 0.23,
+    "auto": 0.15,
+    "bus": 0.11
+   },
+   "unit": "share of vehicles",
+   "justification": "SIM peak-day vehicle mix",
+   "source": "SIM assumption"
+  },
+  "occupancy": {
+   "value": {
+    "car": 4.5,
+    "two_wheeler": 1.8,
+    "auto": 5.0,
+    "bus": 45.0
+   },
+   "unit": "persons/vehicle",
+   "justification": "SIM pilgrim occupancy per vehicle class",
+   "source": "SIM assumption",
+   "sens": 0.15
+  },
+  "pcu": {
+   "value": {
+    "car": 1.0,
+    "two_wheeler": 0.5,
+    "auto": 0.8,
+    "bus": 3.0
+   },
+   "unit": "PCU",
+   "justification": "IRC-style passenger car units",
+   "source": "SIM assumption"
+  }
+ },
+ "op": {
+  "capacity_vehicles": {
+   "value": 6600,
+   "unit": "vehicles",
+   "justification": "SIM bays at Outer Parking",
+   "source": "SIM assumption",
+   "sens": 0.15
+  },
+  "entry_capacity_vph": {
+   "value": 2400,
+   "unit": "vehicles/h",
+   "justification": "SIM: 2 entry lanes x 1,200 veh/h",
+   "source": "SIM assumption"
+  },
+  "dwell_h": {
+   "value": 7.0,
+   "unit": "h",
+   "justification": "SIM: pilgrims return to their vehicle after ~7 h",
+   "source": "SIM assumption"
+  }
+ },
+ "shuttle": {
+  "fleet": {
+   "value": 160,
+   "unit": "buses",
+   "justification": "SIM MSRTC buses on the OP -> IP shuttle",
+   "source": "SIM assumption",
+   "sens": 0.2
+  },
+  "capacity": {
+   "value": 60,
+   "unit": "persons/bus",
+   "justification": "SIM standing + seated load",
+   "source": "SIM assumption"
+  },
+  "board_min": {
+   "value": 3.0,
+   "unit": "min",
+   "justification": "SIM boarding dwell at OP",
+   "source": "SIM assumption"
+  },
+  "alight_min": {
+   "value": 2.0,
+   "unit": "min",
+   "justification": "SIM alighting dwell at IP",
+   "source": "SIM assumption"
+  },
+  "layover_min": {
+   "value": 4.0,
+   "unit": "min",
+   "justification": "SIM turnaround at each end",
+   "source": "SIM assumption"
+  },
+  "route_km": {
+   "value": 11.2,
+   "unit": "km",
+   "justification": "SIM shuttle route OP -> IP (sh_main)",
+   "source": "SIM assumption"
+  },
+  "speed_kmh": {
+   "value": 32.0,
+   "unit": "km/h",
+   "justification": "SIM mean shuttle speed in free flow on the shuttle-only route",
+   "source": "SIM assumption"
+  }
+ },
+ "ip": {
+  "bays": {
+   "value": 24,
+   "unit": "bus bays",
+   "justification": "SIM drop-off bays at IP",
+   "source": "SIM assumption"
+  },
+  "walk_km": {
+   "value": 3.4,
+   "unit": "km",
+   "justification": "SIM walk IP -> holding areas (walk_ip)",
+   "source": "SIM assumption"
+  },
+  "walk_width_m": {
+   "value": 12.0,
+   "unit": "m",
+   "justification": "SIM effective pedestrian route width",
+   "source": "SIM assumption"
+  }
+ },
+ "holding": {
+  "areas": [
+   {
+    "id": "hold_w",
+    "capacity": 6000,
+    "serves": [
+     "ghat_main"
+    ]
+   },
+   {
+    "id": "hold_e",
+    "capacity": 6000,
+    "serves": [
+     "ghat_alt",
+     "ghat_main"
+    ]
+   }
+  ],
+  "release_batch": {
+   "value": 900,
+   "unit": "persons",
+   "justification": "SIM batch released per slot (ghat slot size)",
+   "source": "SIM assumption",
+   "sens": 0.2
+  },
+  "release_interval_min": {
+   "value": 10,
+   "unit": "min",
+   "justification": "SIM slot interval",
+   "source": "SIM assumption"
+  }
+ },
+ "ghats": {
+  "items": [
+   {
+    "id": "ghat_main",
+    "name": "Ghat A (SIM)",
+    "bath_zone": "bath_main",
+    "area_m2": 3600,
+    "capacity": 7200,
+    "dwell_min": 15,
+    "rating_offset_m": 0.0
+   },
+   {
+    "id": "ghat_alt",
+    "name": "Ghat B (SIM)",
+    "bath_zone": "bath_alt",
+    "area_m2": 1000,
+    "capacity": 2000,
+    "dwell_min": 15,
+    "rating_offset_m": -0.3
+   }
+  ],
+  "los_limit_p_m2": {
+   "value": 2.0,
+   "unit": "persons/m2",
+   "justification": "Fruin LoS D/E boundary used as safe ghat capacity",
+   "source": "Fruin (1971)"
+  },
+  "elements": [
+   {
+    "key": "bath",
+    "name": "Bathing ledge",
+    "y0": -12,
+    "y1": 0,
+    "rl": 552.0
+   },
+   {
+    "key": "lower",
+    "name": "Lower steps",
+    "y0": 0,
+    "y1": 8,
+    "rl": 552.8
+   },
+   {
+    "key": "upper",
+    "name": "Upper steps",
+    "y0": 8,
+    "y1": 17,
+    "rl": 553.9
+   },
+   {
+    "key": "platform",
+    "name": "Ghat platform",
+    "y0": 17,
+    "y1": 25,
+    "rl": 554.9
+   },
+   {
+    "key": "plaza",
+    "name": "Ghat-front plaza / road",
+    "y0": 25,
+    "y1": 55,
+    "rl": 556.2
+   }
+  ],
+  "ghat_x": {
+   "ghat_main": [
+    -150,
+    150
+   ],
+   "ghat_alt": [
+    250,
+    350
+   ]
+  },
+  "occupancy_share": {
+   "value": {
+    "bath": 0.4,
+    "lower": 0.25,
+    "upper": 0.15,
+    "platform": 0.1,
+    "plaza": 0.1
+   },
+   "unit": "share of ghat crowd",
+   "justification": "SIM distribution of the ghat crowd over its levels",
+   "source": "SIM assumption"
+  }
+ },
+ "flood": {
+  "sim": true,
+  "catchments": [
+   {
+    "id": "c1",
+    "name": "Upper catchment (SIM)",
+    "area_km2": 380,
+    "cn": 78,
+    "tc_h": 3.0,
+    "lag_to_gauge_h": 2.5
+   },
+   {
+    "id": "c2",
+    "name": "Local tributary (SIM)",
+    "area_km2": 140,
+    "cn": 82,
+    "tc_h": 1.5,
+    "lag_to_gauge_h": 0.8
+   }
+  ],
+  "base_flow_cumec": {
+   "value": 120,
+   "unit": "m3/s",
+   "justification": "SIM monsoon base flow at the gauge",
+   "source": "SIM assumption"
+  },
+  "dam": {
+   "name": "Upstream dam (SIM)",
+   "max_release_cumec": 2400,
+   "travel_h": {
+    "value": 2.0,
+    "unit": "h",
+    "justification": "SIM dam -> ghats flood-wave travel time",
+    "source": "SIM assumption",
+    "sens": 0.15
+   }
+  },
+  "attenuation_k_h": {
+   "value": 0.5,
+   "unit": "h",
+   "justification": "SIM linear-reservoir attenuation of the dam wave (calibrate on the observed hydrograph)",
+   "source": "SIM assumption",
+   "sens": 0.2
+  },
+  "rating_ghat_a": {
+   "value": [
+    [
+     50,
+     551.2
+    ],
+    [
+     300,
+     552.0
+    ],
+    [
+     800,
+     553.0
+    ],
+    [
+     1500,
+     554.2
+    ],
+    [
+     2500,
+     555.6
+    ],
+    [
+     3500,
+     556.8
+    ],
+    [
+     4500,
+     557.8
+    ]
+   ],
+   "unit": "[Q m3/s, RL m]",
+   "justification": "SIM stage-discharge at Ghat A (monotone interpolation)",
+   "source": "SIM assumption",
+   "sens": 0.15
+  },
+  "rating_unc_m": {
+   "value": 0.15,
+   "unit": "m",
+   "justification": "SIM uncertainty of the rating curve",
+   "source": "SIM assumption"
+  },
+  "ensemble": {
+   "value": 50,
+   "unit": "runs",
+   "justification": "Monte-Carlo runs for P10/P50/P90",
+   "source": "SIM assumption"
+  },
+  "safety_margin_min": {
+   "value": 15,
+   "unit": "min",
+   "justification": "Precinct must be clear this long before the P10 water arrival",
+   "source": "SIM assumption",
+   "sens": 0.3
+  }
+ },
+ "evacuation": {
+  "specific_flow": {
+   "value": 1.3,
+   "unit": "persons/(m s)",
+   "justification": "Maximum specific flow through a gate / corridor",
+   "source": "SFPE / Weidmann"
+  },
+  "walk_speed": {
+   "value": 1.0,
+   "unit": "m/s",
+   "justification": "Evacuation walking speed in dense crowds",
+   "source": "SIM assumption",
+   "sens": 0.2
+  },
+  "exits": [
+   {
+    "id": "c_exit_w",
+    "name": "West exit road",
+    "width_m": 6,
+    "serves": [
+     "ghat_main"
+    ],
+    "dist_m": 260
+   },
+   {
+    "id": "c_hw_south",
+    "name": "West holding lane",
+    "width_m": 5,
+    "serves": [
+     "ghat_main"
+    ],
+    "dist_m": 180
+   },
+   {
+    "id": "c_he_south",
+    "name": "East holding lane",
+    "width_m": 5,
+    "serves": [
+     "ghat_main",
+     "ghat_alt"
+    ],
+    "dist_m": 200
+   },
+   {
+    "id": "c_exit_e2",
+    "name": "East exit road",
+    "width_m": 6,
+    "serves": [
+     "ghat_alt"
+    ],
+    "dist_m": 150
+   },
+   {
+    "id": "c_temple_st",
+    "name": "Temple street",
+    "width_m": 5,
+    "serves": [
+     "ghat_main"
+    ],
+    "dist_m": 220
+   }
+  ],
+  "pressure_threshold": {
+   "value": 0.02,
+   "unit": "1/s2",
+   "justification": "Crowd pressure (density x velocity variance) above which turbulence was observed",
+   "source": "Helbing, Johansson & Al-Abideen (2007)"
+  }
+ },
+ "junction": {
+  "id": "j1",
+  "name": "Junction J1 on the OP -> IP shuttle route (SIM)",
+  "cycle_s": {
+   "value": 120,
+   "unit": "s",
+   "justification": "SIM fixed-time cycle",
+   "source": "SIM assumption"
+  },
+  "sat_flow_pcu_h_lane": {
+   "value": 1800,
+   "unit": "PCU/h/lane",
+   "justification": "IRC / HCM base saturation flow",
+   "source": "SIM assumption",
+   "sens": 0.15
+  },
+  "lost_s_phase": {
+   "value": 4,
+   "unit": "s",
+   "justification": "Start-up + clearance lost time per phase",
+   "source": "SIM assumption"
+  },
+  "arms": [
+   {
+    "id": "S",
+    "name": "South arm (from OP)",
+    "lanes_in": 3,
+    "lanes_out": 3,
+    "link_m": 2700,
+    "upstream": "J2",
+    "demand_pcu_h": 1900,
+    "turn": {
+     "T": 0.85,
+     "L": 0.05,
+     "R": 0.1
+    }
+   },
+   {
+    "id": "N",
+    "name": "North arm (from IP)",
+    "lanes_in": 3,
+    "lanes_out": 3,
+    "link_m": 3300,
+    "upstream": "J3",
+    "demand_pcu_h": 1100,
+    "turn": {
+     "T": 0.85,
+     "L": 0.1,
+     "R": 0.05
+    }
+   },
+   {
+    "id": "W",
+    "name": "West arm (cross street)",
+    "lanes_in": 2,
+    "lanes_out": 2,
+    "link_m": 1800,
+    "upstream": null,
+    "demand_pcu_h": 550,
+    "turn": {
+     "T": 0.6,
+     "L": 0.2,
+     "R": 0.2
+    }
+   },
+   {
+    "id": "E",
+    "name": "East arm (cross street)",
+    "lanes_in": 2,
+    "lanes_out": 2,
+    "link_m": 1900,
+    "upstream": null,
+    "demand_pcu_h": 500,
+    "turn": {
+     "T": 0.6,
+     "L": 0.2,
+     "R": 0.2
+    }
+   }
+  ],
+  "phases": [
+   {
+    "id": "P1",
+    "name": "N-S through + left",
+    "arms": [
+     "N",
+     "S"
+    ],
+    "moves": [
+     "T",
+     "L"
+    ],
+    "green_s": 52
+   },
+   {
+    "id": "P2",
+    "name": "N-S right",
+    "arms": [
+     "N",
+     "S"
+    ],
+    "moves": [
+     "R"
+    ],
+    "green_s": 16
+   },
+   {
+    "id": "P3",
+    "name": "E-W all",
+    "arms": [
+     "E",
+     "W"
+    ],
+    "moves": [
+     "T",
+     "L",
+     "R"
+    ],
+    "green_s": 36
+   }
+  ],
+  "jam_density_pcu_km_lane": {
+   "value": 140,
+   "unit": "PCU/km/lane",
+   "justification": "Jam density for queue length",
+   "source": "SIM assumption"
+  },
+  "clearance": {
+   "breakdown": {
+    "value": {
+     "median_min": 25,
+     "p90_min": 45
+    },
+    "unit": "min",
+    "justification": "SIM tow arrival + removal",
+    "source": "SIM assumption",
+    "sens": 0.3
+   },
+   "accident": {
+    "value": {
+     "median_min": 45,
+     "p90_min": 90
+    },
+    "unit": "min",
+    "justification": "SIM injury response + tow + police formalities",
+    "source": "SIM assumption",
+    "sens": 0.3
+   }
+  },
+  "incident_capacity": {
+   "value": {
+    "1/2": 0.35,
+    "1/3": 0.49,
+    "2/3": 0.17,
+    "0": 0.0
+   },
+   "unit": "share of capacity",
+   "justification": "Capacity remaining with lanes blocked (blocked/total)",
+   "source": "HCM incident capacity factors"
+  },
+  "op_exit_link_m": {
+   "value": 2100,
+   "unit": "m",
+   "justification": "SIM distance OP exit -> J2",
+   "source": "SIM assumption"
+  }
+ },
+ "release": {
+  "hold_trigger_op_fill": {
+   "value": 0.9,
+   "unit": "share",
+   "justification": "Hold NH inflow upstream of OP above this fill",
+   "source": "SIM assumption"
+  },
+  "hold_trigger_spill_min": {
+   "value": 20,
+   "unit": "min",
+   "justification": "...or when spillback is predicted to reach the OP exit within this time",
+   "source": "SIM assumption"
+  },
+  "steps": {
+   "value": [
+    0.25,
+    0.5,
+    1.0
+   ],
+   "unit": "share of normal inflow",
+   "justification": "Phased release steps",
+   "source": "SIM assumption"
+  }
+ }
+}

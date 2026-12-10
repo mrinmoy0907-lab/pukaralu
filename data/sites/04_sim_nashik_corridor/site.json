@@ -1,0 +1,17 @@
+{
+  "name": "SIM Nashik POC corridor - Mumbai NH to the ghats",
+  "description": "NTKMA POC scenarios on SIMULATED data: Mumbai NH approach, Outer Parking, MSRTC shuttle route with junctions, Inner Parking, pedestrian route, holding areas and ghats. All geometry and values are illustrative SIM DATA on the real basemap, not the issued KML / NMC layers; replace them when the data package is issued.",
+  "is_synthetic": true,
+  "origin": [
+    73.7921,
+    20.0076
+  ],
+  "basemap": "osm",
+  "create_presets": true,
+  "defaults": {
+    "license": "CC0-1.0 (synthetic)",
+    "attribution": "Synthetic SIM DATA (POC)",
+    "is_synthetic": true,
+    "is_surveyed": false
+  }
+}
