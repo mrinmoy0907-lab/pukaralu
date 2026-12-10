@@ -163,3 +163,43 @@ def test_real_detector_on_a_clip():
     assert ok
     dets = video_va.detect_people(sess, frame)
     assert dets.shape[1] == 5 and len(dets) >= 1
+
+
+def test_hand_counts_accuracy_health_vehicles_and_calibration(ops, tmp_path, monkeypatch):
+    c, sid = ops
+    from app.ops import video_va
+
+    monkeypatch.setattr(video_va, "_session", lambda name: None)
+    # deployed pipeline under-counts (dark clip); the fixed pipeline (enhanced, tiles, lower threshold) finds more
+    monkeypatch.setattr(video_va, "detect_people",
+                        lambda sess, frame, tiles=None, thr=0.35: np.array([[i * 10, 150, i * 10 + 8, 200, 0.9] for i in range(6 if thr < 0.35 else 3)], float))
+    monkeypatch.setattr(video_va, "detect_vehicles", lambda sess, img, thr=0.35: [{"cls": "bus", "box": [50.0, 50.0, 150.0, 120.0], "score": 0.9}])
+    p = tmp_path / "dark.avi"
+    w = cv2.VideoWriter(str(p), cv2.VideoWriter_fourcc(*"MJPG"), 10, (320, 240))
+    for k in range(60):
+        img = np.full((240, 320, 3), 25, np.uint8)
+        cv2.putText(img, str(k), (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (60, 60, 60), 2)
+        w.write(img)
+    w.release()
+    with p.open("rb") as fh:
+        vid = c.post(f"/api/ops/{sid}/videos", files={"file": ("dark.avi", fh, "video/x-msvideo")}, data={"sample_fps": "2"}).json()["id"]
+    assert _wait(c, sid, vid)["status"] == "done"
+    for i in (0, 4, 8):
+        r = c.post(f"/api/ops/{sid}/videos/{vid}/handcounts", json={"frame": i, "count": 6})
+        assert r.status_code == 201 and r.json()["condition"] == "night"
+    assert c.post(f"/api/ops/{sid}/videos/{vid}/handcounts", json={"frame": 999, "count": 1}).status_code == 422
+    acc = c.post(f"/api/ops/{sid}/videos/{vid}/accuracy").json()
+    rows = {(r["condition"], r["pipeline"]): r for r in acc["summary"]}
+    assert rows[("night", "before")]["mae"] == 3 and rows[("night", "after")]["mae"] == 0
+    assert c.get(f"/api/ops/{sid}/accuracy").json()["rows"]
+    h = c.post(f"/api/ops/{sid}/videos/{vid}/health").json()
+    assert h["share"]["dark"] == 1.0 and "dark" in h["status"]
+    v = c.post(f"/api/ops/{sid}/videos/{vid}/vehicles?every_s=1&stall_s=4").json()
+    assert v["series"][0]["bus"] == 1 and v["stalled_buses"]
+    # calibration: 4 image corners -> a 40 x 30 m rectangle on the ground; persons land on the map
+    pts = [{"img": [0, 0.3], "lonlat": list(_ll(-20, 30))}, {"img": [1, 0.3], "lonlat": list(_ll(20, 30))},
+           {"img": [1, 1], "lonlat": list(_ll(20, 0))}, {"img": [0, 1], "lonlat": list(_ll(-20, 0))}]
+    cal = c.post(f"/api/ops/{sid}/videos/{vid}/calibration", json={"points": pts})
+    assert cal.status_code == 200 and cal.json()["rmse_m"] < 0.5
+    g = c.get(f"/api/ops/{sid}/videos/{vid}/ground?frame=0").json()
+    assert len(g["persons_lonlat"]) == 3 and len(g["footprint_lonlat"]) == 4

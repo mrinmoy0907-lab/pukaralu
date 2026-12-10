@@ -115,8 +115,8 @@ def _grids(size: int):
 _GRID_CACHE: dict[int, tuple[np.ndarray, np.ndarray]] = {}
 
 
-def _detect(sess, img: np.ndarray, thr: float = SCORE_THR) -> np.ndarray:
-    """Person boxes [x0, y0, x1, y1, score] in pixel coordinates of ``img`` (BGR)."""
+def _raw(sess, img: np.ndarray) -> tuple[np.ndarray, float]:
+    """Decoded YOLOX output rows [cx, cy, w, h, obj, cls...] at network scale and the resize ratio."""
     import cv2
 
     inp = sess.get_inputs()[0]
@@ -132,13 +132,34 @@ def _detect(sess, img: np.ndarray, thr: float = SCORE_THR) -> np.ndarray:
     grids, strides = _GRID_CACHE[size]
     out[:, :2] = (out[:, :2] + grids) * strides
     out[:, 2:4] = np.exp(out[:, 2:4]) * strides
-    score = out[:, 4] * out[:, 5]  # objectness x person class
+    return out, r
+
+
+def _boxes(out: np.ndarray, r: float, score: np.ndarray, thr: float) -> tuple[np.ndarray, np.ndarray]:
     keep = score > thr
-    if not keep.any():
-        return np.zeros((0, 5), np.float32)
     o, s = out[keep], score[keep]
-    boxes = np.stack([o[:, 0] - o[:, 2] / 2, o[:, 1] - o[:, 3] / 2, o[:, 0] + o[:, 2] / 2, o[:, 1] + o[:, 3] / 2], 1) / r
-    return np.concatenate([boxes, s[:, None]], 1).astype(np.float32)
+    boxes = np.stack([o[:, 0] - o[:, 2] / 2, o[:, 1] - o[:, 3] / 2, o[:, 0] + o[:, 2] / 2, o[:, 1] + o[:, 3] / 2], 1) / r if len(o) else np.zeros((0, 4))
+    return np.concatenate([boxes, s[:, None]], 1).astype(np.float32) if len(o) else np.zeros((0, 5), np.float32), keep
+
+
+def _detect(sess, img: np.ndarray, thr: float = SCORE_THR) -> np.ndarray:
+    """Person boxes [x0, y0, x1, y1, score] in pixel coordinates of ``img`` (BGR)."""
+    out, r = _raw(sess, img)
+    return _boxes(out, r, out[:, 4] * out[:, 5], thr)[0]  # objectness x person class
+
+
+COCO_VEHICLES = {2: "car", 3: "two_wheeler", 5: "bus", 7: "truck"}
+
+
+def detect_vehicles(sess, img: np.ndarray, thr: float = 0.35) -> list[dict]:
+    """Vehicle boxes by class (COCO car / motorcycle / bus / truck), NMS per class."""
+    out, r = _raw(sess, img)
+    res = []
+    for c, name in COCO_VEHICLES.items():
+        d, _ = _boxes(out, r, out[:, 4] * out[:, 5 + c], thr)
+        for x0, y0, x1, y1, sc in _nms(d):
+            res.append({"cls": name, "box": [float(x0), float(y0), float(x1), float(y1)], "score": round(float(sc), 3)})
+    return res
 
 
 def _nms(dets: np.ndarray, iou: float = NMS_IOU) -> np.ndarray:
@@ -161,15 +182,15 @@ def _nms(dets: np.ndarray, iou: float = NMS_IOU) -> np.ndarray:
     return dets[keep]
 
 
-def detect_people(sess, frame: np.ndarray, tiles: bool | None = None) -> np.ndarray:
+def detect_people(sess, frame: np.ndarray, tiles: bool | None = None, thr: float = SCORE_THR) -> np.ndarray:
     """Full frame plus (for frames wider than 960 px) 2 x 2 overlapping tiles, merged by NMS."""
     h, w = frame.shape[:2]
-    dets = [_detect(sess, frame)]
+    dets = [_detect(sess, frame, thr)]
     if tiles if tiles is not None else w > 960:
         tw, th = int(w * 0.6), int(h * 0.6)
         for ox in (0, w - tw):
             for oy in (0, h - th):
-                d = _detect(sess, frame[oy:oy + th, ox:ox + tw])
+                d = _detect(sess, frame[oy:oy + th, ox:ox + tw], thr)
                 if len(d):
                     d[:, [0, 2]] += ox
                     d[:, [1, 3]] += oy

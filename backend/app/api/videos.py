@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Feature
+from ..ops import accuracy as acc
 from ..ops import coverage as cov
 from ..ops import roadflow as rf
 from ..ops import rules as R
@@ -206,6 +207,8 @@ def place_camera(site_id: int, vid: str, body: PlaceIn, db: Session = Depends(ge
                                        "geometry": {"type": "Point", "coordinates": [body.lon, body.lat]}, "properties": props}], source="drawn")[0]
     db.commit()
     _changed(site_id)
+    meta["camera_id"] = cid
+    va._write_meta(site_id, vid, meta)
     return {"fid": fid, "camera_id": cid, "counted_area_m2": props["counted_area_m2"], "counted_area_source": how, "bearing_deg": props["bearing_deg"],
             "zone_id": zone, "road": road.name if road is not None and road.geom.distance(here) < rf.MAX_SNAP_M else None}
 
@@ -255,3 +258,86 @@ def road_density(site_id: int, camera_id: str, buffer_m: float = 6000.0, walk_sh
     res["clock"] = hhmm(w.t, True)
     res["sim"] = source == "sim" or res["summary"]["synthetic_roads"]
     return res
+
+
+# ------------------------------------------------------------------ accuracy, health, vehicles, calibration
+class HandCountIn(BaseModel):
+    frame: int = Field(..., ge=0)
+    count: int = Field(..., ge=0)
+    condition: str | None = Field(None, pattern="^(day|night)$")
+    by: str = "annotator"
+    points: list[list[float]] | None = None
+
+
+def _va_call(fn, *a, **kw):
+    try:
+        return fn(*a, **kw)
+    except (va.VideoError, KeyError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/ops/{site_id}/videos/{vid}/handcounts")
+def hand_counts(site_id: int, vid: str, db: Session = Depends(get_db)):
+    get_site(db, site_id)
+    _meta(site_id, vid)
+    return {"annotations": sorted(acc.annotations(site_id, vid).values(), key=lambda a: a["i"])}
+
+
+@router.post("/ops/{site_id}/videos/{vid}/handcounts", status_code=201)
+def add_hand_count(site_id: int, vid: str, body: HandCountIn, db: Session = Depends(get_db)):
+    get_site(db, site_id)
+    _meta(site_id, vid)
+    return _va_call(acc.annotate, site_id, vid, body.frame, body.count, by=body.by, condition=body.condition, points=body.points)
+
+
+@router.post("/ops/{site_id}/videos/{vid}/accuracy")
+def evaluate_accuracy(site_id: int, vid: str, db: Session = Depends(get_db)):
+    """Hand count vs model, before / after the fix, by day / night."""
+    get_site(db, site_id)
+    _meta(site_id, vid)
+    return _va_call(acc.evaluate, site_id, vid)
+
+
+@router.get("/ops/{site_id}/accuracy")
+def accuracy_report(site_id: int, db: Session = Depends(get_db)):
+    get_site(db, site_id)
+    return acc.report(db, site_id)
+
+
+@router.post("/ops/{site_id}/videos/{vid}/health")
+def camera_health(site_id: int, vid: str, db: Session = Depends(get_db)):
+    get_site(db, site_id)
+    _meta(site_id, vid)
+    return _va_call(acc.health, site_id, vid)
+
+
+@router.post("/ops/{site_id}/videos/{vid}/vehicles")
+def vehicle_counts(site_id: int, vid: str, every_s: float = 2.0, stall_s: float = 60.0, db: Session = Depends(get_db)):
+    """Vehicle classes per sample and stalled buses (a bus box that does not move for ``stall_s``)."""
+    get_site(db, site_id)
+    _meta(site_id, vid)
+    return _va_call(acc.vehicles, site_id, vid, every_s=every_s, stall_s=stall_s)
+
+
+class CalPoint(BaseModel):
+    img: list[float] = Field(..., min_length=2, max_length=2, description="normalised image point [u, v], 0..1")
+    lonlat: list[float] = Field(..., min_length=2, max_length=2)
+
+
+class CalibrationIn(BaseModel):
+    points: list[CalPoint] = Field(..., min_length=4)
+
+
+@router.post("/ops/{site_id}/videos/{vid}/calibration")
+def calibrate(site_id: int, vid: str, body: CalibrationIn, db: Session = Depends(get_db)):
+    _, _, m = _model(db, site_id)
+    _meta(site_id, vid)
+    return _va_call(acc.calibrate, site_id, vid, [p.model_dump() for p in body.points], m.proj)
+
+
+@router.get("/ops/{site_id}/videos/{vid}/ground")
+def ground(site_id: int, vid: str, frame: int = 0, db: Session = Depends(get_db)):
+    """Persons of a frame on the map through the homography; persons and p/m2 per zone in view."""
+    _, _, m = _model(db, site_id)
+    _meta(site_id, vid)
+    return _va_call(acc.ground_density, site_id, vid, frame, m.areas, m.proj)
