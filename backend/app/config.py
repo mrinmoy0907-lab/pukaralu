@@ -34,6 +34,17 @@ class Settings(BaseSettings):
     max_agents: int = 20000
     max_duration_s: float = 4 * 3600
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # --- security (POC ground rules) ---
+    # require a named login for every /api call (users: Admin > Users, or `python -m app.security add-user ...`)
+    auth_required: bool = False
+    # comma-separated IPs / CIDR blocks allowed to reach the server; empty = everyone (localhost is always allowed)
+    allowed_ips: str = ""
+    # first administrator, created at start-up when there is no user yet (change the password after the first login)
+    admin_user: str = "admin"
+    admin_password: str = ""
+    token_hours: float = 12.0
+    # project data must be deleted within this many days of the end of the engagement (deletion certificate)
+    retention_days: int = 3
 
 
 @lru_cache

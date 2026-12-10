@@ -11,6 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import security
 from .api import forecasts, meta, ops, poc, runs, scenarios, sites, videos, zones
 from .config import APP_VERSION, REPO_ROOT, get_settings
 from .db import SessionLocal, migrate
@@ -35,6 +36,7 @@ def _mark_interrupted_runs() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     migrate()
+    security.ensure_admin()
     _mark_interrupted_runs()
     from .ops.world import reset_registry
 
@@ -73,10 +75,11 @@ app = FastAPI(
                  "must be reviewed by competent authorities before operational use."),
     lifespan=lifespan,
 )
+app.middleware("http")(security.middleware)  # IP allow-list, login, access log (inside CORS so errors carry CORS headers)
 app.add_middleware(GZipMiddleware, minimum_size=2048)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
                    allow_methods=["*"], allow_headers=["*"])
-for r in (meta.router, sites.router, scenarios.router, runs.router, zones.router, forecasts.router, ops.router, videos.router, poc.router):
+for r in (meta.router, sites.router, scenarios.router, runs.router, zones.router, forecasts.router, ops.router, videos.router, poc.router, security.router):
     app.include_router(r)
 
 
