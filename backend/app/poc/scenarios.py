@@ -19,6 +19,12 @@ M2_DEFAULT = {"arm": "S", "lanes_blocked": 2, "kind": "breakdown", "location": "
               "actions": None, "day_start_min": 180}
 
 
+def defaults(cfg: dict, sc: str) -> dict:
+    """Scenario defaults; a site config (or an issued override) may adjust them under ``scenario_defaults``."""
+    base = {"m0": M0_DEFAULT, "m1": M1_DEFAULT, "m2": M2_DEFAULT}[sc]
+    return {**copy.deepcopy(base), **copy.deepcopy((cfg.get("scenario_defaults") or {}).get(sc) or {})}
+
+
 def _inp(default: dict, inp: dict | None) -> dict:
     out = copy.deepcopy(default)
     out.update({k: x for k, x in (inp or {}).items() if x is not None or k in ("persons", "gates", "trigger_min", "actions", "alt")})
@@ -27,7 +33,7 @@ def _inp(default: dict, inp: dict | None) -> dict:
 
 # ---------------------------------------------------------------- M0
 def run_m0(cfg: dict, inp: dict | None = None, *, light: bool = False) -> dict:
-    p = _inp(M0_DEFAULT, inp)
+    p = _inp(defaults(cfg, "m0"), inp)
     controls = chain.Controls(items=list(p.get("controls") or []))
     run = chain.simulate(cfg, start_min=float(p["start_min"]), minutes=float(p["minutes"]), controls=controls)
     now = float(p["now_min"]) - float(p["start_min"])
@@ -48,7 +54,7 @@ def run_m0(cfg: dict, inp: dict | None = None, *, light: bool = False) -> dict:
 
 # ---------------------------------------------------------------- M1
 def run_m1(cfg: dict, inp: dict | None = None, *, light: bool = False, live_persons: dict | None = None) -> dict:
-    p = _inp(M1_DEFAULT, inp)
+    p = _inp(defaults(cfg, "m1"), inp)
     fc = flood.forecast(cfg, p, members=20 if light else None)
     persons = p.get("persons") or live_persons or _ghat_crowd_from_chain(cfg, float(p["t0_clock_min"]))
     plan = evac.plan(cfg, fc, persons, start_min=p.get("trigger_min"), gates=p.get("gates"))
@@ -79,7 +85,7 @@ def _ghat_crowd_from_chain(cfg: dict, clock_min: float) -> dict:
 
 # ---------------------------------------------------------------- M2
 def run_m2(cfg: dict, inp: dict | None = None, *, light: bool = False) -> dict:
-    p = _inp(M2_DEFAULT, inp)
+    p = _inp(defaults(cfg, "m2"), inp)
     inc = {"arm": p["arm"], "lanes_blocked": int(p["lanes_blocked"]), "kind": p["kind"], "location": p["location"], "start_min": 0.0}
     if light:
         no = junction.simulate(cfg, inc, [])

@@ -47,9 +47,9 @@ def generate(cfg: dict, key: str, *, start_min: float = 180, minutes: float = 90
     rng = np.random.default_rng(f["seed"])
     rows: list[dict] = []
     if key in ("rainfall", "dam_release", "river_stage"):
-        from .scenarios import M1_DEFAULT
+        from .scenarios import defaults
 
-        inp = {**M1_DEFAULT, **(storm or {})}
+        inp = {**defaults(cfg, "m1"), **(storm or {})}
         hy = flood.hydrograph(cfg, inp)
         t = hy["t_min"]
         if key == "rainfall":

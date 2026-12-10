@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 from pathlib import Path
 
 from ..config import get_settings
@@ -39,7 +40,7 @@ def load(site) -> dict:
     cfg = json.loads(f.read_text())
     priv = d / "private"
     overrides = []
-    if priv.is_dir():
+    if priv.is_dir() and os.environ.get("PK_POC_PRIVATE", "1") != "0":  # PK_POC_PRIVATE=0: SIM only (tests, public demos)
         for p in sorted(priv.glob("*.json")):
             cfg = _merge(cfg, json.loads(p.read_text()))
             overrides.append(p.name)

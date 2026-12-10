@@ -106,7 +106,7 @@ export default function App() {
         <TopBar onMenu={() => setNavCollapsed(!navCollapsed)} />
         <div className="workspace">
           {sheetOpen && (
-            <section className="sheet">
+            <section className={`sheet ${tab.startsWith("poc") ? "wide" : ""}`}>
               <Page />
             </section>
           )}

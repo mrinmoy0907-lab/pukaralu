@@ -72,8 +72,8 @@ def overview(site_id: int, db: Session = Depends(get_db)):
             "junction": {"arms": cfg["junction"]["arms"], "phases": cfg["junction"]["phases"]},
             "exits": cfg["evacuation"]["exits"], "ghats": cfg["ghats"]["items"], "ghat_elements": cfg["ghats"]["elements"],
             "holding": cfg["holding"]["areas"], "alternates": pcfg.v(cfg, "junction.alternates"),
-            "defaults": {"m0": S.M0_DEFAULT, "m1": S.M1_DEFAULT, "m2": S.M2_DEFAULT}, "kpi_default": S.KPI_DEFAULT,
-            "sim": not cfg.get("_overrides")}
+            "defaults": {sc: S.defaults(cfg, sc) for sc in ("m0", "m1", "m2")}, "kpi_default": S.KPI_DEFAULT,
+            "regional": regional.flow(cfg), "sim": not cfg.get("_overrides")}
 
 
 @router.get("/{site_id}/layers")

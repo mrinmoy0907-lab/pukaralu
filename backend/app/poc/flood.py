@@ -140,6 +140,21 @@ def rating_table(cfg: dict) -> list[list[float]]:
     return tab
 
 
+def ghat_rating(cfg: dict, g: dict) -> list[list[float]]:
+    """A ghat's own stage-discharge table (issued cross-section, ``g["rating"]`` in ``g["rating_units"]``) or the shared one."""
+    tab = g.get("rating")
+    if not tab:
+        return rating_table(cfg)
+    if str(g.get("rating_units") or v(cfg, "flood.rating_units", "cumec")).lower().startswith("cusec"):
+        return [[q / CUSEC, h] for q, h in tab]
+    return tab
+
+
+def ghat_rl(g: dict, e: dict) -> float:
+    """Level of element ``e`` at ghat ``g`` (issued section levels in ``g["element_rl"]`` override the shared ones)."""
+    return float((g.get("element_rl") or {}).get(e["key"], e["rl"]))
+
+
 def q_at_level(rating: list[list[float]], rl: float, offset: float = 0.0) -> float:
     """Inverse rating: discharge (m3/s) at which the stage reaches ``rl``."""
     tab = np.array(sorted(rating), float)
@@ -154,12 +169,12 @@ def q_at_level(rating: list[list[float]], rl: float, offset: float = 0.0) -> flo
 
 def inundation_sequence(cfg: dict) -> list[dict]:
     """Per ghat: which step / platform / road floods at which discharge (cumec and cusec) - the stage-wise sequence."""
-    rating = rating_table(cfg)
     out = []
     for g in cfg["ghats"]["items"]:
+        rating = ghat_rating(cfg, g)
         off = float(g.get("rating_offset_m", 0.0))
-        seq = [{"element": e["name"], "key": e["key"], "rl": e["rl"], "q_cumec": round(q_at_level(rating, e["rl"], off)),
-                "q_cusec": round(q_at_level(rating, e["rl"], off) * CUSEC)} for e in cfg["ghats"]["elements"]]
+        seq = [{"element": e["name"], "key": e["key"], "rl": ghat_rl(g, e), "q_cumec": round(q_at_level(rating, ghat_rl(g, e), off)),
+                "q_cusec": round(q_at_level(rating, ghat_rl(g, e), off) * CUSEC)} for e in cfg["ghats"]["elements"]]
         out.append({"ghat": g["id"], "name": g["name"], "sequence": sorted(seq, key=lambda x: x["rl"])})
     return out
 
@@ -180,7 +195,7 @@ def elements(cfg: dict) -> list[dict]:
     out = []
     for g in cfg["ghats"]["items"]:
         for e in cfg["ghats"]["elements"]:
-            out.append({"ghat": g["id"], "ghat_name": g["name"], "key": e["key"], "name": e["name"], "rl": e["rl"] + 0.0,
+            out.append({"ghat": g["id"], "ghat_name": g["name"], "key": e["key"], "name": e["name"], "rl": ghat_rl(g, e),
                         "rating_offset": float(g.get("rating_offset_m", 0.0)), "id": f"{g['id']}:{e['key']}"})
     return out
 
@@ -199,13 +214,14 @@ def _cross(t: np.ndarray, h: np.ndarray, level: float) -> float | None:
 def forecast(cfg: dict, inp: dict, *, seed: int = 7, members: int | None = None) -> dict:
     """Deterministic run + ensemble: per element P10/P50/P90 time to inundation and peak depth."""
     rating = rating_table(cfg)
+    ratings = {g["id"]: ghat_rating(cfg, g) for g in cfg["ghats"]["items"]}
     unc = float(v(cfg, "flood.rating_unc_m"))
     det = hydrograph(cfg, inp)
     t = det["t_min"]
     els = elements(cfg)
     stages = {}
     for g in cfg["ghats"]["items"]:
-        stages[g["id"]] = stage(det["q"], rating, float(g.get("rating_offset_m", 0.0)))
+        stages[g["id"]] = stage(det["q"], ratings[g["id"]], float(g.get("rating_offset_m", 0.0)))
     # ensemble
     rng = np.random.default_rng(seed)
     nm = members or int(v(cfg, "flood.ensemble"))
@@ -221,7 +237,7 @@ def forecast(cfg: dict, inp: dict, *, seed: int = 7, members: int | None = None)
         r = hydrograph(cfg, inp, rain_mult=rm, release_shift=sh, k_mult=km)
         qpeaks.append(float(r["q"].max()))
         for g in cfg["ghats"]["items"]:
-            h = stage(r["q"], rating, float(g.get("rating_offset_m", 0.0)) + off)
+            h = stage(r["q"], ratings[g["id"]], float(g.get("rating_offset_m", 0.0)) + off)
             for e in els:
                 if e["ghat"] != g["id"]:
                     continue

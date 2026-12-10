@@ -65,6 +65,7 @@ All screenshots show SIM DATA and simulated estimates. Map tiles were unreachabl
 | Comparison | Metric table with computed differences, overlaid time series, synchronised side-by-side 3D viewers |
 | Outputs | PDF report (maps, charts, assumptions, provenance, limitations, interventions, review/approval fields), CSV zip, density / bottleneck / layout GeoJSON, comparison PDF/CSV |
 | Observations | Manual/CSV observed and forecast counts, displayed separately from simulated values |
+| Corridor POC | Menu **Corridor POC**: one arrival → ghat chain (NH → OP → shuttle → IP → holding → ghat) on one clock; M0 baseline day, M1 flood forecast → evacuation → cascade, M2 junction incident playbook; precinct crowd simulation in all three; registers, sensitivity, VA accuracy and camera alignment ([CORRIDOR_POC.md](docs/CORRIDOR_POC.md)) |
 | Stress test | `backend/scripts/ops_stress_test.py`: extreme footfall + every drill at once for 6 simulated hours, API latency, workflow end to end, S2 + S4 under load ([STRESS_TEST.md](docs/STRESS_TEST.md)) |
 
 ## Quick start on Windows – company PC (virtual environment, no admin, no Node.js)
@@ -192,6 +193,7 @@ cd backend && python scripts/ops_stress_test.py --out ../docs/STRESS_TEST.md   #
 ## Documentation
 
 * [docs/AMNEX_TRACEABILITY.md](docs/AMNEX_TRACEABILITY.md) – the 14 AMNEX use cases, U1–U11, D1–D12, RFP xliii → screens, APIs, methods, limits
+* [docs/CORRIDOR_POC.md](docs/CORRIDOR_POC.md) – corridor Digital Twin POC (SIM): M0 baseline day, M1 flood + evacuation, M2 junction incident, crowd and flood models, registers, issued-value overrides
 * [docs/STRESS_TEST.md](docs/STRESS_TEST.md) – peak-load simulation and operational stress test results
 * [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – components, data flow, technology choices (Vadere vs JuPedSim vs SUMO)
 * [docs/MODELS.md](docs/MODELS.md) – simulation and analytics methods, assumptions, units, limitations

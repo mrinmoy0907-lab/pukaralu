@@ -34,6 +34,12 @@ export type Tab =
   | "command"
   | "reports"
   | "app"
+  // Corridor POC
+  | "poc"
+  | "poc_m0"
+  | "poc_m1"
+  | "poc_m2"
+  | "poc_reg"
   // Admin
   | "config"
   | "data"

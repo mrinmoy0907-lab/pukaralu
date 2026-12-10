@@ -145,10 +145,96 @@ def test_feeds_are_seeded_and_tagged(cfg):
         assert a == b and a and all(r["tag"] == "SIM" and r["seed"] == f["seed"] for r in a)
 
 
+# ------------------------------------------------------------------ access chain, regional layer, flood structure
+def test_arrival_channels_follow_mode_share(cfg):
+    from app.poc import chain
+
+    r = chain.simulate(cfg, start_min=180, minutes=600)
+    tot = {k: sum(x["channels_ph"][k] for x in r["series"]) for k in r["series"][0]["channels_ph"]}
+    ms = cfg["demand"]["mode_share"]["value"] if isinstance(cfg["demand"]["mode_share"], dict) and "value" in cfg["demand"]["mode_share"] else cfg["demand"]["mode_share"]
+    assert tot["road"] > tot["local_walk"] > 0 and tot["train"] > 0 and tot["sadhugram"] > 0
+    # shares of person arrivals keep the order of the declared mode shares
+    assert (tot["train"] < tot["road"]) == (ms["train"] < ms["road_parking"])
+    assert any(x["erickshaw_ph"] > 0 for x in r["series"])
+
+
+def test_regional_flow_conserves_pilgrims(cfg):
+    from app.poc import regional
+
+    f = regional.flow(cfg)
+    assert f["not_routed"] + f["routed"] == f["snan_pilgrims"]
+    assert abs(sum(f["channels"].values()) - f["routed"]) <= 2
+    assert abs(sum(n["total"] for n in f["nodes"]) - f["routed"]) <= 4
+    assert len(f["corridors"]) == 8 and sum(c.get("poc", False) for c in f["corridors"]) == 1
+    for c in f["corridors"]:
+        assert c["vehicles"] == pytest.approx(c["bus"] + c["car"] + c["two_wheeler"] + c["auto"], abs=4)
+        assert c["vehicles_per_lane_dir"] > 0
+    assert all(0.5 < n["share_through_parking"] < 0.9 for n in f["nodes"])
+
+
+def test_inundation_sequence_and_flood_lines(cfg):
+    from app.poc import flood
+
+    seq = flood.inundation_sequence(cfg)
+    for g in seq:
+        qs = [e["q_cumec"] for e in g["sequence"]]
+        assert qs == sorted(qs) and g["sequence"][-1]["key"] == "road"
+        assert all(e["q_cusec"] == pytest.approx(e["q_cumec"] * flood.CUSEC, rel=0.01) for e in g["sequence"])
+    t = np.arange(0, 300, 5.0)
+    q = np.linspace(0, 4000, len(t))
+    fl = flood.flood_lines(cfg, t, q)
+    crossed = [fl[k]["crossed_at_min"] for k in ("blue_line_cumec", "red_line_cumec", "red_line_breach_cumec")]
+    assert all(c is not None for c in crossed) and crossed == sorted(crossed)
+    assert flood.flood_lines(cfg, t, q * 0)["blue_line_cumec"]["crossed_at_min"] is None
+    # the same rating issued in cusec gives the same table in m3/s
+    c2 = json.loads(json.dumps(cfg))
+    c2["flood"]["rating_ghat_a"]["value"] = [[x * flood.CUSEC, h] for x, h in cfg["flood"]["rating_ghat_a"]["value"]]
+    c2["flood"]["rating_units"]["value"] = "cusec"
+    assert np.allclose(flood.rating_table(c2), flood.rating_table(cfg))
+
+
+def test_each_ghat_can_carry_its_own_section(cfg):
+    from app.poc import flood, scenarios as S
+
+    c2 = json.loads(json.dumps(cfg))
+    g = c2["ghats"]["items"][1]
+    g["rating"] = [[x * flood.CUSEC, h + 1.0] for x, h in cfg["flood"]["rating_ghat_a"]["value"]]  # issued in cusec, 1 m higher
+    g["rating_units"] = "cusec"
+    g["element_rl"] = {e["key"]: e["rl"] + 1.0 for e in cfg["ghats"]["elements"]}
+    a = {x["ghat"]: x for x in flood.inundation_sequence(cfg)}
+    b = {x["ghat"]: x for x in flood.inundation_sequence(c2)}
+    gid = g["id"]
+    # same section shifted by 1 m with levels shifted by 1 m: same discharges, levels +1 m
+    assert [e["rl"] for e in b[gid]["sequence"]] == [e["rl"] + 1.0 for e in [x for x in flood.inundation_sequence({**cfg, "ghats": {**cfg["ghats"], "items": [{**g, "rating": None, "element_rl": None}]}})[0]["sequence"]]]
+    first = c2["ghats"]["items"][0]["id"]
+    assert [e["q_cumec"] for e in b[first]["sequence"]] == [e["q_cumec"] for e in a[first]["sequence"]]
+    r = S.run(c2, "m1")
+    assert any(e["ghat"] == gid and e["rl"] == cfg["ghats"]["elements"][0]["rl"] + 1.0 for e in r["forecast"]["elements"])
+
+
+def test_m1_cascade_declares_flood_lines(cfg):
+    from app.poc import scenarios as S
+
+    r = S.run(cfg, "m1")
+    assert r["forecast"]["flood_lines"]["blue_line_cumec"]["crossed_at_min"] is not None
+    acts = [a["action"] for a in r["cascade"]["actions"]]
+    assert any("blue line" in a for a in acts) and any("red line" in a for a in acts)
+    assert all("nh_queue_km" in x for x in r["cascade"]["with_plan"])
+
+
+def test_bus_positions_in_lonlat_stay_on_the_route():
+    from app.poc import chain
+
+    route = [(73.73, 19.92), (73.80, 19.98)]
+    pos = chain.bus_positions(route, [{"state": "to_ip", "km": 5}, {"state": "to_op", "km": 5}], 10)
+    assert all(73.72 < p["x"] < 73.81 and 19.91 < p["y"] < 19.99 for p in pos)
+
+
 # ------------------------------------------------------------------ API
 @pytest.fixture
 def poc(client, monkeypatch):
     monkeypatch.setenv("PK_OPS_AUTORUN", "0")
+    monkeypatch.setenv("PK_POC_PRIVATE", "0")  # SIM only, whatever issued overrides this machine holds
     sites = client.get("/api/sites").json()
     return client, next(s["id"] for s in sites if "Nashik" in s["name"]), next(s["id"] for s in sites if "Nashik" not in s["name"])
 
@@ -158,7 +244,8 @@ def test_poc_api(poc):
     assert c.get(f"/api/poc/{other}").status_code == 404
     o = c.get(f"/api/poc/{sid}").json()
     assert o["sim"] and o["stages"][0] == "DETECT" and len(o["feeds"]) == 8
-    r = c.post(f"/api/poc/{sid}/run/m0", json={"whatif": {"shuttle.fleet": 120}})
+    assert len(o["regional"]["corridors"]) == 8
+    r = c.post(f"/api/poc/{sid}/run/m0", json={"whatif": {"shuttle.fleet": 120}, "crowd": False})
     assert r.status_code == 200 and [s["stage"] for s in r.json()["stages"]] == o["stages"]
     assert r.json()["circulation"]["features"]
     assert c.post(f"/api/poc/{sid}/run/m0", json={"whatif": {"bad.path": 1}}).status_code == 422

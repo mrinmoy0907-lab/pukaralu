@@ -490,12 +490,15 @@ def bus_positions(line_xy: list[tuple[float, float]], snapshot: list[dict], rout
     from shapely.geometry import LineString
 
     ln = LineString(line_xy)
+    # 6 m side offset; the line is either local metres or lon/lat degrees
+    x0, y0 = line_xy[0]
+    off = 6.0 if abs(x0) > 180 or abs(y0) > 90 else 6.0 / (111320.0 * max(math.cos(math.radians(y0)), 0.1))
     out = []
     for b in snapshot:
         if b["state"] in ("to_ip", "to_op"):
             p = ln.interpolate(min(max(b["km"] / route_km, 0.0), 1.0), normalized=True)
             # offset the return direction slightly so both streams are visible
-            out.append({**b, "x": p.x + (6 if b["state"] == "to_op" else -6), "y": p.y})
+            out.append({**b, "x": p.x + (off if b["state"] == "to_op" else -off), "y": p.y})
         elif b["state"] in ("op_wait", "board"):
             p = ln.interpolate(0.0)
             out.append({**b, "x": p.x, "y": p.y})

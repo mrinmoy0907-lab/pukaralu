@@ -23,6 +23,8 @@ import { api } from "../api";
 import { basemapFor } from "../lib/basemaps";
 import { olOpsFeatures } from "../ops/olOps";
 import { useOps } from "../ops/store";
+import { olPocFeatures } from "../poc/olPoc";
+import { crowdFor, usePoc } from "../poc/store";
 import { placeVideoCameraAt } from "../ops/video";
 import { useStore } from "../store";
 import type { Feature } from "../types";
@@ -67,6 +69,7 @@ export default function PlanMap({ runId }: { runId: string | null }) {
   const simSrc = useRef(new VectorSource());
   const overlaySrc = useRef(new VectorSource());
   const opsSrc = useRef(new VectorSource());
+  const pocSrc = useRef(new VectorSource());
   const featLayer = useRef<VectorLayer<VectorSource> | null>(null);
   const baseLayer = useRef<TileLayer<any> | null>(null);
   const drawRef = useRef<Draw | null>(null);
@@ -115,6 +118,7 @@ export default function PlanMap({ runId }: { runId: string | null }) {
         new VectorLayer({ source: pendingSrc.current, style: new Style({ fill: new Fill({ color: "rgba(37,99,235,0.25)" }), stroke: new Stroke({ color: "#2563eb", width: 2, lineDash: [6, 4] }), image: new CircleStyle({ radius: 7, fill: new Fill({ color: "#2563eb" }) }) }) }),
         new VectorLayer({ source: overlaySrc.current }),
         new VectorLayer({ source: simSrc.current }),
+        new VectorLayer({ source: pocSrc.current }),
       ],
       view: new View({ center: fromLonLat([85, 15]), zoom: 16 }),
     });
@@ -125,6 +129,12 @@ export default function PlanMap({ runId }: { runId: string | null }) {
     });
     map.addInteraction(select);
     map.on("singleclick", (e) => {
+      const pick = usePoc.getState().pick;
+      if (pick) {
+        const [lon, lat] = toLonLat(e.coordinate);
+        pick([lon, lat]);
+        return;
+      }
       if (useOps.getState().placeVideo) {
         const [lon, lat] = toLonLat(e.coordinate);
         placeVideoCameraAt(lon, lat);
@@ -387,6 +397,43 @@ export default function PlanMap({ runId }: { runId: string | null }) {
       olOpsFeatures({ live: o.live, zonesGeo: o.zonesGeo, coverage: o.coverage, traffic: o.traffic, layers: o.layers, replayZones, hazard: o.hazard, zoneId: o.zoneId, roadDens: o.roadDens }),
     );
   }, [runId, o.live, o.zonesGeo, o.coverage, o.traffic, o.layers, o.replay, o.replayAt, o.hazard, o.zoneId, o.roadDens]);
+
+  // corridor POC layer (SIM): circulation map, crowd-simulation hotspots, shuttles - only on the POC pages
+  const tab = useStore((s) => s.tab);
+  const pc = usePoc();
+  const pocCirc = pc.res.m0?.circulation ?? pc.circulation;
+  useEffect(() => {
+    pocSrc.current.clear();
+    if (!tab.startsWith("poc") || pc.sid !== site?.id) return;
+    pocSrc.current.addFeatures(olPocFeatures({ circulation: pocCirc, crowd: crowdFor(pc.res, pc.hotspotsOf), buses: tab === "poc_m0" ? pc.buses : null, layers: pc.layers, ground: tab === "poc_reg" ? pc.ground : null }));
+  }, [tab, pocCirc, pc.res, pc.hotspotsOf, pc.buses, pc.layers, pc.sid, site?.id, pc.ground]);
+  // frame the corridor once when the POC pages open
+  const framed = useRef<number | null>(null);
+  useEffect(() => {
+    if (!tab.startsWith("poc") || !pocCirc || !mapRef.current || framed.current === pc.sid) return;
+    const ext = pocSrc.current.getExtent();
+    if (ext && Number.isFinite(ext[0])) {
+      mapRef.current.getView().fit(ext, { padding: [40, 40, 40, 40], duration: 300 });
+      framed.current = pc.sid;
+    }
+  }, [tab, pocCirc, pc.sid]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!pc.fitReq || !m) return;
+    let ext: number[] | null = null;
+    if (pc.fitReq.what === "corridor") ext = pocSrc.current.getExtent();
+    else {
+      // the precinct: holding areas + ghats of the circulation map (and the crowd hotspots)
+      const pts: number[][] = [];
+      for (const f of pocCirc?.features ?? []) if (/^(hold|ghat)/.test(f.properties?.node ?? "")) pts.push(...(f.geometry.coordinates?.[0] ?? []));
+      for (const h of crowdFor(pc.res, pc.hotspotsOf)?.hotspots ?? []) pts.push([h[0], h[1]]);
+      if (pts.length) {
+        const xs = pts.map((p) => fromLonLat(p as [number, number]));
+        ext = [Math.min(...xs.map((p) => p[0])), Math.min(...xs.map((p) => p[1])), Math.max(...xs.map((p) => p[0])), Math.max(...xs.map((p) => p[1]))];
+      }
+    }
+    if (ext && Number.isFinite(ext[0])) m.getView().fit(ext, { padding: [60, 60, 60, 60], duration: 300 });
+  }, [pc.fitReq]);
 
   return (
     <div className="plan-wrap">
