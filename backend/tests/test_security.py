@@ -5,7 +5,10 @@ import pytest
 
 
 @pytest.fixture
-def secure_env(monkeypatch):
+def secure_env(monkeypatch, tmp_path):
+    # purge deletes */poc/private under the sites dir: never let a test reach the real one
+    (tmp_path / "sites").mkdir(exist_ok=True)
+    monkeypatch.setenv("PK_SITES_DIR", str(tmp_path / "sites"))
     monkeypatch.setenv("PK_AUTH_REQUIRED", "1")
     monkeypatch.setenv("PK_ADMIN_PASSWORD", "admin-pass-123")
     monkeypatch.setenv("PK_OPS_AUTORUN", "0")
