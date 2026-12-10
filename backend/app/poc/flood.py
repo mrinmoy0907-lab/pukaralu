@@ -108,12 +108,72 @@ def hydrograph(cfg: dict, inp: dict, *, rain_mult: float = 1.0, release_shift: f
     parts = {}
     for c in fl["catchments"]:
         parts[c["id"]] = scs_runoff(rain * float(c.get("rain_factor", 1.0)), c["area_km2"], c["cn"], c["tc_h"], c["lag_to_gauge_h"])
-    rel = release_series(inp.get("releases", []), hz, release_shift)
-    k = float(v(cfg, "flood.dam.travel_h")) * k_mult
-    routed = lag_and_route(rel, k, float(v(cfg, "flood.attenuation_k_h")))
+    rels = inp.get("releases", [])
+    dams = {d["id"]: d for d in fl.get("dams", [])}
+    main = next(iter(dams), None)
+    rel = np.zeros(n)
+    routed = np.zeros(n)
+    per_dam = {}
+    groups: dict[str | None, list] = {}
+    for r_ in rels:
+        groups.setdefault(r_.get("dam", main), []).append(r_)
+    for did, sched in groups.items():
+        rs = release_series(sched, hz, release_shift)
+        travel = float(dams[did]["travel_h"]) if did in dams and did != main else float(v(cfg, "flood.dam.travel_h"))
+        ro = lag_and_route(rs, travel * k_mult, float(v(cfg, "flood.attenuation_k_h")))
+        rel = rel + rs
+        routed = routed + ro
+        per_dam[did or "dam"] = ro
     q = base + routed + sum(parts.values()) if parts else base + routed
     t = np.arange(n) * DT_MIN
-    return {"t_min": t, "rain_mm": rain, "release": rel, "dam_at_gauge": routed, "runoff": parts, "q": q}
+    return {"t_min": t, "rain_mm": rain, "release": rel, "dam_at_gauge": routed, "runoff": parts, "q": q, "per_dam": per_dam}
+
+
+CUSEC = 35.3147  # cusecs per cumec
+
+
+def rating_table(cfg: dict) -> list[list[float]]:
+    """Stage-discharge table in m3/s whatever units were issued."""
+    tab = v(cfg, "flood.rating_ghat_a")
+    if str(v(cfg, "flood.rating_units", "cumec")).lower().startswith("cusec"):
+        return [[q / CUSEC, h] for q, h in tab]
+    return tab
+
+
+def q_at_level(rating: list[list[float]], rl: float, offset: float = 0.0) -> float:
+    """Inverse rating: discharge (m3/s) at which the stage reaches ``rl``."""
+    tab = np.array(sorted(rating), float)
+    qs, hs = tab[:, 0], tab[:, 1] + offset
+    if rl <= hs[0]:
+        return float(qs[0])
+    if rl > hs[-1]:
+        slope = (hs[-1] - hs[-2]) / max(qs[-1] - qs[-2], 1e-6)
+        return float(qs[-1] + (rl - hs[-1]) / max(slope, 1e-9))
+    return float(np.interp(rl, hs, qs))
+
+
+def inundation_sequence(cfg: dict) -> list[dict]:
+    """Per ghat: which step / platform / road floods at which discharge (cumec and cusec) - the stage-wise sequence."""
+    rating = rating_table(cfg)
+    out = []
+    for g in cfg["ghats"]["items"]:
+        off = float(g.get("rating_offset_m", 0.0))
+        seq = [{"element": e["name"], "key": e["key"], "rl": e["rl"], "q_cumec": round(q_at_level(rating, e["rl"], off)),
+                "q_cusec": round(q_at_level(rating, e["rl"], off) * CUSEC)} for e in cfg["ghats"]["elements"]]
+        out.append({"ghat": g["id"], "name": g["name"], "sequence": sorted(seq, key=lambda x: x["rl"])})
+    return out
+
+
+def flood_lines(cfg: dict, t, q) -> dict:
+    """Times the discharge passes the blue (25-yr) and red (100-yr) lines -> prohibitive / restrictive zone status."""
+    out = {}
+    for key, label in (("blue_line_cumec", "prohibitive zone (blue line)"), ("red_line_cumec", "restrictive zone (red line)"),
+                       ("red_line_breach_cumec", "red line with breaching section")):
+        lim = v(cfg, f"flood.{key}")
+        if lim is None:
+            continue
+        out[key] = {"cumec": lim, "label": label, "crossed_at_min": _cross(t, q, float(lim))}
+    return out
 
 
 def elements(cfg: dict) -> list[dict]:
@@ -138,7 +198,7 @@ def _cross(t: np.ndarray, h: np.ndarray, level: float) -> float | None:
 
 def forecast(cfg: dict, inp: dict, *, seed: int = 7, members: int | None = None) -> dict:
     """Deterministic run + ensemble: per element P10/P50/P90 time to inundation and peak depth."""
-    rating = v(cfg, "flood.rating_ghat_a")
+    rating = rating_table(cfg)
     unc = float(v(cfg, "flood.rating_unc_m"))
     det = hydrograph(cfg, inp)
     t = det["t_min"]
@@ -192,9 +252,11 @@ def forecast(cfg: dict, inp: dict, *, seed: int = 7, members: int | None = None)
         "elements": out_el,
         "q_peak": round(float(det["q"].max()), 1), "q_peak_min": float(t[int(det["q"].argmax())]),
         "q_peak_p90": round(float(np.percentile(qpeaks, 90)), 1),
-        "rating": rating, "members": nm,
+        "rating": rating, "members": nm, "q_peak_cusec": round(float(det["q"].max()) * CUSEC),
+        "flood_lines": flood_lines(cfg, t, det["q"]), "sequence": inundation_sequence(cfg),
+        "per_dam_peak": {k: round(float(x.max()), 1) for k, x in det["per_dam"].items()},
         "method": ("SCS-CN runoff + triangular unit hydrograph per sub-catchment; dam release lag-and-routed (travel time, linear-reservoir attenuation); "
-                   "stage from each ghat's stage-discharge table; ensemble of rainfall x lognormal(0, 0.3), release timing, travel time "
+                   "stage from each ghat's stage-discharge table (issued sections, cumec / cusec); blue / red flood lines; ensemble of rainfall x lognormal(0, 0.3), release timing, travel time "
                    "+-15 % and rating +- uncertainty -> P10/P50/P90 time to inundation per ghat element."),
     }
 

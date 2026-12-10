@@ -175,7 +175,7 @@ def plan(cfg: dict, fc: dict, persons: dict[str, float], *, start_min: float | N
 
 
 def cascade(cfg: dict, *, day_start_min: float, trigger_min: float, affected: list[str], alt: str | None = None,
-            baseline_minutes: float = 900.0, t0_clock_min: float) -> dict:
+            baseline_minutes: float = 900.0, t0_clock_min: float, flood_lines: dict | None = None) -> dict:
     """Upstream actions on the chain timed from the flood trigger. ``t0_clock_min``: minute of day of forecast minute 0."""
     offset = t0_clock_min - day_start_min  # chain minute of forecast minute 0
     trig = offset + trigger_min
@@ -214,6 +214,18 @@ def cascade(cfg: dict, *, day_start_min: float, trigger_min: float, affected: li
         actions.append({"at_min": s_op["min"], "action": "Close OP entry; divert NH traffic at upstream checkpoints (VMS)", "agency": "Traffic",
                         "why": f"Outer Parking {s_op['op_fill']:.0%} full"})
         run = chain.simulate(cfg, start_min=day_start_min, minutes=baseline_minutes, controls=chain.Controls(items))
+    for key, x in (flood_lines or {}).items():
+        if x.get("crossed_at_min") is not None and key != "red_line_breach_cumec":
+            actions.append({"at_min": offset + x["crossed_at_min"] - 30, "action": f"Declare the {x['label']} (forecast to pass {x['cumec']:,} m3/s); "
+                            "no entry to the river-front", "agency": "Disaster Management / Collector", "why": "flood line forecast in 30 min"})
+    # regional spillover: NH queue longer than the storage before the district boundary
+    lanes = 3.0
+    per_km = lanes * 140.0
+    nh_km = float(v(cfg, "op.nh_storage_km", 6.0))
+    s_sp = first(run, lambda s: s["nh_queue_veh"] / per_km >= nh_km, trig - 30)
+    if s_sp:
+        actions.append({"at_min": s_sp["min"] - 20, "action": "Divert inbound traffic at the district boundary / adjacent corridors; inform neighbouring districts",
+                        "agency": "Traffic / Collectorate", "why": f"NH queue forecast to pass {nh_km:.0f} km (regional spillover)"})
     for a in actions:
         a["forecast_min"] = round(a["at_min"] - offset, 1)
         a["clock"] = chain.hhmm(day_start_min + a["at_min"])
@@ -221,7 +233,7 @@ def cascade(cfg: dict, *, day_start_min: float, trigger_min: float, affected: li
 
     def pick(r):
         return [{"min": s["min"] - offset, "clock": s["clock"], "op_fill": s["op_fill"], "nh_queue_veh": s["nh_queue_veh"],
-                 "board_queue": s["board_queue"], "holding": sum(s["holding"].values()), "approach_queue": s["approach_queue"],
+                 "board_queue": s["board_queue"], "holding": sum(s["holding"].values()), "nh_queue_km": round(s["nh_queue_veh"] / per_km, 2), "approach_queue": s["approach_queue"],
                  "ghats": sum(s["ghats"].values()), "buses_ip": s["buses"]["ip"], "buses_op": s["buses"]["op_wait"]}
                 for s in r["series"] if offset - 30 <= s["min"] <= offset + 300]
 

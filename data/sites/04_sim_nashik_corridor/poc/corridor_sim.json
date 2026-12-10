@@ -43,13 +43,26 @@
   },
   "mode_share": {
    "value": {
-    "road_parking": 0.7,
-    "train": 0.05,
-    "local_walk": 0.2,
+    "road_parking": 0.68,
+    "train": 0.04,
+    "local_walk": 0.19,
+    "sadhugram": 0.04,
     "dropoff": 0.05
    },
    "unit": "share",
-   "justification": "SIM: most of the ghat load passes through parking (layered access model)",
+   "justification": "SIM arrival channels of the layered access model: road via OP + shuttle, train (station -> IP), local walk-in, Sadhugram (direct to its ghat), drop-off / walk bypassing parking",
+   "source": "SIM assumption"
+  },
+  "sadhugram_ghat": {
+   "value": "ghat_alt",
+   "unit": "ghat id",
+   "justification": "SIM: Sadhugram load goes directly to its designated ghat",
+   "source": "SIM assumption"
+  },
+  "train_holding": {
+   "value": "hold_w",
+   "unit": "holding id",
+   "justification": "SIM: on peak days rail arrivals are restricted to designated ghats (via this holding area)",
    "source": "SIM assumption"
   },
   "vehicle_mix": {
@@ -87,7 +100,151 @@
    "source": "SIM assumption"
   }
  },
+ "regional": {
+  "snan_pilgrims_day": {
+   "value": 2000000,
+   "unit": "pilgrims/day",
+   "justification": "SIM peak-day Snan-seeking pilgrims (whole event)",
+   "source": "SIM assumption",
+   "sens": 0.2
+  },
+  "not_routed_share": {
+   "value": 0.07,
+   "unit": "share",
+   "justification": "SIM: stay home / emergency, not routed to ghats",
+   "source": "SIM assumption"
+  },
+  "channels": {
+   "value": {
+    "local": 0.22,
+    "sadhugram": 0.03,
+    "train": 0.03,
+    "road": 0.72
+   },
+   "unit": "share of routed pilgrims",
+   "justification": "SIM arrival-channel split",
+   "source": "SIM assumption"
+  },
+  "node_share": {
+   "value": {
+    "local": {
+     "nashik": 0.67,
+     "trimbak": 0.33
+    },
+    "sadhugram": {
+     "nashik": 1.0,
+     "trimbak": 0.0
+    },
+    "train": {
+     "nashik": 0.67,
+     "trimbak": 0.33
+    },
+    "road": {
+     "nashik": 0.67,
+     "trimbak": 0.33
+    }
+   },
+   "unit": "share",
+   "justification": "SIM split of each channel between the two ghat nodes",
+   "source": "SIM assumption"
+  },
+  "road_dropoff_share": {
+   "value": 0.05,
+   "unit": "share of road",
+   "justification": "SIM drop-off / direct walk bypassing parking",
+   "source": "SIM assumption"
+  },
+  "vehicle_mix": {
+   "value": {
+    "bus": 0.11,
+    "car": 0.51,
+    "two_wheeler": 0.23,
+    "auto": 0.15
+   },
+   "unit": "share",
+   "justification": "SIM vehicle mix on all corridors",
+   "source": "SIM assumption"
+  },
+  "corridors": {
+   "value": [
+    {
+     "id": "dhule",
+     "name": "Dhule",
+     "road": "NH",
+     "lanes": 3,
+     "width_m": 10.5,
+     "share": 0.16
+    },
+    {
+     "id": "sambhajinagar",
+     "name": "Ch. Sambhajinagar",
+     "road": "SH",
+     "lanes": 2,
+     "width_m": 7.0,
+     "share": 0.15
+    },
+    {
+     "id": "pune",
+     "name": "Pune",
+     "road": "NH",
+     "lanes": 3,
+     "width_m": 10.5,
+     "share": 0.21
+    },
+    {
+     "id": "mumbai",
+     "name": "Mumbai (POC corridor)",
+     "road": "NH",
+     "lanes": 3,
+     "width_m": 10.5,
+     "share": 0.15,
+     "poc": true
+    },
+    {
+     "id": "trimbak",
+     "name": "From Trimbak",
+     "road": "NH",
+     "lanes": 2,
+     "width_m": 7.0,
+     "share": 0.1
+    },
+    {
+     "id": "gangapur",
+     "name": "Gangapur",
+     "road": "MDR",
+     "lanes": 1,
+     "width_m": 3.75,
+     "share": 0.05
+    },
+    {
+     "id": "peth",
+     "name": "Peth",
+     "road": "SH",
+     "lanes": 1,
+     "width_m": 3.5,
+     "share": 0.08
+    },
+    {
+     "id": "dindori",
+     "name": "Dindori",
+     "road": "SH",
+     "lanes": 1,
+     "width_m": 3.5,
+     "share": 0.1
+    }
+   ],
+   "unit": "",
+   "justification": "SIM route shares of incoming road footfall (eight entry corridors)",
+   "source": "SIM assumption"
+  }
+ },
  "op": {
+  "nh_storage_km": {
+   "value": 6.0,
+   "unit": "km",
+   "justification": "SIM NH length before the queue reaches the district boundary (regional spillover)",
+   "source": "SIM assumption"
+  },
   "capacity_vehicles": {
    "value": 6600,
    "unit": "vehicles",
@@ -170,6 +327,17 @@
    "value": 12.0,
    "unit": "m",
    "justification": "SIM effective pedestrian route width",
+   "source": "SIM assumption"
+  },
+  "e_rickshaw": {
+   "value": {
+    "share": 0.06,
+    "fleet": 60,
+    "seats": 6,
+    "speed_kmh": 12
+   },
+   "unit": "",
+   "justification": "SIM: inside IP only pedestrians, golf carts / e-rickshaws (elderly, differently-abled, VIP) and emergency vehicles",
    "source": "SIM assumption"
   }
  },
@@ -263,10 +431,17 @@
    },
    {
     "key": "plaza",
-    "name": "Ghat-front plaza / road",
+    "name": "Ghat-front plaza",
     "y0": 25,
     "y1": 55,
     "rl": 556.2
+   },
+   {
+    "key": "road",
+    "name": "Ghat-parallel / approach road",
+    "y0": 55,
+    "y1": 70,
+    "rl": 557.0
    }
   ],
   "ghat_x": {
@@ -297,7 +472,7 @@
   "catchments": [
    {
     "id": "c1",
-    "name": "Upper catchment (SIM)",
+    "name": "Upper main-river catchment below the dams (SIM)",
     "area_km2": 380,
     "cn": 78,
     "tc_h": 3.0,
@@ -305,13 +480,61 @@
    },
    {
     "id": "c2",
-    "name": "Local tributary (SIM)",
+    "name": "Urban tributary (SIM)",
     "area_km2": 140,
     "cn": 82,
     "tc_h": 1.5,
     "lag_to_gauge_h": 0.8
+   },
+   {
+    "id": "c3",
+    "name": "Minor tributary (SIM)",
+    "area_km2": 60,
+    "cn": 80,
+    "tc_h": 1.0,
+    "lag_to_gauge_h": 0.5
    }
   ],
+  "dams": [
+   {
+    "id": "dam_main",
+    "name": "Main storage dam ~15 km upstream (SIM)",
+    "travel_h": 2.0,
+    "spillway_cap_cumec": 2400,
+    "gates": 9
+   },
+   {
+    "id": "dam_up2",
+    "name": "Second upstream dam (SIM)",
+    "travel_h": 3.5,
+    "spillway_cap_cumec": 900,
+    "gates": 4
+   }
+  ],
+  "blue_line_cumec": {
+   "value": 1900,
+   "unit": "m3/s",
+   "justification": "SIM 25-year flood line at the reference bridge: prohibitive zone above",
+   "source": "SIM assumption"
+  },
+  "red_line_cumec": {
+   "value": 2500,
+   "unit": "m3/s",
+   "justification": "SIM 100-year flood line (spillway release): restrictive zone above",
+   "source": "SIM assumption"
+  },
+  "red_line_breach_cumec": {
+   "value": 3300,
+   "unit": "m3/s",
+   "justification": "SIM 100-year line with a breaching section",
+   "source": "SIM assumption"
+  },
+  "rating_units": {
+   "value": "cumec",
+   "unit": "",
+   "justification": "Units of the stage-discharge tables (cumec or cusec, as issued in the ghat sections)",
+   "source": "SIM assumption"
+  },
   "base_flow_cumec": {
    "value": 120,
    "unit": "m3/s",

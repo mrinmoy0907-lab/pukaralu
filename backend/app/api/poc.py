@@ -14,7 +14,7 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..poc import chain, config as pcfg, docs, feeds, flood, junction, scenarios as S
+from ..poc import chain, config as pcfg, crowd, docs, feeds, flood, junction, regional, scenarios as S
 from .deps import get_site
 
 router = APIRouter(prefix="/api/poc", tags=["poc"])
@@ -86,6 +86,10 @@ def layers(site_id: int, db: Session = Depends(get_db)):
 def run(site_id: int, scenario: str, body: dict = Body(default={}), db: Session = Depends(get_db)):
     site, cfg = _cfg(db, site_id)
     res = _run(cfg, scenario, body, site_id)
+    if scenario == "m0":
+        res["regional"] = regional.flow(cfg)
+    if body.get("crowd", True):
+        res["crowd"] = _crowd(site, cfg, scenario, res, body.get("crowd_engine", "macro_ctm"))
     res["stages"] = S.walkthrough(cfg, scenario, res, feeds.meta())
     if scenario == "m0":
         lay = _layers(site)
@@ -93,6 +97,20 @@ def run(site_id: int, scenario: str, body: dict = Body(default={}), db: Session 
     res["generated_at"] = datetime.now(timezone.utc).isoformat()
     res["tag"] = "SIM" if not cfg.get("_overrides") else "SIM + issued"
     return res
+
+
+def _crowd(site, cfg, scenario, res, engine):
+    if engine not in ("macro_ctm", "jupedsim"):
+        raise HTTPException(422, "crowd_engine is macro_ctm or jupedsim")
+    folder = pcfg.folder_for(site)
+    try:
+        if scenario == "m0":
+            return crowd.m0_peak(folder, cfg, res, engine)
+        if scenario == "m1":
+            return crowd.m1_evacuation(folder, cfg, res, engine) if res.get("affected") else None
+        return crowd.m2_ip_surge(folder, cfg, res, engine)
+    except Exception as e:  # noqa: BLE001 - the corridor result stays usable if the precinct run fails
+        return {"error": f"crowd simulation failed: {e}"}
 
 
 @router.post("/{site_id}/sensitivity")

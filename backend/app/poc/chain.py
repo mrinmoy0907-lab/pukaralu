@@ -93,9 +93,11 @@ def demand_per_min(cfg, minute_of_day: float) -> dict:
     mix = v(cfg, "demand.vehicle_mix")
     occ = v(cfg, "demand.occupancy")
     mean_occ = sum(mix[k] * occ[k] for k in mix)
-    road_p = per_min * ms["road_parking"]
-    return {"road_persons": road_p, "vehicles": road_p / mean_occ, "arrivals": per_min, "direct": per_min * (ms["local_walk"] + ms["train"] + ms["dropoff"]),
-            "mean_occupancy": mean_occ}
+    tot = max(sum(ms.values()), 1e-9)
+    road_p = per_min * ms["road_parking"] / tot
+    ch = {k: per_min * ms.get(k, 0.0) / tot for k in ("train", "local_walk", "sadhugram", "dropoff")}
+    return {"road_persons": road_p, "vehicles": road_p / mean_occ, "arrivals": per_min, "mean_occupancy": mean_occ,
+            "direct": ch["local_walk"] + ch["train"] + ch["dropoff"] + ch["sadhugram"], **ch}
 
 
 def simulate(cfg: dict, *, start_min: float = 240.0, minutes: float = 600.0, controls: Controls | None = None, seed: int = 11,
@@ -129,6 +131,12 @@ def simulate(cfg: dict, *, start_min: float = 240.0, minutes: float = 600.0, con
     gdwell = {g["id"]: float(g.get("dwell_min", 15)) for g in ghats}
     ms = v(cfg, "demand.mode_share")
     road_share = ms["road_parking"] / max(sum(ms.values()), 1e-9)
+    sadhu_ghat = v(cfg, "demand.sadhugram_ghat", ghats[-1]["id"])
+    train_hold = v(cfg, "demand.train_holding", holds[0]["id"])
+    er = v(cfg, "ip.e_rickshaw", {"share": 0.0, "fleet": 0, "seats": 1, "speed_kmh": 12})
+    er_trip = 2 * walk_m / 1000.0 / max(er["speed_kmh"], 1) * 60.0 + 4.0  # round trip incl. loading, min
+    er_cap = er["fleet"] * er["seats"] / er_trip  # persons/min
+    er_ride = walk_m / 1000.0 / max(er["speed_kmh"], 1) * 60.0
 
     # --- initial state: warm start at a plausible fill for the start time
     init_fill = init_fill or {}
@@ -140,6 +148,9 @@ def simulate(cfg: dict, *, start_min: float = 240.0, minutes: float = 600.0, con
     board_q = float(init_fill.get("board_queue", 0.0))
     ip_return_q = 0.0
     walk_pipe: dict[int, float] = {}
+    train_pipe: dict[int, float] = {}
+    er_q = 0.0
+    sadhu_q = 0.0
     back_pipe: dict[int, float] = {}
     holding = {h["id"]: float(init_fill.get(h["id"], 0.0)) for h in holds}
     ghat = {g["id"]: float(init_fill.get(g["id"], 0.0)) for g in ghats}
@@ -162,7 +173,7 @@ def simulate(cfg: dict, *, start_min: float = 240.0, minutes: float = 600.0, con
         buses.append(b)
 
     # --- bookkeeping
-    hist: dict[str, deque] = {k: deque() for k in ("seats", "board_dem", "alight", "release", "hold_in", "ghat_in", "veh_in", "veh_arr")}
+    hist: dict[str, deque] = {k: deque() for k in ("seats", "board_dem", "alight", "release", "hold_in", "ghat_in", "veh_in", "veh_arr", "er", "ch_road", "ch_train", "ch_local_walk", "ch_sadhugram", "ch_dropoff")}
     series = []
     snaps = {}
     snap_at = sorted(bus_snapshots or [])
@@ -239,9 +250,11 @@ def simulate(cfg: dict, *, start_min: float = 240.0, minutes: float = 600.0, con
                         push("alight", m, b.load)
                         w = b.load
                         b.load = 0
-                        # walkers reach holding after the walk time
+                        push("ch_road", m, w)
+                        # e-rickshaw for the elderly / differently-abled / VIP share; the rest walk to the holding areas
+                        er_q += w * er["share"]
                         arr = int(m + walk_m / max(walk_speed, 0.3) / 60.0)
-                        walk_pipe[arr] = walk_pipe.get(arr, 0.0) + w
+                        walk_pipe[arr] = walk_pipe.get(arr, 0.0) + w * (1 - er["share"])
                     else:
                         b.km = route_km  # waits outside IP (bay full / held)
                 elif b.state == "to_op" and b.km <= 0:
@@ -259,7 +272,24 @@ def simulate(cfg: dict, *, start_min: float = 240.0, minutes: float = 600.0, con
         q_ps = rate_h("alight") / 3600.0
         rho = density_for_flow(q_ps / max(walk_w, 0.5))
         walk_speed = max(weidmann_speed(rho), 0.3)
-        arriving = walk_pipe.pop(m, 0.0) + dem["direct"] * noise
+        # drop-off / direct walk (bypasses parking) and train arrivals start walking at IP
+        t_walk = walk_m / max(walk_speed, 0.3) / 60.0
+        dro = dem["dropoff"] * noise
+        er_q += dro * er["share"]
+        walk_pipe[int(m + t_walk)] = walk_pipe.get(int(m + t_walk), 0.0) + dro * (1 - er["share"])
+        tr = dem["train"] * noise
+        train_pipe[int(m + t_walk)] = train_pipe.get(int(m + t_walk), 0.0) + tr
+        er_go = min(er_q, er_cap)
+        er_q -= er_go
+        if er_go > 0:
+            walk_pipe[int(m + er_ride)] = walk_pipe.get(int(m + er_ride), 0.0) + er_go
+        push("er", m, er_go)
+        for k, x in (("ch_train", tr), ("ch_local_walk", dem["local_walk"] * noise), ("ch_sadhugram", dem["sadhugram"] * noise), ("ch_dropoff", dro)):
+            push(k, m, x)
+        # Sadhugram load goes directly to its designated ghat (queues at the ghat when it is full / closed)
+        sadhu_q += dem["sadhugram"] * noise
+        arriving = walk_pipe.pop(m, 0.0) + dem["local_walk"] * noise
+        tr_arr = train_pipe.pop(m, 0.0)
         # -------- holding areas
         caps = {h["id"]: float(h["capacity"]) for h in holds}
         room = {k: max(caps[k] - holding[k], 0.0) for k in holding}
@@ -273,6 +303,11 @@ def simulate(cfg: dict, *, start_min: float = 240.0, minutes: float = 600.0, con
                     put = min(arriving * share, room[k])
                     holding[k] += put
                     overflow += arriving * share - put
+        if tr_arr > 0:
+            put = min(tr_arr, max(caps[train_hold] - holding[train_hold], 0.0))
+            holding[train_hold] += put
+            overflow += tr_arr - put
+        arriving += tr_arr
         # overflow waits on the approach and enters as room appears
         if overflow > 0:
             for k in holding:
@@ -303,6 +338,11 @@ def simulate(cfg: dict, *, start_min: float = 240.0, minutes: float = 600.0, con
                 holding[hid] -= go
                 left -= go
                 released += go
+        if sadhu_q > 0 and not ctl.active("ghat_closed", m, target=sadhu_ghat) and not ctl.active("release_stop", m, target=sadhu_ghat):
+            go = min(sadhu_q, max(gcap[sadhu_ghat] - ghat[sadhu_ghat], 0.0))
+            ghat[sadhu_ghat] += go
+            sadhu_q -= go
+            tot["pilgrims_ghat"] += go
         push("release", m, released)
         push("ghat_in", m, released)
         tot["pilgrims_ghat"] += released
@@ -336,7 +376,9 @@ def simulate(cfg: dict, *, start_min: float = 240.0, minutes: float = 600.0, con
                 "ghats": {k: round(x) for k, x in ghat.items()}, "ghat_density": {k: round(ghat[k] / garea[k], 2) for k in ghat},
                 "ghat_fill": {k: round(ghat[k] / gcap[k], 3) for k in ghat},
                 "release_ph": round(rate_h("release")), "hold_in_ph": round(rate_h("hold_in")), "ip_return_queue": round(ip_return_q),
-                "veh_in_ph": round(rate_h("veh_in")), "veh_arr_ph": round(rate_h("veh_arr")), "seat_capacity_ph": round(potential),
+                "veh_in_ph": round(rate_h("veh_in")), "erickshaw_ph": round(rate_h("er")), "erickshaw_queue": round(er_q),
+                "sadhugram_queue": round(sadhu_q),
+                "channels_ph": {k: round(rate_h("ch_" + k)) for k in ("road", "dropoff", "train", "local_walk", "sadhugram")}, "veh_arr_ph": round(rate_h("veh_arr")), "seat_capacity_ph": round(potential),
             })
     return {"series": series, "totals": {k: (round(x) if isinstance(x, float) else x) for k, x in tot.items()}, "bus_snapshots": snaps,
             "params": {"start_min": start_min, "minutes": minutes, "cycle_min": round(cycle, 1), "fleet": fleet, "bus_capacity": bus_cap,

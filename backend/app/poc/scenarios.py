@@ -66,7 +66,7 @@ def run_m1(cfg: dict, inp: dict | None = None, *, light: bool = False, live_pers
     cas = None
     if affected:
         cas = evac.cascade(cfg, day_start_min=float(p["day_start_min"]), trigger_min=plan["trigger_min"], affected=affected, alt=alt,
-                           t0_clock_min=float(p["t0_clock_min"]))
+                           t0_clock_min=float(p["t0_clock_min"]), flood_lines=fc.get("flood_lines"))
     out.update({"forecast": fc, "plan": plan, "cascade": cas, "calibration": flood.calibration(cfg), "persons": persons})
     return out
 
@@ -198,6 +198,23 @@ def sensitivity(cfg: dict, scenario: str, inp: dict | None = None, *, delta: flo
 
 # ---------------------------------------------------------------- walkthrough (six stages)
 def walkthrough(cfg: dict, scenario: str, res: dict, feeds_meta: list[dict] | None = None) -> list[dict]:
+    st = _walk(cfg, scenario, res, feeds_meta)
+    cr = res.get("crowd")
+    if cr and not cr.get("error"):
+        runs = [cr] if "summary" in cr else [x for x in cr.values() if isinstance(x, dict) and "summary" in x]
+        ai = next(x for x in st if x["stage"] == "AI ENGINE")
+        ai["what"] += "; precinct crowd simulation (CTM / JuPedSim) on the pedestrian zone"
+        ai["result"] = {**(ai["result"] if isinstance(ai["result"], dict) else {"steps": ai["result"]}),
+                        "crowd_sim": [{"max_density_ppm2": r["summary"]["max_density_ppm2"], "max_zone": r["summary"]["max_zone"],
+                                       "clearance_s": r["summary"]["clearance_time_s"], "pinch_points": [b["near"] for b in r["bottlenecks"][:3]]}
+                                      for r in runs]}
+    if scenario == "m0" and res.get("regional"):
+        st[1]["result"] = {**st[1]["result"], "regional_nodes": {n["node"]: n["total"] for n in res["regional"]["nodes"]},
+                           "poc_corridor_vehicles": res["regional"]["poc_corridor"]["vehicles"] if res["regional"]["poc_corridor"] else None}
+    return st
+
+
+def _walk(cfg: dict, scenario: str, res: dict, feeds_meta: list[dict] | None = None) -> list[dict]:
     fm = feeds_meta or []
 
     def feeds(*keys):
