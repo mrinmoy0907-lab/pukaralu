@@ -467,7 +467,7 @@
   "cycle_s": {
    "value": 120,
    "unit": "s",
-   "justification": "SIM fixed-time cycle",
+   "justification": "SIM fixed-time cycle (sum of greens + lost time)",
    "source": "SIM assumption"
   },
   "sat_flow_pcu_h_lane": {
@@ -496,7 +496,34 @@
      "T": 0.85,
      "L": 0.05,
      "R": 0.1
-    }
+    },
+    "op_share": 0.7,
+    "groups": [
+     {
+      "id": "S-T",
+      "moves": [
+       "T"
+      ],
+      "lanes": 2,
+      "phase": "P1"
+     },
+     {
+      "id": "S-R",
+      "moves": [
+       "R"
+      ],
+      "lanes": 1,
+      "phase": "P2"
+     },
+     {
+      "id": "S-L",
+      "moves": [
+       "L"
+      ],
+      "slip": true,
+      "cap_pcu_h": 1200
+     }
+    ]
    },
    {
     "id": "N",
@@ -510,7 +537,34 @@
      "T": 0.85,
      "L": 0.1,
      "R": 0.05
-    }
+    },
+    "op_share": 0.0,
+    "groups": [
+     {
+      "id": "N-T",
+      "moves": [
+       "T"
+      ],
+      "lanes": 2,
+      "phase": "P1"
+     },
+     {
+      "id": "N-R",
+      "moves": [
+       "R"
+      ],
+      "lanes": 1,
+      "phase": "P2"
+     },
+     {
+      "id": "N-L",
+      "moves": [
+       "L"
+      ],
+      "slip": true,
+      "cap_pcu_h": 1200
+     }
+    ]
    },
    {
     "id": "W",
@@ -524,7 +578,27 @@
      "T": 0.6,
      "L": 0.2,
      "R": 0.2
-    }
+    },
+    "op_share": 0.0,
+    "groups": [
+     {
+      "id": "W-TR",
+      "moves": [
+       "T",
+       "R"
+      ],
+      "lanes": 2,
+      "phase": "P3"
+     },
+     {
+      "id": "W-L",
+      "moves": [
+       "L"
+      ],
+      "slip": true,
+      "cap_pcu_h": 900
+     }
+    ]
    },
    {
     "id": "E",
@@ -538,22 +612,41 @@
      "T": 0.6,
      "L": 0.2,
      "R": 0.2
-    }
+    },
+    "op_share": 0.0,
+    "groups": [
+     {
+      "id": "E-TR",
+      "moves": [
+       "T",
+       "R"
+      ],
+      "lanes": 2,
+      "phase": "P3"
+     },
+     {
+      "id": "E-L",
+      "moves": [
+       "L"
+      ],
+      "slip": true,
+      "cap_pcu_h": 900
+     }
+    ]
    }
   ],
   "phases": [
    {
     "id": "P1",
-    "name": "N-S through + left",
+    "name": "N-S through",
     "arms": [
      "N",
      "S"
     ],
     "moves": [
-     "T",
-     "L"
+     "T"
     ],
-    "green_s": 52
+    "green_s": 60
    },
    {
     "id": "P2",
@@ -565,23 +658,78 @@
     "moves": [
      "R"
     ],
-    "green_s": 16
+    "green_s": 18
    },
    {
     "id": "P3",
-    "name": "E-W all",
+    "name": "E-W through + right",
     "arms": [
      "E",
      "W"
     ],
     "moves": [
      "T",
-     "L",
      "R"
     ],
-    "green_s": 36
+    "green_s": 30
    }
   ],
+  "shuttle_pcu_h": {
+   "value": 450,
+   "unit": "PCU/h",
+   "justification": "SIM shuttle buses through J1 each way (about 150 buses/h x 3 PCU)",
+   "source": "SIM assumption"
+  },
+  "alternates": {
+   "value": [
+    {
+     "id": "alt_a",
+     "name": "Alternate A (west loop)",
+     "line": "sh_alt_a",
+     "extra_km": 3.6,
+     "cap_pcu_h": 1400,
+     "base_pcu_h": 850,
+     "free_kmh": 35,
+     "junctions": [
+      {
+       "id": "J2",
+       "vc": 0.71
+      }
+     ]
+    },
+    {
+     "id": "alt_b",
+     "name": "Alternate B (east loop)",
+     "line": "sh_alt_b",
+     "extra_km": 5.1,
+     "cap_pcu_h": 1200,
+     "base_pcu_h": 600,
+     "free_kmh": 35,
+     "junctions": [
+      {
+       "id": "J3",
+       "vc": 0.62
+      }
+     ]
+    }
+   ],
+   "unit": "",
+   "justification": "SIM alternate shuttle routes OP -> IP avoiding J1 (BPR alpha 0.15, beta 4)",
+   "source": "SIM assumption"
+  },
+  "vms_divert_share": {
+   "value": 0.2,
+   "unit": "share",
+   "justification": "Share of general traffic that follows a VMS diversion",
+   "source": "SIM assumption",
+   "sens": 0.5
+  },
+  "tow_prepositioned_factor": {
+   "value": 0.6,
+   "unit": "x clearance",
+   "justification": "Clearance time with a tow crane pre-positioned at J2",
+   "source": "SIM assumption"
+  },
   "jam_density_pcu_km_lane": {
    "value": 140,
    "unit": "PCU/km/lane",

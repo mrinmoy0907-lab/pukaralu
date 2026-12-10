@@ -11,7 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api import forecasts, meta, ops, runs, scenarios, sites, videos, zones
+from .api import forecasts, meta, ops, poc, runs, scenarios, sites, videos, zones
 from .config import APP_VERSION, REPO_ROOT, get_settings
 from .db import SessionLocal, migrate
 from .services.jobs import manager
@@ -76,7 +76,7 @@ app = FastAPI(
 app.add_middleware(GZipMiddleware, minimum_size=2048)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
                    allow_methods=["*"], allow_headers=["*"])
-for r in (meta.router, sites.router, scenarios.router, runs.router, zones.router, forecasts.router, ops.router, videos.router):
+for r in (meta.router, sites.router, scenarios.router, runs.router, zones.router, forecasts.router, ops.router, videos.router, poc.router):
     app.include_router(r)
 
 

@@ -575,7 +575,8 @@ class World:
         return None
 
     def raise_alert(self, typ: str, *, key: str | None = None, zone_id: str | None = None, source: str = "live", fmt: dict | None = None,
-                    details: dict | None = None, location: dict | None = None, severity: str | None = None, title: str | None = None) -> dict:
+                    details: dict | None = None, location: dict | None = None, severity: str | None = None, title: str | None = None,
+                    actions: list[dict] | None = None) -> dict:
         if key is not None:
             ex = self._open_alert(typ, key)
             if ex:
@@ -588,6 +589,10 @@ class World:
             ttl = title or rule["title"]
         aid = self.next_id("AL")
         recs = self._recommend(rule, zone_id, details or {})
+        if actions:  # externally planned actions (e.g. the POC playbooks), with their own timings
+            recs = [{"code": x.get("code", f"step{i + 1}"), "label": x["label"], "agency": x.get("agency", "ICCC"),
+                     "role": R.AGENCY_ROLE.get(x.get("agency", "ICCC"), "U1"), "effect": x.get("effect"), "selected": True,
+                     **({"at": x["at"]} if x.get("at") else {})} for i, x in enumerate(actions)]
         a = {"id": aid, "type": typ, "key": key, "severity": severity or rule["severity"], "title": ttl, "zone_id": zone_id,
              "location": location or self.zone_location(zone_id), "source": source, "status": "new", "created_t": self.t, "updated_t": self.t,
              "clock": hhmm(self.t), "day": self.day, "details": details or {}, "recommended": recs, "approval_needed": bool(rule.get("approval")),

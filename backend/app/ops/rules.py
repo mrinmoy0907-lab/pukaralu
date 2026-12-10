@@ -114,6 +114,21 @@ DEFAULT_RULES = [
     {"type": "traffic_jam", "severity": "medium", "title": "Jam on {road}", "approval": True, "ack_timeout_s": 300,
      "actions": [_a("divert_traffic", "Divert vehicles, post traffic staff", "Traffic", "divert_traffic"),
                  _a("hold_upstream", "Hold vehicles upstream", "Traffic")]},
+    {"type": "ghat_flood_forecast", "severity": "high", "title": "Flood forecast: water at {ghat} in ~{minutes} min (P10)", "approval": True,
+     "ack_timeout_s": 120,
+     "actions": [_a("evacuate", "Stop bathing; evacuate the ghat steps (PA, app, volunteers)", "Police", "close_steps"),
+                 _a("stop_release", "Stop holding releases to the affected ghats", "Police", "hold"),
+                 _a("boats", "SDRF boats and divers on standby", "SDRF", "dispatch:sdrf"),
+                 _a("advisory", "Pilgrim app advisory: move away from the river", "ICCC", "advisory")]},
+    {"type": "junction_blocked", "severity": "high", "title": "{junction}: {kind}, {lanes} lane(s) blocked on the {arm} arm", "approval": True,
+     "ack_timeout_s": 180,
+     "actions": [_a("secure", "Secure the scene; manual control of the junction", "Traffic", "dispatch:patrol"),
+                 _a("tow", "Dispatch the tow crane", "Traffic"),
+                 _a("divert_traffic", "Divert shuttles / VMS diversion", "Traffic", "divert_traffic"),
+                 _a("hold_upstream", "Hold vehicles at OP; phased release", "Traffic")]},
+    {"type": "op_capacity", "severity": "medium", "title": "Outer Parking forecast to fill ({value}%) by {at}", "approval": False, "ack_timeout_s": 300,
+     "actions": [_a("vms", "Meter NH inflow with VMS; open overflow parking", "Traffic", "open_satellite"),
+                 _a("advisory", "App advisory: use the overflow parking", "ICCC", "advisory")]},
     {"type": "incident", "severity": "medium", "title": "{title}", "approval": False, "ack_timeout_s": 300,
      "actions": [_a("police", "Nearest police team", "Police", "dispatch:patrol")]},
 ]
@@ -127,4 +142,5 @@ def rule_for(rules: list[dict], alert_type: str) -> dict:
     for r in rules:
         if r["type"] == alert_type:
             return r
-    return next(r for r in DEFAULT_RULES if r["type"] == "incident")
+    # rules saved before a rule type existed: use the built-in rule of that type
+    return next((r for r in DEFAULT_RULES if r["type"] == alert_type), None) or next(r for r in DEFAULT_RULES if r["type"] == "incident")
