@@ -8,50 +8,125 @@ import Icon from "./Icon";
 import { signOut } from "../pages/Login";
 import { Check } from "./ui";
 
-/** Menu in the order the platform is used (plan -> operate -> analyse -> review), every screen tagged with the
- *  proposal module it delivers (M1-M12). */
-export const NAV: { key: Tab; label: string; icon: string; group?: string; code?: string }[] = [
-  { key: "story", label: "Story & Demo Run", icon: "usecases", group: "Start", code: "PoC" },
-  { key: "overview", label: "Overview", icon: "overview", code: "M9" },
-  { key: "density", label: "Crowd Density", icon: "density", group: "Command Centre", code: "M2" },
-  { key: "alerts", label: "Alerts & SOP", icon: "bell", code: "M7" },
-  { key: "field", label: "Field Tasks", icon: "check", code: "M7" },
-  { key: "command", label: "Command & Reports", icon: "reports", code: "M9" },
-  { key: "live", label: "CCTV Video Wall", icon: "video", code: "M9" },
-  { key: "va_overview", label: "VA Overview", icon: "camera", group: "Video Analytics", code: "M11" },
-  { key: "va_live", label: "Live Cameras · Local", icon: "video", code: "M11" },
-  { key: "va_pro", label: "Pro Model", icon: "feeds", code: "M8" },
-  { key: "cameras", label: "Camera Planning", icon: "camera", code: "M11" },
-  { key: "twin", label: "3D Twin & Layers", icon: "layers", group: "Plan & Simulate", code: "M1" },
-  { key: "areas", label: "Areas & Facilities", icon: "zones", code: "M1" },
-  { key: "workbench", label: "Planning Workbench", icon: "workbench", code: "M1" },
-  { key: "scenarios", label: "Crowd Simulation", icon: "scenarios", code: "M3" },
-  { key: "runs", label: "Simulation Runs", icon: "runs", code: "M3" },
-  { key: "results", label: "Results", icon: "results", code: "M3" },
-  { key: "forecast", label: "Congestion Forecast", icon: "forecast", code: "M3" },
-  { key: "compare", label: "Scenario Compare & Risk", icon: "compare", code: "M6" },
-  { key: "traffic", label: "Traffic & Parking", icon: "car", code: "M4" },
-  { key: "emergency", label: "Emergency & Evacuation", icon: "exit", code: "M5" },
-  { key: "app", label: "Pilgrim App", icon: "phone", group: "Pilgrim Services", code: "M12" },
-  { key: "lostfound", label: "Lost & Found", icon: "person", code: "M12" },
-  { key: "datafolder", label: "Data Folder", icon: "data", group: "Data & Integration", code: "M8" },
-  { key: "integration", label: "Feeds & Integration", icon: "feeds", code: "M8" },
-  { key: "data", label: "Data Sources", icon: "data", code: "M8" },
-  { key: "config", label: "Configuration", icon: "admin", group: "Administration", code: "M10" },
-  { key: "usecases", label: "Modules M1-M12", icon: "usecases" },
-  { key: "admin", label: "About & Limits", icon: "usecases" },
+type NavItem = { key: Tab; label: string; icon: string };
+type NavGroup = { group: string; icon: string; who?: string; kind?: "dept" | "func"; items: Tab[] };
+
+/** Every screen once, with its name and icon. */
+export const SCREENS = Object.fromEntries(
+  ([
+    ["story", "Demo Story", "usecases"], ["overview", "Overview", "overview"], ["density", "Crowd Density", "density"],
+    ["alerts", "Alerts & SOP", "bell"], ["field", "Field Tasks", "check"], ["command", "Command & Reports", "reports"],
+    ["live", "CCTV Video Wall", "video"], ["va_overview", "VA Overview", "camera"], ["va_live", "Live Cameras", "video"],
+    ["va_pro", "Pro Model", "feeds"], ["cameras", "Camera Planning", "camera"], ["twin", "3D Twin & Layers", "layers"],
+    ["areas", "Ghats, Areas & Facilities", "zones"], ["workbench", "Planning Workbench", "workbench"], ["scenarios", "Crowd Simulation", "scenarios"],
+    ["runs", "Simulation Runs", "runs"], ["results", "Simulation Results", "results"], ["forecast", "Congestion Forecast", "forecast"],
+    ["compare", "Scenario Comparison", "compare"], ["traffic", "Traffic & Parking", "car"], ["emergency", "Emergency & Evacuation", "exit"],
+    ["app", "Pilgrim App", "phone"], ["lostfound", "Lost & Found", "person"], ["datafolder", "Data Folder", "data"],
+    ["integration", "Feeds & Integration", "feeds"], ["data", "Data Sources", "data"], ["config", "Configuration", "admin"],
+    ["usecases", "Platform Modules", "usecases"], ["admin", "About & Limits", "usecases"],
+  ] as [Tab, string, string][]).map(([key, label, icon]) => [key, { key, label, icon }]),
+) as Record<Tab, NavItem>;
+
+/** By function: what the screen does. */
+export const NAV_FUNC: NavGroup[] = [
+  { group: "Command Centre", icon: "overview", items: ["overview", "density", "alerts", "field", "command", "live"] },
+  { group: "Video Analytics", icon: "camera", items: ["va_overview", "va_live", "va_pro", "cameras"] },
+  { group: "Crowd Management", icon: "density", items: ["scenarios", "runs", "results", "forecast", "compare"] },
+  { group: "Traffic & Parking", icon: "car", items: ["traffic"] },
+  { group: "Emergency & Evacuation", icon: "exit", items: ["emergency"] },
+  { group: "3D Twin & Planning", icon: "layers", items: ["twin", "areas", "workbench"] },
+  { group: "Pilgrim Services", icon: "phone", items: ["app", "lostfound"] },
+  { group: "Data & Integration", icon: "data", items: ["datafolder", "integration", "data"] },
+  { group: "Administration", icon: "admin", items: ["config", "admin"] },
+  { group: "Guides", icon: "usecases", items: ["story", "usecases"] },
 ];
+
+/** By Pushkaralu phase: before, during and after the event, with each department's screens inside. */
+export const NAV_PERIOD: { period: string; note: string; icon: string; groups: NavGroup[] }[] = [
+  { period: "Pre-Pushkaralu", note: "Plan & prepare", icon: "calc", groups: [
+    { kind: "dept", group: "GPMA & Town Planning", who: "Ghats, holding areas, facilities", icon: "zones", items: ["twin", "areas", "workbench"] },
+    { kind: "dept", group: "Police", who: "Crowd plan, cameras, rehearsal", icon: "person", items: ["scenarios", "runs", "results", "compare", "cameras"] },
+    { kind: "dept", group: "Traffic Police & APSRTC", who: "Corridors, parking, shuttles", icon: "car", items: ["traffic", "forecast"] },
+    { kind: "dept", group: "Disaster Management & SDRF", who: "River, evacuation readiness", icon: "exit", items: ["emergency"] },
+    { kind: "func", group: "Data & system set-up", who: "ICCC administrator", icon: "data", items: ["datafolder", "data", "integration", "va_live", "va_pro", "config"] },
+  ] },
+  { period: "During Pushkaralu", note: "Operate live", icon: "overview", groups: [
+    { kind: "dept", group: "Police & Ghat in-charge", who: "Crowd, ghats, field response", icon: "person", items: ["density", "forecast", "alerts", "field"] },
+    { kind: "dept", group: "Traffic Police & APSRTC", who: "Roads, parking, shuttles", icon: "car", items: ["traffic"] },
+    { kind: "dept", group: "Disaster Management & Irrigation", who: "River level, evacuation", icon: "exit", items: ["emergency", "alerts"] },
+    { kind: "dept", group: "Help desks & Pilgrims", who: "Lost & found, pilgrim app", icon: "phone", items: ["lostfound", "app"] },
+    { kind: "func", group: "Command centre", who: "ICCC operators · Commander", icon: "overview", items: ["overview", "density", "alerts", "command", "live"] },
+  ] },
+  { period: "Video Analytics", note: "Local · Pro · Simulated", icon: "camera", groups: [
+    { kind: "func", group: "Video analytics", who: "ICCC · Police IT", icon: "camera", items: ["va_overview", "va_live", "va_pro", "live", "cameras"] },
+  ] },
+  { period: "Post-Pushkaralu", note: "Review & hand over", icon: "reports", groups: [
+    { kind: "func", group: "Debrief & reports", who: "All departments", icon: "reports", items: ["command", "results", "compare"] },
+    { kind: "func", group: "Accuracy & audit", who: "ICCC administrator", icon: "check", items: ["forecast", "admin"] },
+  ] },
+  { period: "Guides", note: "How it works", icon: "usecases", groups: [
+    { kind: "func", group: "Guides", who: "Everyone", icon: "usecases", items: ["story", "usecases"] },
+  ] },
+];
+export const NAV: NavItem[] = Object.values(SCREENS);
+
+function lsGet<T>(k: string, d: T): T {
+  try {
+    const v = localStorage.getItem(k);
+    return v ? (JSON.parse(v) as T) : d;
+  } catch {
+    return d;
+  }
+}
+
+type Grp = NavGroup & { id: string; head: { period: string; note: string; icon: string } | null; sub: string | null };
 
 export function NavRail({ collapsed }: { collapsed: boolean }) {
   const { tab, set, runs } = useStore();
   const live = useOps((s) => s.live);
   const running = runs.filter((r) => r.status === "running" || r.status === "queued").length;
-  const badge: Partial<Record<Tab, number>> = {
-    runs: running,
-    alerts: live?.alerts?.open ?? 0,
-    field: live?.tasks_open ?? 0,
-    lostfound: live?.cases_open ?? 0,
+  const badge: Partial<Record<Tab, number>> = { runs: running, alerts: live?.alerts?.open ?? 0, field: live?.tasks_open ?? 0, lostfound: live?.cases_open ?? 0 };
+  const [mode, setModeS] = useState<"period" | "type">(() => lsGet("pk_navmode", "period"));
+  const setMode = (m: "period" | "type") => {
+    setModeS(m);
+    localStorage.setItem("pk_navmode", JSON.stringify(m));
   };
+  const groups: Grp[] = useMemo(() => {
+    if (mode === "type") return NAV_FUNC.map((g) => ({ ...g, id: g.group, head: null, sub: null }));
+    return NAV_PERIOD.flatMap((p) =>
+      p.groups.map((g, i) => ({
+        ...g,
+        id: `${p.period} · ${g.group}`,
+        head: i === 0 ? p : null,
+        sub: p.groups.length > 1 && (i === 0 || p.groups[i - 1].kind !== g.kind) ? (g.kind === "dept" ? "Department use cases" : "Portal functions") : null,
+      })),
+    );
+  }, [mode]);
+  const here = groups.find((g) => g.items.includes(tab))?.id;
+  const [open, setOpen] = useState<Record<string, boolean>>(() =>
+    lsGet("pk_navopen", { "Command Centre": true, "During Pushkaralu · Command centre": true, "Guides · Guides": true, Guides: true }),
+  );
+  useEffect(() => {
+    if (here && !open[here]) setOpen((o) => ({ ...o, [here]: true }));
+  }, [here]);
+  const flip = (id: string) => {
+    const v = { ...open, [id]: !open[id] };
+    setOpen(v);
+    localStorage.setItem("pk_navopen", JSON.stringify(v));
+  };
+  const [q, setQ] = useState("");
+  const hits = useMemo(() => {
+    const k = q.trim().toLowerCase();
+    if (!k) return null;
+    return NAV.filter((n) => `${n.label} ${NAV_FUNC.find((g) => g.items.includes(n.key))?.group ?? ""}`.toLowerCase().includes(k));
+  }, [q]);
+  const item = (n: NavItem, key: string) => (
+    <button key={key} className={`nav-item ${tab === n.key ? "active" : ""}`} onClick={() => set({ tab: n.key })} title={n.label}>
+      <Icon name={n.icon} />
+      {!collapsed && <span>{n.label}</span>}
+      {(badge[n.key] ?? 0) > 0 && <span className={`nav-badge ${n.key === "alerts" && live?.alerts?.high ? "hot" : ""}`}>{badge[n.key]}</span>}
+    </button>
+  );
   return (
     <nav className={`navrail ${collapsed ? "collapsed" : ""}`}>
       <div className="brand">
@@ -65,17 +140,58 @@ export function NavRail({ collapsed }: { collapsed: boolean }) {
           </span>
         )}
       </div>
-      {NAV.map((n) => (
-        <div key={n.key}>
-          {n.group && !collapsed && <div className="nav-group">{n.group}</div>}
-          <button className={`nav-item ${tab === n.key ? "active" : ""}`} onClick={() => set({ tab: n.key })} title={n.code ? `${n.code} ${n.label}` : n.label}>
-            <Icon name={n.icon} />
-            {!collapsed && <span>{n.label}</span>}
-            {!collapsed && n.code && <span className="nav-code">{n.code}</span>}
-            {(badge[n.key] ?? 0) > 0 && <span className={`nav-badge ${n.key === "alerts" && live?.alerts?.high ? "hot" : ""}`}>{badge[n.key]}</span>}
-          </button>
-        </div>
-      ))}
+      {!collapsed && (
+        <>
+          <div className="nav-mode">
+            <button className={mode === "period" ? "on" : ""} onClick={() => setMode("period")}>By event phase</button>
+            <button className={mode === "type" ? "on" : ""} onClick={() => setMode("type")}>By function</button>
+          </div>
+          <div className="nav-search">
+            <Icon name="search" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Find a function…"
+              aria-label="Find a function"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && hits?.length) {
+                  set({ tab: hits[0].key });
+                  setQ("");
+                }
+                if (e.key === "Escape") setQ("");
+              }}
+            />
+          </div>
+        </>
+      )}
+      {hits
+        ? hits.map((n) => item(n, n.key))
+        : groups.map((g) => {
+            const isOpen = collapsed || open[g.id];
+            return (
+              <div key={g.id} className={`nav-grp ${g.id === here ? "here" : ""}`}>
+                {g.head && !collapsed && (
+                  <div className="nav-period">
+                    <Icon name={g.head.icon} />
+                    <b>{g.head.period}</b>
+                    <small>{g.head.note}</small>
+                  </div>
+                )}
+                {g.sub && !collapsed && <div className="nav-sub">{g.sub}</div>}
+                {!collapsed && (
+                  <button className="nav-gh" onClick={() => flip(g.id)} aria-expanded={!!isOpen}>
+                    <Icon name={g.icon} />
+                    <span className="nav-gt">
+                      {g.group}
+                      {g.who && <small>{g.who}</small>}
+                    </span>
+                    <span className={`chev ${isOpen ? "on" : ""}`}>›</span>
+                  </button>
+                )}
+                {isOpen && g.items.map((k) => item(SCREENS[k], `${g.id}-${k}`))}
+              </div>
+            );
+          })}
     </nav>
   );
 }
@@ -209,7 +325,7 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
         <OpsClock />
         <Bell />
         <span className="user-chip" title={ROLES.find((r) => r.key === role)?.label}>
-          <Icon name="person" /> {user?.name ?? role} <span className="nav-code">{role}</span>
+          <Icon name="person" /> {user?.name ?? role}
           <button className="secondary small" onClick={signOut}>Sign out</button>
         </span>
       </div>

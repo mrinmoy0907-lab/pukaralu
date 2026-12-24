@@ -59,12 +59,44 @@ def add_live(body: LiveIn, _=Depends(security.require_admin)):
         raise HTTPException(422, str(exc)) from exc
 
 
-@router.delete("/api/va/live/{key}", status_code=204)
+@router.get("/api/va/live/{key}/config")
+def live_config(key: str, _=Depends(security.require_admin)):
+    """The camera's full settings, stream address with its password included (administrators only)."""
+    try:
+        return live_va.camera(key)
+    except KeyError as exc:
+        raise HTTPException(404, "camera not found") from exc
+
+
+class LiveEdit(BaseModel):
+    name: str | None = None
+    url: str | None = None
+    camera_id: str | None = None
+    lon: float | None = None
+    lat: float | None = None
+    area_m2: float | None = None
+    pedestrian_only: bool | None = None
+    interval_s: float | None = None
+    loiter_s: float | None = None
+    enabled: bool | None = None
+
+
+@router.put("/api/va/live/{key}")
+def edit_live(key: str, body: LiveEdit, _=Depends(security.require_admin)):
+    try:
+        return live_va.update_camera(key, body.model_dump(exclude_unset=True))
+    except KeyError as exc:
+        raise HTTPException(404, "camera not found") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.delete("/api/va/live/{key}")
 def del_live(key: str, _=Depends(security.require_admin)):
     try:
-        live_va.remove_camera(key)
+        return {"result": live_va.remove_camera(key)}
     except KeyError as exc:
-        raise HTTPException(404, "only cameras added in the portal can be removed here; edit the data-folder file for the others") from exc
+        raise HTTPException(404, "nothing to remove: this camera comes from the data-folder file and has no portal changes") from exc
 
 
 @router.post("/api/va/live/restart")

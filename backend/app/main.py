@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import security
-from .api import datafolder as datafolder_api, va as va_api, forecasts, meta, ops, poc, runs, scenarios, sites, videos, zones
+from .api import datafolder as datafolder_api, opendata as opendata_api, va as va_api, forecasts, meta, ops, poc, runs, scenarios, sites, videos, zones
 from .config import APP_VERSION, REPO_ROOT, get_settings
 from .db import SessionLocal, migrate
 from .services.jobs import manager
@@ -102,7 +102,7 @@ app.middleware("http")(security.middleware)  # IP allow-list, login, access log 
 app.add_middleware(GZipMiddleware, minimum_size=2048)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
                    allow_methods=["*"], allow_headers=["*"])
-for r in (meta.router, sites.router, scenarios.router, runs.router, zones.router, forecasts.router, ops.router, videos.router, poc.router, datafolder_api.router, va_api.router, security.router):
+for r in (meta.router, sites.router, scenarios.router, runs.router, zones.router, forecasts.router, ops.router, videos.router, poc.router, datafolder_api.router, opendata_api.router, va_api.router, security.router):
     app.include_router(r)
 
 

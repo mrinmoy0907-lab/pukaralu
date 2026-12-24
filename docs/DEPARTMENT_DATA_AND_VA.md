@@ -123,3 +123,18 @@ The login page uses the Pushkaralu artwork.
   from `PK_ADMIN_PASSWORD`.
 - **Without it (demo mode).** Pick a demo user (operator, supervisor, commander, planner, traffic, field or
   admin) and sign in with the password `pushkaralu123`. Each user opens on the screens for that user type.
+
+## Map
+
+Every screen uses the same map component as the Nashik twin (MapLibre GL):
+
+* **Layers** button: operational layers (crowd density by zone, cameras, view cones, blind spots, road traffic, vehicles,
+  alerts, layout groups, simulation overlays), the data-folder layers folder by folder (the APSAC boundary is on by
+  default), base-map swatches (ortho imagery, street map, light, dark, terrain, twin only, plus more), opacity,
+  offline place names, street names over the twin, coordinates, 3D buildings (tilted view) and terrain + hillshade.
+* **2D / 3D**, full-screen button, the coordinates bar with OSM / Google links.
+* Tiles go through the portal's cache (`/api/tiles/...`, kept under `var/derived/opendata`); when the server has no
+  internet route the browser fetches them directly.
+* **Data Folder → Open map data**: fetch OSM place and road names, OSM buildings and terrain for the site, or import
+  Google Open Buildings / Microsoft / Overture building files. Fetched data is kept for offline use.
+* Planning Workbench and Ghats, Areas & Facilities keep the drawing map (draw zone, obstruction, gate, edit).

@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BAND_COLOR, BAND_LABEL, SEV_COLOR, useOps } from "./store";
 
-/** Page heading with the use-case code of the AMNEX techno-functional spec (V1 ... A3). */
-export function PageHead({ code, title, sub, right }: { code: string; title: string; sub?: string; right?: ReactNode }) {
+/** Page heading. */
+export function PageHead({ title, sub, right }: { code?: string; title: string; sub?: string; right?: ReactNode }) {
   return (
     <div className="ops-head">
       <div className="row spread">
         <h2 className="page-title">
-          <span className="uc-code">{code}</span> {title}
+          {title}
         </h2>
         {right}
       </div>

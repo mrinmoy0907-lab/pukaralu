@@ -3,6 +3,7 @@ import { req } from "../api";
 import { useStore, type Tab } from "../store";
 import { ops } from "./api";
 import { PageHead } from "./common";
+import { resetOpenData } from "../components/TwinMap";
 
 /* Video analytics (M11), the Pro model link (M8 / M10), the department data folder (M8) and the story builder. */
 
@@ -120,26 +121,23 @@ export function LiveCameras() {
       <PageHead code="M11" title="Live Cameras · Local Model" sub="RTSP streams analysed on this server (YOLOX-S + tracker). Counts replace the SIM count of the linked twin camera; events become alerts."
         right={<button className="secondary small" onClick={() => req("POST", "/api/va/live/restart").then(load)}>Reconnect all</button>} />
       {d?.error && <div className="pill warn">{d.error}</div>}
-      <div className="cam-grid">
+      <div className="lv-grid">
         {(d?.cameras ?? []).map((c: any) => (
-          <div key={c.key} className="cam-tile">
+          <div key={c.key} className="lv-tile">
             <div className="row spread">
               <b>{c.name}</b>
               <span className={`pill ${c.status === "online" ? "ok" : "sim"}`}>{c.status}</span>
             </div>
             {c.status === "online" && c.analysed_frames > 0 ? (
-              <img src={`/api/va/live/${c.key}/frame.jpg?t=${tick}`} alt={c.name} className="cam-img" />
+              <img src={`/api/va/live/${c.key}/frame.jpg?t=${tick}`} alt={c.name} className="lv-img" />
             ) : (
-              <div className="cam-img cam-off">{c.error || "connecting…"}</div>
+              <div className="lv-img lv-off">{c.error || "connecting…"}</div>
             )}
             <div className="small row spread">
               <span>twin camera <b>{c.camera_id ?? "new"}</b></span>
               <span>people <b>{c.last?.persons ?? "-"}</b> · vehicles <b>{c.last?.vehicles ?? "-"}</b></span>
             </div>
-            <div className="muted small" title="stream address, password hidden">{c.url} · {c.origin}</div>
-            {c.origin === "added in the portal" && (
-              <button className="secondary small" onClick={() => confirm(`Remove ${c.name}?`) && req("DELETE", `/api/va/live/${c.key}`).then(load)}>Remove</button>
-            )}
+            <CamLink c={c} onSaved={load} />
           </div>
         ))}
         {!d?.cameras?.length && <div className="muted">No live camera yet. Add one below or put a list in the data folder (live_cameras).</div>}
@@ -168,6 +166,73 @@ export function LiveCameras() {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Where the feed comes from: stream address (password hidden until "Show"), and every camera setting editable. */
+function CamLink({ c, onSaved }: { c: any; onSaved: () => void }) {
+  const { toast } = useStore();
+  const [full, setFull] = useState<any>(null);
+  const [edit, setEdit] = useState<any>(null);
+  const reveal = () => req<any>("GET", `/api/va/live/${c.key}/config`).then(setFull).catch((e) => toast("error", e.message));
+  const open = () => req<any>("GET", `/api/va/live/${c.key}/config`).then((x) => setEdit({ ...x, camera_id: x.camera_id ?? "", area_m2: x.area_m2 ?? "" })).catch((e) => toast("error", e.message));
+  const save = async () => {
+    try {
+      await req("PUT", `/api/va/live/${c.key}`, {
+        name: edit.name, url: edit.url, camera_id: edit.camera_id || null, area_m2: edit.area_m2 === "" ? null : Number(edit.area_m2),
+        lon: edit.lon === "" || edit.lon == null ? null : Number(edit.lon), lat: edit.lat === "" || edit.lat == null ? null : Number(edit.lat),
+        pedestrian_only: !!edit.pedestrian_only, interval_s: Number(edit.interval_s) || 2, loiter_s: Number(edit.loiter_s) || 180, enabled: !!edit.enabled,
+      });
+      toast("success", "Saved; the stream reconnects");
+      setEdit(null);
+      setFull(null);
+      onSaved();
+    } catch (e) {
+      toast("error", (e as Error).message);
+    }
+  };
+  const undo = async () => {
+    const r: any = await req("DELETE", `/api/va/live/${c.key}`);
+    toast("info", r.result === "reverted" ? "Back to the data-folder file" : "Camera removed");
+    setEdit(null);
+    onSaved();
+  };
+  const f = (k: string, ph: string, w?: string) => (
+    <label className="small">{ph}<input value={edit[k] ?? ""} style={w ? { width: w } : undefined} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} /></label>
+  );
+  return (
+    <div className="small">
+      <div className="row" style={{ gap: 4, flexWrap: "wrap" }}>
+        <span className="muted">Feed:</span>
+        <code style={{ wordBreak: "break-all" }}>{full ? full.url : c.url}</code>
+        <button className="secondary small" onClick={() => (full ? setFull(null) : reveal())}>{full ? "Hide" : "Show link"}</button>
+        {full && <button className="secondary small" onClick={() => navigator.clipboard?.writeText(full.url)}>Copy</button>}
+        <button className="secondary small" onClick={() => (edit ? setEdit(null) : open())}>{edit ? "Close" : "Edit"}</button>
+      </div>
+      <div className="muted">{c.origin}{c.enabled === false && " · switched off"}</div>
+      {edit && (
+        <div className="fld-grid grid2" style={{ marginTop: 6 }}>
+          {f("name", "Name")}
+          {f("url", "Stream address (rtsp://user:password@ip:port/…)")}
+          {f("camera_id", "Twin camera (e.g. CAM-05; empty = use lon / lat)")}
+          {f("area_m2", "Ground seen, m²")}
+          {f("lon", "Longitude")}
+          {f("lat", "Latitude")}
+          {f("interval_s", "Seconds between analysed frames")}
+          {f("loiter_s", "Loitering after (s)")}
+          <label className="small row" style={{ gap: 5 }}><input type="checkbox" checked={!!edit.pedestrian_only} onChange={(e) => setEdit({ ...edit, pedestrian_only: e.target.checked })} /> pedestrian-only area</label>
+          <label className="small row" style={{ gap: 5 }}><input type="checkbox" checked={!!edit.enabled} onChange={(e) => setEdit({ ...edit, enabled: e.target.checked })} /> camera on</label>
+          <div className="row" style={{ gap: 5 }}>
+            <button onClick={save}>Save</button>
+            {(c.edited || c.origin === "added in the portal") && (
+              <button className="secondary" onClick={() => confirm(c.edited ? "Undo the portal changes and use the data-folder file again?" : `Remove ${c.name}?`) && undo()}>
+                {c.edited ? "Undo changes" : "Remove camera"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -299,6 +364,82 @@ export function ProModel() {
 }
 
 // ------------------------------------------------------------------------------------------ data folder
+/** Open map data for the twin (same services as the Nashik twin): base maps, OSM names, open buildings, terrain. */
+function OpenData() {
+  const { site, toast } = useStore();
+  const [cat, setCat] = useState<any>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = () => fetch("/api/opendata").then((r) => r.json()).then(setCat).catch(() => undefined);
+  useEffect(() => {
+    load();
+  }, []);
+  const sid = site?.id;
+  const run = async (what: string, url: string, body?: FormData) => {
+    setBusy(what);
+    try {
+      const r = await req<any>("POST", url, body);
+      toast("success", `${what}: ${r.count ?? r.tiles ?? "done"}`);
+      resetOpenData();
+      load();
+    } catch (e) {
+      toast("error", (e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const done = (k: string) => cat?.loaded?.[k]?.[String(sid)];
+  const row = (what: string, k: string, url: string, note: string) => (
+    <tr>
+      <td><b>{what}</b><div className="muted small">{note}</div></td>
+      <td className="small">{done(k) ? `${done(k).count ?? done(k).tiles} · ${done(k).source} · ${done(k).loaded ?? done(k).fetched}` : <span className="muted">not fetched</span>}</td>
+      <td style={{ whiteSpace: "nowrap" }}>
+        <button className="secondary small" disabled={!!busy || !sid} onClick={() => run(what, `${url}?site_id=${sid}`)}>{busy === what ? "Fetching…" : done(k) ? "Fetch again" : "Fetch"}</button>
+        {done(k) && <button className="secondary small" onClick={() => req("DELETE", `/api/opendata/${k}?site_id=${sid}`).then(() => { resetOpenData(); load(); })}>Clear</button>}
+      </td>
+    </tr>
+  );
+  return (
+    <div className="card" style={{ margin: "10px 0" }}>
+      <h3>Open map data</h3>
+      <div className="muted small">{cat?.alignment_note}</div>
+      <table className="tbl" style={{ marginTop: 6 }}>
+        <thead><tr><th>Layer</th><th>Loaded</th><th /></tr></thead>
+        <tbody>
+          {row("OSM place & road names", "labels", "/api/opendata/names/osm", "OpenStreetMap (Overpass) - kept for offline use, shown as map labels")}
+          {row("OSM buildings (3D)", "buildings", "/api/opendata/buildings/osm", "OpenStreetMap footprints; height from tags or estimated")}
+          {row("Terrain (SRTM 30 m)", "terrain", "/api/opendata/terrain", "AWS Terrain Tiles cached for the 3D view and hillshade")}
+          <tr>
+            <td><b>Import buildings</b><div className="muted small">Google Open Buildings CSV, Microsoft GeoJSONL or Overture GeoJSON</div></td>
+            <td />
+            <td>
+              <label className="secondary small" style={{ cursor: "pointer" }}>
+                {busy === "Import" ? "Reading…" : "Choose file"}
+                <input type="file" hidden accept=".csv,.geojson,.json,.geojsonl,.jsonl" onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f || !sid) return;
+                  const fd = new FormData();
+                  fd.append("file", f);
+                  fd.append("site_id", String(sid));
+                  run("Import", "/api/opendata/buildings/import", fd);
+                }} />
+              </label>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <details className="small" style={{ marginTop: 6 }}>
+        <summary>Base maps and licences</summary>
+        <ul>
+          {(cat?.basemaps ?? []).filter((b: any) => b.tiles).map((b: any) => <li key={b.id}><b>{b.name}</b> - {b.licence}</li>)}
+          <li><b>{cat?.terrain?.name}</b> - {cat?.terrain?.licence}</li>
+          {(cat?.building_sources ?? []).map((b: any) => <li key={b.id}><b>{b.name}</b> ({b.licence}) - {b.how}</li>)}
+          {(cat?.not_open ?? []).map((t: string, i: number) => <li key={i} className="muted">{t}</li>)}
+        </ul>
+      </details>
+    </div>
+  );
+}
+
 export function DataFolder() {
   const [d, load] = usePoll<any>("/api/data-folder", 15000);
   const [busy, setBusy] = useState(false);
@@ -319,6 +460,7 @@ export function DataFolder() {
           <b>Used in the twin:</b> {d.applied.map((a: any) => `${a.name} (outline from ${a.file})`).join(" · ")}
         </div>
       )}
+      <OpenData />
       <div className="row spread">
         <h3>Files</h3>
         <select value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -382,19 +524,19 @@ const DRILLS: { kind: string; label: string; body?: Record<string, unknown> }[] 
   { kind: "reset", label: "Clear all drills" },
 ];
 
-/** The proposal's PoC demonstration plan (four areas) told along modules M1-M12. */
+/** The default demonstration: the proposal's PoC plan, told along the platform's functions. */
 export const DEFAULT_STORY: Step[] = [
   { id: "s1", title: "Set-up & data check", module: "M8 · M10", screens: ["datafolder", "data"],
     say: "The platform reads the department data as it is: APSAC study-area boundary, layers, camera lists, videos. Everything else is SIM and labelled so." },
-  { id: "s2", title: "3D digital twin and layers (PoC 1)", module: "M1", screens: ["twin", "areas"],
+  { id: "s2", title: "3D digital twin and layers", module: "M1", screens: ["twin", "areas"],
     say: "Rajamahendravaram in 3D inside the APSAC boundary: ghats, holding areas, parking, roads, utilities, river - every layer with its source." },
   { id: "s3", title: "Real-time intelligence", module: "M2", screens: ["density", "integration"],
     say: "Live counts from the cameras become crowd density per ghat and holding area; feeds (weather, river, AQI) have health and limits." },
-  { id: "s4", title: "Camera & video-analytics integration (PoC 4)", module: "M11", screens: ["va_live", "va_overview", "va_pro"],
+  { id: "s4", title: "Camera & video-analytics integration", module: "M11", screens: ["va_live", "va_overview", "va_pro"],
     say: "Three RTSP cameras run on the local model: people, density, vehicles, loitering, falls, bags, counter flow. The Pro model's alerts come in through the webhook; what neither gives stays SIM." },
-  { id: "s5", title: "Crowd simulation with actionable outputs (PoC 3)", module: "M3", screens: ["scenarios", "results", "forecast"], drill: { kind: "surge", body: { factor: 3, minutes: 25 } },
+  { id: "s5", title: "Crowd simulation with actionable outputs", module: "M3", screens: ["scenarios", "results", "forecast"], drill: { kind: "surge", body: { factor: 3, minutes: 25 } },
     say: "A surge at the main ghat: the forecast shows where density crosses 4 p/m² in the next 15-30 minutes and what to do - hold, divert, open an alternate ghat." },
-  { id: "s6", title: "Planning temporary infrastructure (PoC 2)", module: "M1 · M6", screens: ["workbench", "compare"],
+  { id: "s6", title: "Planning temporary infrastructure", module: "M1 · M6", screens: ["workbench", "compare"],
     say: "Move a barricade, add a holding area or a gate, run again and compare: clearance time, peak density and risk side by side." },
   { id: "s7", title: "Traffic, parking & shuttles", module: "M4", screens: ["traffic"],
     say: "Approach corridors (NH-16, NH-216A, Kovvur bridge), parking fill and shuttle loads; a full parking opens the satellite lot." },
@@ -409,7 +551,7 @@ export const DEFAULT_STORY: Step[] = [
   { id: "s12", title: "Administration & security", module: "M10", screens: ["config"],
     say: "Users and roles, rules and thresholds, audit trail; the Pro model and data folder are set up here." },
 ];
-const STORE = "pk_story_v1";
+const STORE = "pk_story_v2";
 
 function loadStory(): Step[] {
   try {
@@ -458,7 +600,7 @@ export function Story() {
   };
   return (
     <div>
-      <PageHead code="Story" title="Story Builder · Demo Run Sheet" sub="The demonstration told along the proposal's modules M1-M12 and its PoC plan. Edit, reorder or add steps; Play opens each step's screen and starts its drill."
+      <PageHead code="" title="Demo Story" sub="The demonstration, step by step: what to say, the screens to open and the drill to start. Edit, reorder or add steps; Play opens the step and starts its drill."
         right={
           <span className="row" style={{ gap: 4 }}>
             <button className="small" onClick={() => go(cur)}>▶ Play step {cur + 1}</button>
@@ -477,7 +619,7 @@ export function Story() {
         <div key={s.id} className={`story-step ${i === cur ? "cur" : ""}`} onClick={() => setCur(i)}>
           <div className="row spread">
             <b>
-              <span className="story-n">{i + 1}</span> {s.title} <span className="uc-code">{s.module}</span>
+              <span className="story-n">{i + 1}</span> {s.title}
             </b>
             <span className="row" style={{ gap: 3 }}>
               <label className="small"><input type="checkbox" checked={!!done[s.id]} onChange={() => tick(s.id)} /> done</label>
@@ -489,7 +631,6 @@ export function Story() {
           {editing === s.id ? (
             <div className="story-edit">
               <input value={s.title} onChange={(e) => upd(s.id, { title: e.target.value })} />
-              <input value={s.module} onChange={(e) => upd(s.id, { module: e.target.value })} placeholder="Module, e.g. M3" />
               <textarea rows={3} value={s.say} onChange={(e) => upd(s.id, { say: e.target.value })} />
               <div className="task-grid">
                 {(Object.keys(SCREEN_LABEL) as Tab[]).map((k) => (
@@ -520,7 +661,7 @@ export function Story() {
         </div>
       ))}
       <div className="row" style={{ gap: 6, marginTop: 8 }}>
-        <button className="secondary" onClick={() => save([...steps, { id: `s${Date.now()}`, title: "New step", module: "M", say: "", screens: ["overview"] }])}>+ Add step</button>
+        <button className="secondary" onClick={() => save([...steps, { id: `s${Date.now()}`, title: "New step", module: "", say: "", screens: ["overview"] }])}>+ Add step</button>
         <button className="secondary" onClick={exportStory}>Export</button>
         <input ref={imp} type="file" accept=".json" style={{ display: "none" }} onChange={async (e) => { const f = e.target.files?.[0]; if (f) save(JSON.parse(await f.text())); }} />
         <button className="secondary" onClick={() => imp.current?.click()}>Import</button>

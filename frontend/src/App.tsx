@@ -19,6 +19,9 @@ import { featureById, useStore } from "./store";
 
 const CesiumView = lazy(() => import("./components/CesiumView"));
 const PlanMap = lazy(() => import("./components/PlanMap"));
+const LiveMap = lazy(() => import("./components/LiveMap"));
+/** screens that edit the layout keep the drawing map; every other screen shows the twin map */
+const EDIT_TABS = new Set(["workbench", "areas", "zones"]);
 
 function Page() {
   const tab = useStore((s) => s.tab);
@@ -85,6 +88,7 @@ export default function App() {
   useOpsPolling();
 
   const split = view === "split" && compare.a && compare.b;
+  const editing = EDIT_TABS.has(tab);
   const timelineRuns = split ? [compare.a!, compare.b!] : activeRun ? [activeRun] : [];
 
   async function onDelete() {
@@ -114,16 +118,18 @@ export default function App() {
             {sheetOpen ? "‹" : "›"}
           </button>
           <div className="map-area">
-            {!split && <MapToolbar onDelete={onDelete} />}
+            {!split && editing && <MapToolbar onDelete={onDelete} />}
             <SnappingCard />
             <div className="views">
-              <ErrorBoundary label="The map" key={view}>
+              <ErrorBoundary label="The map" key={editing ? view : "twin"}>
                 <Suspense fallback={<div className="loading">Loading map…</div>}>
                   {split ? (
                     <div className="split">
                       <CesiumView key="a" runId={compare.a} syncId="a" title="Baseline" />
                       <CesiumView key="b" runId={compare.b} syncId="b" title="Alternative" />
                     </div>
+                  ) : !editing ? (
+                    <LiveMap runId={activeRun} />
                   ) : view === "2d" ? (
                     <PlanMap runId={activeRun} />
                   ) : (

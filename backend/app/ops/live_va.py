@@ -124,14 +124,26 @@ def _row(r: dict, origin: str) -> dict | None:
         return None
     name = str(r.get("name") or r.get("camera_name") or url.split("@")[-1]).strip()
     cid = str(r.get("camera_id") or r.get("twin_camera") or "").strip() or None
-    key = re.sub(r"[^a-z0-9]+", "-", (cid or name).lower()).strip("-")
+    key = str(r.get("key") or "").strip() or re.sub(r"[^a-z0-9]+", "-", (cid or name).lower()).strip("-")
     return {"key": key, "name": name, "url": url, "camera_id": cid, "lon": _f(r.get("lon") or r.get("longitude")),
             "lat": _f(r.get("lat") or r.get("latitude")), "area_m2": _f(r.get("area_m2") or r.get("counted_area_m2")),
             "pedestrian_only": _bool(r.get("pedestrian_only")), "interval_s": _f(r.get("interval_s"), 2.0),
             "loiter_s": _f(r.get("loiter_s"), 180.0), "origin": origin, "enabled": not _bool(r.get("disabled"))}
 
 
-def configured() -> list[dict]:
+def _store() -> list[dict]:
+    try:
+        d = json.loads(store_path().read_text(encoding="utf-8"))
+        return d if isinstance(d, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _write_store(rows: list[dict]) -> None:
+    store_path().write_text(json.dumps(rows, indent=1), encoding="utf-8")
+
+
+def _from_files() -> list[dict]:
     out, seen = [], set()
     folder = Path(get_settings().data_folder) / "live_cameras"
     files = sorted(folder.glob("*.csv")) + sorted(folder.glob("*.json")) if folder.is_dir() else []
@@ -149,41 +161,75 @@ def configured() -> list[dict]:
                     out.append(c)
         except Exception as exc:  # noqa: BLE001
             log.warning("live cameras %s: %s", p, exc)
-    try:
-        for r in json.loads(store_path().read_text(encoding="utf-8")):
-            c = _row(r, "added in the portal")
-            if c and c["key"] not in seen:
-                seen.add(c["key"])
-                out.append(c)
-    except (OSError, ValueError):
-        pass
     return out
+
+
+def configured() -> list[dict]:
+    """Cameras of the data-folder list, with the changes made in the portal on top, then cameras added in the portal."""
+    files = _from_files()
+    fkeys = {c["key"]: c for c in files}
+    edits = {}
+    for r in _store():
+        c = _row(r, "added in the portal")
+        if c:
+            edits[c["key"]] = c
+    out = []
+    for c in files:
+        e = edits.pop(c["key"], None)
+        out.append({**e, "origin": c["origin"] + " · edited in the portal", "edited": True} if e else {**c, "edited": False})
+    out += [{**c, "edited": False} for k, c in edits.items() if k not in fkeys]
+    return out
+
+
+def camera(key: str) -> dict:
+    c = next((x for x in configured() if x["key"] == key), None)
+    if c is None:
+        raise KeyError(key)
+    return c
+
+
+_FIELDS = ("name", "url", "camera_id", "lon", "lat", "area_m2", "pedestrian_only", "interval_s", "loiter_s")
+
+
+def _as_row(c: dict) -> dict:
+    r = {k: c.get(k) for k in _FIELDS}
+    r.update(key=c["key"], disabled=not c.get("enabled", True))
+    return r
 
 
 def add_camera(row: dict) -> dict:
     c = _row(row, "added in the portal")
     if c is None:
         raise ValueError("a stream address (rtsp://… or http://…) is needed")
-    try:
-        cur = json.loads(store_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        cur = []
-    cur = [r for r in cur if _row(r, "") and _row(r, "")["key"] != c["key"]] + [row]
-    store_path().write_text(json.dumps(cur, indent=1), encoding="utf-8")
+    if any(x["key"] == c["key"] for x in configured()):
+        raise ValueError(f"a camera '{c['key']}' already exists - edit it instead")
+    _write_store(_store() + [_as_row({**c, "enabled": True})])
     restart()
     return public(c)
 
 
-def remove_camera(key: str) -> None:
-    try:
-        cur = json.loads(store_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        cur = []
+def update_camera(key: str, changes: dict) -> dict:
+    """Edit any camera (data-folder ones too: the change is kept in the portal, the department file is not touched)."""
+    cur = camera(key)
+    new = {**cur, **{k: v for k, v in changes.items() if k in _FIELDS or k == "enabled"}}
+    if not str(new.get("url") or "").strip():
+        raise ValueError("a stream address (rtsp://… or http://…) is needed")
+    new["camera_id"] = (str(new.get("camera_id") or "").strip() or None)
+    rows = [r for r in _store() if (_row(r, "") or {}).get("key") != key] + [_as_row(new)]
+    _write_store(rows)
+    restart()
+    return public(camera(key))
+
+
+def remove_camera(key: str) -> str:
+    """A camera added in the portal is removed; a data-folder camera goes back to what its file says."""
+    cur = _store()
     left = [r for r in cur if (_row(r, "") or {}).get("key") != key]
     if len(left) == len(cur):
         raise KeyError(key)
-    store_path().write_text(json.dumps(left, indent=1), encoding="utf-8")
+    _write_store(left)
     restart()
+    return "reverted" if any(c["key"] == key for c in _from_files()) else "removed"
 
 
 def public(c: dict) -> dict:

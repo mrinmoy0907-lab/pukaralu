@@ -68,6 +68,27 @@ def test_live_stream_counts_and_events_reach_the_twin(client, tmp_path, monkeypa
         L.stop()
 
 
+def test_live_camera_edit_reveal_and_revert(client):
+    from app.ops import live_va as L
+    from app.services import datafolder as df
+
+    d = df.root() / "live_cameras"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "c.csv").write_text("name,url,camera_id\nGhat cam,rtsp://admin:pw@127.0.0.1:9/a,CAM-05\n")
+    try:
+        row = client.get("/api/va/live").json()["cameras"][0]
+        assert row["url"] == "rtsp://•••@127.0.0.1:9/a" and row["key"] == "cam-05"
+        assert client.get("/api/va/live/cam-05/config").json()["url"] == "rtsp://admin:pw@127.0.0.1:9/a"
+        r = client.put("/api/va/live/cam-05", json={"url": "rtsp://admin:new@127.0.0.1:9/b", "camera_id": "CAM-06", "enabled": False}).json()
+        assert r["camera_id"] == "CAM-06" and r["edited"] and not r["enabled"]
+        assert client.get("/api/va/live/cam-05/config").json()["url"].endswith("new@127.0.0.1:9/b")
+        assert len(client.get("/api/va/live").json()["cameras"]) == 1
+        assert client.delete("/api/va/live/cam-05").json()["result"] == "reverted"
+        assert client.get("/api/va/live/cam-05/config").json()["camera_id"] == "CAM-05"
+    finally:
+        L.stop()
+
+
 def test_rtsp_password_is_masked():
     from app.ops.live_va import mask
 
