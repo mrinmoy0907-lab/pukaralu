@@ -1,0 +1,213 @@
+"""Metafusion ICCC endpoints: webhook + token for Metafusion, camera mapping / alerts / replay / registration for the portal.
+Nothing here returns the Metafusion address, API key, webhook URL or service-account password."""
+import json
+import time
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import Response
+
+from ..auth import current_user, require, sign, verify
+from ..engine.loop import engine
+from ..services import metafusion as mf
+from .core import INGEST_KEY
+
+router = APIRouter()
+ADMIN = ("R8", "R2")
+TOKEN_TTL = 12 * 3600
+
+
+def W():
+    return engine.world
+
+
+def _ip(request: Request):
+    return (request.client.host if request.client else "") or ""
+
+
+# ------------------------------------------------------------------------------------------------ for Metafusion
+@router.post("/api/auth/token")
+async def svc_token(request: Request):
+    """Token endpoint for the Pro model webhook (option a). JSON {username, password} or an OAuth2 password-grant form."""
+    ct = request.headers.get("content-type", "")
+    if "json" in ct:
+        b = await request.json()
+    else:
+        b = dict(await request.form())
+    if not mf.ip_allowed(_ip(request)):
+        raise HTTPException(403, "Not allowed from this address")
+    u = mf.check_service_login(b.get("username"), b.get("password"))
+    if not u:
+        time.sleep(0.5)
+        raise HTTPException(401, "Invalid username or password")
+    tok = sign(u, ttl=TOKEN_TTL)
+    return {"token": tok, "access_token": tok, "token_type": "bearer", "expires_in": TOKEN_TTL}
+
+
+@router.post("/api/metafusion/alerts")
+async def webhook(request: Request):
+    """Metafusion alert webhook: one alert or a list. 401 on bad auth (Metafusion then refreshes its token),
+    200 with per-alert results otherwise – bad alerts are stored as rejected, not bounced, so they do not loop."""
+    c = mf.cfg()
+    if c["enabled"] == "off":
+        raise HTTPException(503, "Pro model integration is switched off")
+    ip = _ip(request)
+    if not mf.ip_allowed(ip):
+        raise HTTPException(403, "Not allowed from this address")
+    if c["auth_mode"] != "ip_allowlist" or not str(c["allowed_ips"]).strip():
+        h = request.headers.get("authorization", "")
+        tok = h[7:] if h.lower().startswith("bearer ") else ""
+        data = verify(tok) if tok else None
+        if not (data and data.get("role") in ("SVC-MF", "R8")) and request.headers.get("x-api-key") != INGEST_KEY:
+            raise HTTPException(401, "Invalid or expired token")
+    body = await request.body()
+    if len(body) > 512 * 1024:
+        raise HTTPException(413, "Payload too large")
+    try:
+        js = json.loads(body or b"null")
+    except ValueError:
+        mf.store_raw({"_unparsed": body[:2000].decode("utf-8", "replace")}, ip, "rejected", "not JSON", W().tsec)
+        return {"accepted": 0, "rejected": 1, "results": [{"ok": False, "error": "not JSON"}]}
+    msgs = js if isinstance(js, list) else [js]
+    res = [mf.receive(W(), m, ip) for m in msgs[:500]]
+    return {"accepted": sum(1 for r in res if r.get("ok")), "rejected": sum(1 for r in res if not r.get("ok")), "results": res}
+
+
+# ------------------------------------------------------------------------------------------------ portal
+@router.get("/api/metafusion/status")
+async def mf_status(user=Depends(current_user)):
+    return mf.status(W())
+
+
+@router.get("/api/metafusion/cameras")
+async def mf_cams(user=Depends(current_user)):
+    rows, extra = mf.match()
+    w = W()
+    for r in rows:
+        st = w.cam_state.get(r["twin_camera_id"]) or {}
+        r.update(source=mf.source_of(w, r["twin_camera_id"]), count=int(st.get("count") or 0), density=round(float(st.get("density") or 0), 2),
+                 sim_shadow=(st.get("sim_shadow") or {}).get("count"), zone=(w.d["zones"].get((w.d["cameras"].get(r["twin_camera_id"]) or {}).get("zone_id") or "") or {}).get("name"))
+        r.pop("ip_col", None)
+    return {"cameras": rows, "metafusion_only": extra}
+
+
+@router.post("/api/metafusion/cameras/sync")
+async def mf_sync(user=Depends(require(*ADMIN))):
+    import asyncio
+    await asyncio.to_thread(mf.sync_api, W())
+    return mf.status(W())
+
+
+@router.put("/api/metafusion/cameras/{excel_id}")
+async def mf_link(excel_id: str, body: dict, user=Depends(require(*ADMIN))):
+    """{mf_id} links (confirm / assign), {reject: true} rejects, {} clears the manual decision."""
+    if body.get("mf_id") and body["mf_id"] not in mf.mf_cameras():
+        raise HTTPException(400, "Unknown Pro model camera")
+    mf.set_link(excel_id, body.get("mf_id"), reject=bool(body.get("reject")), user=user)
+    mf.apply(W())
+    from ..engine import ops
+    ops.audit(W(), user, "metafusion.link", "camera", excel_id, None, {"mf_id": body.get("mf_id"), "reject": bool(body.get("reject"))})
+    return await mf_cams(user)
+
+
+@router.get("/api/metafusion/alerts")
+async def mf_alerts(limit: int = 200, type: str = None, camera: str = None, user=Depends(current_user)):
+    return mf.alerts(min(limit, 1000), type, camera)
+
+
+@router.get("/api/metafusion/alerts/{alert_id}/raw")
+async def mf_raw(alert_id: str, user=Depends(require(*ADMIN, "R1", "R3"))):
+    r = mf.raw(alert_id)
+    if not r:
+        raise HTTPException(404, "Alert not found")
+    p = r["payload"]
+    if isinstance(p, dict) and p.get("taskId") == "659baefa98110e3a0071bda7":   # face recognition: never names
+        p["objectLabel"] = "(hidden)"
+    if isinstance(p, dict) and p.get("camUri"):
+        p["camUri"] = mf._mask_uri(p["camUri"])
+    r.pop("source_ip", None)
+    return r
+
+
+@router.get("/api/metafusion/correlations")
+async def mf_corr(limit: int = 300, user=Depends(current_user)):
+    return mf.correlations(min(limit, 2000))
+
+
+@router.get("/api/metafusion/map")
+async def mf_map(user=Depends(current_user)):
+    return mf.map_data(W())
+
+
+@router.get("/api/metafusion/evidence/{alert_id}/{kind}")
+async def mf_evidence(alert_id: str, kind: str, user=Depends(current_user)):
+    key = {"image": "imageUrl", "frame": "frameUrl", "video": "videoUrl"}.get(kind)
+    r = mf.raw(alert_id)
+    if not key or not r or not (r["payload"] or {}).get(key):
+        raise HTTPException(404, "No such evidence")
+    import asyncio
+    try:
+        data, ct = await asyncio.to_thread(mf.evidence, r["payload"][key])
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except Exception:
+        raise HTTPException(502, "Evidence could not be fetched from the Pro model server")
+    return Response(data, media_type=ct, headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/api/metafusion/tasks")
+async def mf_tasks(user=Depends(current_user)):
+    sel = set(mf.tasks_selected())
+    return [{"id": k, "name": v[0], "twin_type": v[1], "selected": k in sel, "recommended": k in mf.RECOMMENDED} for k, v in mf.TASKS.items()]
+
+
+@router.put("/api/metafusion/tasks")
+async def mf_tasks_set(body: dict, user=Depends(require(*ADMIN))):
+    mf.set_tasks(body.get("tasks") or [], user)
+    return await mf_tasks(user)
+
+
+def _port(request: Request):
+    """The port this portal is served on (the internal one, not a proxy's)."""
+    return request.scope.get("server", (None, None))[1] or request.url.port
+
+
+@router.get("/api/metafusion/register/preview")
+async def mf_preview(request: Request, user=Depends(require(*ADMIN))):
+    port = _port(request)
+    body, missing = mf.registration_payload(mask=True, port=port)
+    c = mf.cfg()
+    how = mf.webhook_urls(port)[2]
+    return {"request": body, "cameras_without_uri": missing, "can_register": c["enabled"] == "live",
+            "webhook_path": mf.WEBHOOK_PATH, "webhook_from": how,
+            "mode": c["enabled"], "registration": mf.status(W()).get("registration")}
+
+
+@router.post("/api/metafusion/register")
+async def mf_register(request: Request, body: dict, user=Depends(require("R8"))):
+    if (body or {}).get("confirm") != "REGISTER":
+        raise HTTPException(400, "Type REGISTER to confirm")
+    import asyncio
+    try:
+        rec = await asyncio.to_thread(mf.register, user, _port(request))
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception:
+        raise HTTPException(502, "The Pro model server could not be reached")
+    from ..engine import ops
+    ops.audit(W(), user, "metafusion.register", "integration", "metafusion", None, {"status": rec["status"], "cameras": rec["cameras"]})
+    return rec
+
+
+@router.post("/api/metafusion/replay")
+async def mf_replay(body: dict, user=Depends(require(*ADMIN))):
+    """Replay stored Pro model alerts (a JSON list, e.g. the sandbox export) through the webhook path."""
+    items = body.get("alerts")
+    if not isinstance(items, list) or not items:
+        raise HTTPException(400, "Send {alerts: [...]} – a list of Pro model alert objects")
+    if (mf.state.get("replay") or {}).get("status") == "running":
+        raise HTTPException(409, "A replay is already running")
+    from ..engine import ops
+    ops.audit(W(), user, "metafusion.replay", "integration", "metafusion", None, {"alerts": len(items), "test_link": bool(body.get("test_link"))})
+    return mf.replay(W(), items[:5000], gap_s=float(body.get("gap_s") or 1.0), test_link=bool(body.get("test_link")), user=user)

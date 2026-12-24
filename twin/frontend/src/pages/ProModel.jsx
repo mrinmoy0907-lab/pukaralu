@@ -1,0 +1,192 @@
+import React, { useMemo, useRef, useState } from 'react'
+import { api, withToken } from '../api'
+import TwinMap from '../components/TwinMap'
+import Icon from '../components/Icon'
+import { AOI, heatData, heatPaint, zonesLive, zoneFill } from '../mapstyle'
+import { useAsync, useLive } from '../store'
+import { Badge, Card, Empty, Kpi, Modal, PageHead, Table, Tabs, useBusy } from '../components/ui'
+
+const LINK_COL = { linked: '#2ecc71', proposed: '#f39c12', unmatched: '#95a5a6', only: '#9b59b6' }
+const STATE = { linked: 'Linked', proposed: 'To confirm', unmatched: 'Not linked', 'metafusion-only': 'Pro model only' }
+const PRI_COL = { P1: '#e74c3c', P2: '#e67e22', P3: '#f1c40f', P4: '#3498db' }
+const BAND_COL = { Critical: '#c0392b', High: '#e67e22', Moderate: '#f1c40f', Normal: '#2ecc71' }
+const SRC_NAME = (s) => (s === 'Pro model' ? 'Pro model' : s?.startsWith('SIM') ? 'Simulated' : s ? 'Local models' : '—')
+const SRC = (s) => <Badge v={s === 'Pro model' ? 'OK' : s?.startsWith('SIM (') ? 'High' : 'Medium'}>{SRC_NAME(s)}</Badge>
+const when = (t) => (t ? t.replace('T', ' ').slice(0, 19) : '—')
+
+function LiveMap({ mapd }) {
+  const { state, layers: L } = useLive()
+  const [show, setShow] = useState({ heat: true, zones: true, cams: true, alerts: true, corr: true })
+  const [aoi, setAoi] = useState('AOI-1')
+  const layers = []
+  if (show.zones && L?.zones) layers.push({ id: 'mf-z', type: 'fill', data: zonesLive(L, state), paint: zoneFill(0.18) })
+  if (show.heat && state?.heat) layers.push({ id: 'mf-heat', type: 'heatmap', data: heatData(state.heat), paint: heatPaint })
+  if (mapd && show.corr) layers.push({ id: 'mf-corr', type: 'circle', data: { ...mapd.alerts, features: mapd.alerts.features.filter((f) => f.properties.cpi != null) },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'cpi'], 0, 8, 100, 34], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 2.5,
+      'circle-stroke-color': ['match', ['get', 'band'], 'Critical', BAND_COL.Critical, 'High', BAND_COL.High, 'Moderate', BAND_COL.Moderate, BAND_COL.Normal] },
+    tooltip: (p) => `<b>Correlated · CPI ${p.cpi} (${p.band})</b><br>${p.what} ${p.crowd ? '· ' + p.crowd + ' people' : ''}<br>${when(p.time)}` })
+  if (mapd && show.alerts) layers.push({ id: 'mf-al', type: 'circle', data: mapd.alerts,
+    paint: { 'circle-radius': ['match', ['get', 'priority'], 'P1', 8, 'P2', 7, 5], 'circle-color': ['match', ['get', 'priority'], 'P1', PRI_COL.P1, 'P2', PRI_COL.P2, 'P3', PRI_COL.P3, PRI_COL.P4], 'circle-opacity': 0.85, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1,
+      'circle-translate': [10, -10] },
+    tooltip: (p) => `<b>${p.what}</b> · ${p.priority}${p.test ? ' · TEST' : ''}<br>${p.crowd ? p.crowd + ' people · ' + p.status : ''}<br>${when(p.time)}` })
+  if (mapd && show.cams) layers.push({ id: 'mf-cam', type: 'circle', data: mapd.cameras,
+    paint: { 'circle-radius': 7, 'circle-color': ['match', ['get', 'state'], 'linked', LINK_COL.linked, 'proposed', LINK_COL.proposed, 'metafusion-only', LINK_COL.only, LINK_COL.unmatched], 'circle-stroke-color': ['case', ['get', 'tampered'], '#e74c3c', '#111'], 'circle-stroke-width': 2.5 },
+    tooltip: (p) => `<b>${p.name}</b><br>${STATE[p.state] || p.state}${p.test ? ' (TEST)' : ''}<br>${SRC_NAME(p.source)} · ${p.count} people · ${p.density}/m²` })
+  return (
+    <Card title="Live map" flush right={<span className="seg">{['AOI-1', 'AOI-2'].map((k) => <button key={k} className={aoi === k ? 'on' : ''} onClick={() => setAoi(k)}>{k === 'AOI-1' ? 'Pushkar Ghat' : 'Kovvur'}</button>)}</span>}>
+      <div className="area-legend">
+        {[['cams', 'Cameras'], ['alerts', 'Pro model alerts'], ['corr', 'Correlated risk'], ['heat', 'Crowd heatmap'], ['zones', 'Zone bands']].map(([k, l]) =>
+          <label key={k} style={{ cursor: 'pointer' }}><input type="checkbox" checked={show[k]} onChange={() => setShow({ ...show, [k]: !show[k] })} /> {l}</label>)}
+        <span><i style={{ background: LINK_COL.linked }} />Linked</span><span><i style={{ background: LINK_COL.proposed }} />To confirm</span><span><i style={{ background: LINK_COL.unmatched }} />Not linked</span><span><i style={{ background: LINK_COL.only }} />Pro model only</span>
+      </div>
+      <TwinMap center={AOI[aoi].center} zoom={AOI[aoi].zoom} flyTo={AOI[aoi]} style={{ minHeight: 560 }} layers={layers} />
+    </Card>
+  )
+}
+
+function Cameras({ data, reload }) {
+  const [busy, run] = useBusy()
+  const [assign, setAssign] = useState(null)
+  if (!data) return <div className="muted">Loading…</div>
+  const set = (row, body) => run(() => api.put(`/api/metafusion/cameras/${encodeURIComponent(row.id)}`, body).then(reload))
+  const mfOpts = [...data.cameras.filter((r) => r.mf_id).map((r) => ({ id: r.mf_id, label: r.mf_label })), ...data.metafusion_only.map((e) => ({ id: e.mf_id, label: e.label }))]
+  return (
+    <>
+      <Card title={`Cameras – ${data.cameras.length}`} flush right={<button className="sm" disabled={busy} onClick={() => run(() => api.post('/api/metafusion/cameras/sync').then(reload))}><Icon name="refresh" size={14} />Sync cameras</button>}>
+        <Table rows={data.cameras} rowKey={(r) => r.id} maxHeight={520} cols={[
+          { h: '#', k: 'sr', r: (r) => r.sr ?? '' },
+          { h: 'Camera', k: 'n', r: (r) => <><b>{r.name}</b><div className="muted" style={{ fontSize: 11 }}>{r.type || ''} · {r.lat?.toFixed(5)}, {r.lon?.toFixed(5)}{r.zone ? ' · ' + r.zone : ''}</div></> },
+          { h: 'Pro model camera', k: 'm', r: (r) => (r.mf_id ? <><b>{r.mf_label}</b><div className="muted mono" style={{ fontSize: 11 }}>{r.mf_id.slice(0, 13)}… · {r.mf_group || ''} · {r.mf_uri}</div></> : '—') },
+          { h: 'Link', k: 's', r: (r) => <><Badge v={r.state === 'linked' ? 'OK' : r.state === 'proposed' ? 'High' : 'Medium'}>{STATE[r.state] || r.state}{r.test ? ' · TEST' : ''}</Badge><div className="muted" style={{ fontSize: 11 }}>{r.method || ''}{r.distance_m != null ? ` · ${r.distance_m} m` : ''}</div>{r.note && <div style={{ fontSize: 11, color: 'var(--high)' }}>{r.note}</div>}</> },
+          { h: 'Now', k: 'src', r: (r) => <>{SRC(r.source)}<div className="muted" style={{ fontSize: 11 }}>{r.count} people · {r.density}/m²{r.sim_shadow != null && r.source === 'Pro model' ? ` · simulated ${r.sim_shadow}` : ''}</div></> },
+          { h: '', k: 'a', r: (r) => <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
+            {r.state === 'proposed' && <button className="sm" disabled={busy} onClick={() => set(r, { mf_id: r.mf_id })}>Confirm</button>}
+            {r.state !== 'unmatched' && <button className="sm" disabled={busy} onClick={() => set(r, { reject: true })}>Reject</button>}
+            <button className="sm" disabled={busy} onClick={() => setAssign(r)}>Assign…</button>
+            {r.method?.startsWith('manual') || r.note === 'link rejected by admin' ? <button className="sm" disabled={busy} onClick={() => set(r, {})}>Auto</button> : null}
+          </div> }]} />
+      </Card>
+      {data.metafusion_only.length > 0 && <Card title="Pro model only" flush>
+        <Table rows={data.metafusion_only} rowKey={(r) => r.mf_id} cols={[{ h: 'Camera', k: 'l', r: (r) => <b>{r.label}</b> }, { h: 'ID', k: 'i', r: (r) => <span className="mono">{r.mf_id}</span> }, { h: 'Group', k: 'g', r: (r) => r.group || '—' }, { h: 'Position', k: 'p', r: (r) => (r.lat != null ? `${(+r.lat).toFixed(5)}, ${(+r.lon).toFixed(5)}` : '—') }]} />
+      </Card>}
+      {assign && <Modal title={`Link "${assign.name}"`} onClose={() => setAssign(null)} actions={<button onClick={() => setAssign(null)}>Close</button>}>
+        {mfOpts.length ? mfOpts.map((o) => <button key={o.id} className="sm" style={{ margin: 3 }} onClick={() => { set(assign, { mf_id: o.id }); setAssign(null) }}>{o.label} <span className="muted mono">{o.id.slice(0, 8)}</span></button>) : <Empty>No Pro model cameras yet</Empty>}
+      </Modal>}
+    </>
+  )
+}
+
+function Alerts() {
+  const al = useAsync(() => api.get('/api/metafusion/alerts?limit=300'), [], 5000).data
+  const [sel, setSel] = useState(null)
+  const raw = useAsync(() => (sel ? api.get(`/api/metafusion/alerts/${sel.alert_id}/raw`) : Promise.resolve(null)), [sel?.alert_id]).data
+  if (!al) return <div className="muted">Loading…</div>
+  return (
+    <div className="grid" style={{ gridTemplateColumns: sel ? 'minmax(0, 3fr) minmax(320px, 2fr)' : '1fr', gap: 14 }}>
+      <Card title={`Alerts (${al.length})`} flush>
+        <Table rows={al} rowKey={(r) => r.alert_id} maxHeight={640} onRow={setSel} selected={sel?.alert_id} empty="No alerts yet" cols={[
+          { h: 'Time (IST)', k: 't', r: (r) => <span className="mono" style={{ fontSize: 12 }}>{when(r.ts_ist)}</span> },
+          { h: 'Analytic', k: 'e', r: (r) => <><b>{r.mf_event_type}</b>{r.test ? <div className="muted" style={{ fontSize: 11 }}>TEST</div> : null}</> },
+          { h: 'Pri', k: 'p', r: (r) => <b style={{ color: PRI_COL[r.priority] }}>{r.priority}</b> },
+          { h: 'Camera', k: 'c', r: (r) => (r.twin_camera_id ? r.twin_camera_id : <span style={{ color: 'var(--high)' }}>not linked</span>) },
+          { h: 'Crowd', k: 'n', r: (r) => (r.crowd_estimate != null ? <>{r.crowd_estimate}{r.threshold ? ` / ${r.threshold}` : ''} <span className="muted">{r.crowd_status}</span></> : '—') },
+          { h: 'Correlated risk', k: 'r', r: (r) => (r.correlation ? <b style={{ color: BAND_COL[r.correlation.band] }}>{r.correlation.cpi} {r.correlation.band}</b> : '—') },
+          { h: 'Twin alert', k: 'a', r: (r) => r.twin_alert_id || '—' }]} />
+      </Card>
+      {sel && <Card title={sel.mf_event_type} right={<button className="iconbtn" onClick={() => setSel(null)}><Icon name="close" size={14} /></button>}>
+        {sel.evidence?.includes('f') && <img alt="Evidence frame" src={withToken(`/api/metafusion/evidence/${sel.alert_id}/frame`)} style={{ width: '100%', borderRadius: 6, background: '#111', minHeight: 60 }} onError={(e) => { e.currentTarget.replaceWith(Object.assign(document.createElement('div'), { className: 'muted', textContent: 'Frame not available' })) }} />}
+        {sel.correlation && <>
+          <h4 style={{ margin: '10px 0 4px' }}>Pro model vs simulated</h4>
+          <Table rows={[
+            { k: 'People in view', a: sel.correlation.obs_count, b: sel.correlation.sim_count != null ? Math.round(sel.correlation.sim_count) : '—' },
+            { k: 'People per m²', a: sel.correlation.obs_density, b: sel.correlation.sim_density ?? '—' },
+            { k: 'Zone now / in 30 min', a: sel.correlation.zone_density, b: sel.correlation.forecast30 ?? '—' },
+            { k: 'Deviation from simulated', a: sel.correlation.deviation_pct != null ? sel.correlation.deviation_pct + ' %' : '—', b: '' },
+            { k: 'Region limit used', a: sel.correlation.threshold_pressure != null ? Math.round(sel.correlation.threshold_pressure * 100) + ' %' : '—', b: '' },
+            { k: 'Crowd pressure index', a: <b style={{ color: BAND_COL[sel.correlation.band] }}>{sel.correlation.cpi} · {sel.correlation.band}</b>, b: '' }]} rowKey={(r) => r.k}
+            cols={[{ h: '', k: 'k', r: (r) => r.k }, { h: 'Pro model', k: 'a', r: (r) => r.a }, { h: 'Simulated', k: 'b', r: (r) => r.b }]} />
+        </>}
+        <h4 style={{ margin: '10px 0 4px' }}>Original alert</h4>
+        <pre className="mono" style={{ fontSize: 11, maxHeight: 300, overflow: 'auto', background: 'var(--panel-2)', padding: 8, borderRadius: 6 }}>{raw ? JSON.stringify(raw.payload, null, 1) : '…'}</pre>
+        {raw && <div className="muted" style={{ fontSize: 11 }}>{when(raw.received_at)} UTC · {raw.delivery_count}×</div>}
+      </Card>}
+    </div>
+  )
+}
+
+function Setup({ st, reload }) {
+  const tasks = useAsync(() => api.get('/api/metafusion/tasks'), [])
+  const prev = useAsync(() => api.get('/api/metafusion/register/preview'), [st?.linked])
+  const [busy, run] = useBusy()
+  const [confirm, setConfirm] = useState('')
+  const [msg, setMsg] = useState(null)
+  const file = useRef()
+  const [testLink, setTestLink] = useState(true)
+  const sel = new Set((tasks.data || []).filter((t) => t.selected).map((t) => t.id))
+  const toggle = (id) => { const s = new Set(sel); s.has(id) ? s.delete(id) : s.add(id); run(() => api.put('/api/metafusion/tasks', { tasks: [...s] }).then(() => { tasks.reload(); prev.reload() })) }
+  const replay = (f) => f && f.text().then((t) => {
+    let js
+    try { js = JSON.parse(t) } catch { setMsg('That file is not JSON.'); return }
+    const alerts = Array.isArray(js) ? js : js.alerts || js.data || []
+    run(() => api.post('/api/metafusion/replay', { alerts, test_link: testLink, gap_s: 0.4 }).then((r) => { setMsg(`Replaying ${r.total} alerts…`); reload() }))
+  })
+  const p = prev.data
+  return (
+    <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 14 }}>
+      <Card title="Analytics" flush>
+        <Table rows={tasks.data || []} rowKey={(r) => r.id} maxHeight={520} cols={[
+          { h: '', k: 's', r: (r) => <input type="checkbox" checked={sel.has(r.id)} disabled={busy} onChange={() => toggle(r.id)} /> },
+          { h: 'Analytic', k: 'n', r: (r) => <><b>{r.name}</b></> },
+          { h: 'Type', k: 't', r: (r) => <span className="mono" style={{ fontSize: 12 }}>{r.twin_type}</span> }]} />
+      </Card>
+      <div className="col" style={{ gap: 14 }}>
+        <Card title="Registration">
+          {p ? <>
+            {p.cameras_without_uri?.length ? <div style={{ fontSize: 12, color: 'var(--high)' }}>{p.cameras_without_uri.length} camera(s) without stream address</div> : null}
+            <div style={{ fontSize: 13, margin: '6px 0' }}>Webhook: <span className="mono">{p.request.pushURL}</span></div>
+            <pre className="mono" style={{ fontSize: 11, maxHeight: 220, overflow: 'auto', background: 'var(--panel-2)', padding: 8, borderRadius: 6 }}>{JSON.stringify({ ...p.request, cameras: `${p.request.cameras.length} cameras × ${p.request.cameras[0]?.tasks?.length || 0} analytics` }, null, 1)}</pre>
+            {p.registration && <div style={{ fontSize: 13, margin: '6px 0' }}>Last registration: <b>{p.registration.status === 200 ? 'registered' : 'failed (' + p.registration.status + ')'}</b> · {p.registration.cameras} cameras · {when(p.registration.at)} UTC</div>}
+            {p.can_register ? <div className="row" style={{ gap: 6 }}>
+              <input placeholder="Type REGISTER" value={confirm} onChange={(e) => setConfirm(e.target.value)} style={{ width: 160 }} />
+              <button className="primary" disabled={busy || confirm !== 'REGISTER'} onClick={() => run(() => api.post('/api/metafusion/register', { confirm }).then((r) => { setMsg(r.status === 200 ? 'Registered' : `Registration failed (${r.status}): ${r.message}`); setConfirm(''); prev.reload(); reload() }))}>Register</button>
+            </div> : <Badge v="Medium">Registration off ({p.mode})</Badge>}
+          </> : 'Loading…'}
+        </Card>
+        <Card title="Replay alerts">
+          <label style={{ fontSize: 13 }}><input type="checkbox" checked={testLink} onChange={() => setTestLink(!testLink)} /> Pair unknown cameras with unlinked cameras (TEST)</label>
+          <div className="row" style={{ gap: 6, marginTop: 6 }}>
+            <input ref={file} type="file" accept=".json,application/json" onChange={(e) => replay(e.target.files[0])} />
+          </div>
+          {st?.replay && <div style={{ fontSize: 13, marginTop: 6 }}>Replay {st.replay.status}: {st.replay.done} / {st.replay.total} · {st.replay.accepted} accepted · {st.replay.duplicates} already received · {st.replay.rejected} rejected</div>}
+        </Card>
+        {msg && <div className="banner">{msg}</div>}
+      </div>
+    </div>
+  )
+}
+
+export default function ProModel() {
+  const s = useAsync(() => api.get('/api/metafusion/status'), [], 4000)
+  const cams = useAsync(() => api.get('/api/metafusion/cameras'), [], 8000)
+  const mapd = useAsync(() => api.get('/api/metafusion/map'), [], 5000).data
+  const [tab, setTab] = useState('map')
+  const st = s.data
+  const reload = () => { s.reload(); cams.reload() }
+  return (
+    <div className="page">
+      <PageHead title="Pro Model" tag="camera analytics" />
+      {st && <div className="kpis">
+        <Kpi label="Connection" value={st.mode === 'off' ? 'Off' : st.camera_api_ok ? 'Connected' : st.configured ? 'Not reachable' : 'Not set up'} color={st.camera_api_ok ? 'var(--ok)' : 'var(--high)'} sub={`${st.mode} · sync ${when(st.last_sync).slice(11) || '—'}`} />
+        <Kpi label="Cameras linked" value={`${st.linked} / ${st.excel_cameras}`} sub={`${st.proposed} to confirm · ${st.unmatched} not linked · ${st.metafusion_only} Pro model only`} />
+        <Kpi label="Live now" value={st.fed_now} sub="cameras" color="var(--ok)" />
+        <Kpi label="Alerts received" value={st.alerts.accepted} sub={`${st.alerts.rejected} rejected · ${st.alerts.unplaced} not linked`} />
+        <Kpi label="Last alert" value={st.last_alert ? when(st.last_alert).slice(11) : '—'} />
+      </div>}
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'map', label: 'Live map' }, { id: 'cams', label: 'Cameras' }, { id: 'alerts', label: 'Alerts' }, { id: 'setup', label: 'Set-up' }]} />
+      {tab === 'map' && <LiveMap mapd={mapd} />}
+      {tab === 'cams' && <Cameras data={cams.data} reload={reload} />}
+      {tab === 'alerts' && <Alerts />}
+      {tab === 'setup' && <Setup st={st} reload={reload} />}
+    </div>
+  )
+}

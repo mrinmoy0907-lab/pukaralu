@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User Journeys</title>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--panel2:#eef2f8;--text:#16202e;--muted:#5d6b7e;--line:#d9e0ea;--accent:#1f5fbf;--ok:#1e9e62;--warn:#d68910;--crit:#c0392b;--teal:#13867a;--orange:#e67e22;
+  --shadow:0 1px 2px rgba(16,32,60,.06),0 6px 18px rgba(16,32,60,.08)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1520;--panel:#172131;--panel2:#1e2a3d;--text:#e6ecf5;--muted:#9aa8bb;--line:#2a3850;--accent:#5b9cff;--ok:#3ccf8e;--warn:#f2b84b;--crit:#ff6b5e;--teal:#3cc7b5;--orange:#f0a050;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#0f1520;--panel:#172131;--panel2:#1e2a3d;--text:#e6ecf5;--muted:#9aa8bb;--line:#2a3850;--accent:#5b9cff;--ok:#3ccf8e;--warn:#f2b84b;--crit:#ff6b5e;--teal:#3cc7b5;--orange:#f0a050}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1260px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:24px;margin:0 0 4px} h2{font-size:18px;margin:0 0 8px} .muted{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel),var(--panel2));color:var(--text);padding:8px 14px;border-radius:10px;cursor:pointer;font:inherit;box-shadow:0 2px 0 var(--line),0 4px 10px rgba(16,32,60,.08)}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;transform:translateY(1px);box-shadow:inset 0 2px 4px rgba(0,0,0,.2)}
+/* system flow */
+.sys{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;align-items:stretch}
+.sys .n{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:10px;font-size:13px}
+.sys .n b{display:block;font-size:13.5px;margin-bottom:2px}
+.sys .n:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:12px;height:2px;background:var(--accent)}
+.sys .n .pk{position:absolute;right:-12px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pk 1.4s linear infinite}
+@keyframes pk{from{transform:translateX(0)}to{transform:translateX(12px)}}
+@media(max-width:900px){.sys{grid-template-columns:1fr 1fr}.sys .n::after,.sys .n .pk{display:none}}
+/* journey */
+.jgrid{display:grid;grid-template-columns:330px 1fr;gap:16px}
+@media(max-width:980px){.jgrid{grid-template-columns:1fr}}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:640px;overflow:auto}
+.steps li{display:flex;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;transition:all .25s}
+.steps li .k{width:24px;height:24px;flex:0 0 24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--panel2);border:1px solid var(--line)}
+.steps li.done .k{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps li.cur{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.steps li.cur .k{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps li .t{font-weight:600;font-size:13.5px}.steps li .s{font-size:12px;color:var(--muted)}
+.ctrl{display:flex;gap:8px;align-items:center;margin:10px 0 0}
+.ctrl button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}
+.ctrl .bar{flex:1;height:4px;border-radius:4px;background:var(--panel2);overflow:hidden}.ctrl .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+/* mock screen */
+.screen{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel2);overflow:hidden;aspect-ratio:16/10;min-height:360px}
+.screen .r{position:absolute;border:1px solid var(--line);border-radius:7px;background:var(--panel);display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;color:var(--muted);padding:3px;transition:all .35s;overflow:hidden}
+.screen .r.map{background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 18%,var(--panel)),color-mix(in srgb,var(--accent) 14%,var(--panel)))}
+.screen .r.hl{border:2px solid var(--accent);color:var(--text);font-weight:700;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent);z-index:3;background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.screen .r.btn{background:var(--accent);color:#fff;border-color:var(--accent)}
+.screen .r.alert{background:color-mix(in srgb,var(--crit) 16%,var(--panel));color:var(--crit)}
+.screen .r.hide{opacity:0;transform:scale(.96);pointer-events:none}
+.cursor{position:absolute;width:22px;height:22px;z-index:5;transition:left .7s cubic-bezier(.4,1.3,.5,1),top .7s cubic-bezier(.4,1.3,.5,1);pointer-events:none}
+.cursor svg{filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.ripple{position:absolute;width:40px;height:40px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid var(--accent);opacity:0;z-index:4;pointer-events:none}
+.ripple.go{animation:rp .8s ease-out}
+@keyframes rp{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:scale(1.5)}}
+.flowline{position:absolute;height:3px;background:repeating-linear-gradient(90deg,var(--crit) 0 8px,transparent 8px 14px);animation:dash 1s linear infinite;z-index:2}
+@keyframes dash{to{background-position:28px 0}}
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+@media(max-width:700px){.info{grid-template-columns:1fr}}
+.info .b{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel)}
+.info .h{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+.info ul{margin:0;padding-left:18px;font-size:13px}
+.stage{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.05em;color:#fff;background:var(--accent);border-radius:6px;padding:1px 7px;margin-right:6px}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:1px 9px;font-size:12px;margin:2px 4px 2px 0}
+.themebtn{float:right;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:4px 9px;cursor:pointer}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button class="themebtn" id="theme" aria-label="Toggle theme">◐</button>
+  <h1>User journeys – click by click</h1>
+  <div class="muted">How an operator works M0, M1 and M2 from the first signal to a closed task. Pick a scenario; the steps play on their own or click any step.</div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>One system flow behind every scenario</h2>
+    <div class="sys">
+      <div class="n"><b>Feeds</b>CCTV · gates · parking · NH counts · shuttle GPS · rain · dam · river gauge<span class="pk"></span></div>
+      <div class="n"><b>Twin</b>corridor chain model, every 30 s · river and flood model<span class="pk"></span></div>
+      <div class="n"><b>Scenario engine</b>M0 bottlenecks · M1 forecast + evacuation · M2 queue + playbook<span class="pk"></span></div>
+      <div class="n"><b>Process rail</b>DETECT → CONNECT → FORESEE → AI ENGINE → ENABLE → ACT<span class="pk"></span></div>
+      <div class="n"><b>Tasks</b>to Police, Traffic, APSRTC, DMC, 108 – acknowledge, act, close<span class="pk"></span></div>
+      <div class="n"><b>Feedback</b>actions change the twin (holds, releases, re-routes) – the rail updates</div>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="jgrid">
+    <div class="card">
+      <ol class="steps" id="steps"></ol>
+      <div class="ctrl"><button id="prev">‹</button><button id="play">❚❚</button><button id="next">›</button><div class="bar"><i id="bar"></i></div></div>
+    </div>
+    <div>
+      <div class="screen" id="screen"></div>
+      <div class="info">
+        <div class="b"><div class="h">You click</div><div id="iClick"></div></div>
+        <div class="b"><div class="h">The system does</div><ul id="iDo"></ul></div>
+        <div class="b"><div class="h">Who / what you see</div><ul id="iSee"></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* screen regions: [id, label, x%, y%, w%, h%, class] */
+const BASE = [
+  ['nav','Menu',0,0,13,100],['title','Page title · SIM',14,1,52,7],['kpis','KPIs',14,10,85,10],
+  ['r1','1 DETECT',14,22,13.6,11],['r2','2 CONNECT',28.2,22,13.6,11],['r3','3 FORESEE',42.4,22,13.6,11],['r4','4 AI ENGINE',56.6,22,13.6,11],['r5','5 ENABLE',70.8,22,13.6,11],['r6','6 ACT',85,22,14,11],
+  ['map','Map',14,35,49,63,'map'],['right','Tables',64,35,35,63],
+];
+const EXTRA = {
+  M0: [['tabs','Live status · Bottlenecks · Time to fill · Walking routes',64.5,36,34,7],['row','Bottleneck row: load · full in · action',64.5,45,34,8],['send','Send task',88,54,10,6,'btn'],
+       ['drawer','Task: acknowledge → act → close',64,35,35,63],['hlmap','highlighted cell',30,55,14,6],['legend','Legend –',15,36,13,14]],
+  M1: [['inputs','Hydro-met inputs + Start',64.5,36,34,22],['grid','River grid: depth from dam to ghats',16,58,45,10,'map'],['slider','▶ time slider · Dam → ghats',15,36,16,12],
+       ['plan','Ghats: last way out · start by · margin',64.5,59,34,18],['routes','evacuation routes',40,44,18,8],['alertpop','Flood alert → DMC',75,3,24,6,'alert'],['tasks','Tasks per department',64.5,78,34,19]],
+  M2: [['type','Breakdown | Accident',64.5,36,34,7],['gps','From shuttle GPS',64.5,44,16,6,'btn'],['start','Start',82,44,10,6,'btn'],['site','incident site',36,52,8,8],
+       ['callout','Queue reaches OP gate · Order recommended',15,36,22,16],['rec','Order recommended steps',16,46,18,5,'btn'],['play','Playbook: steps · with / without',64.5,52,34,25],['alertpop','Incident → Traffic Police',75,3,24,6,'alert'],['queue','',22,70,30,0]],
+};
+const J = {
+  M0: { name: 'M0 · Baseline Snanam day', steps: [
+    { t:'Open M0 – Baseline Snanam Day', s:'POC Scenarios ▸ M0', target:'nav', show:[], click:'Menu ▸ <b>M0 · Baseline Snanam Day</b>',
+      do:['Corridor map fits NH → OP → shuttle → IP → walking routes → ghats','Every bus, parking fill and walking cell is drawn live (30 s)'], see:['ICCC operator','KPIs: pilgrims in the chain, OP %, shuttles, door-to-door time'] },
+    { t:'Read the process rail', s:'DETECT shows act / watch counts', target:'r1', show:[], click:'Nothing – read <span class="stage">DETECT</span>',
+      do:['Ranks every route, lot, holding area and ghat by load against safe capacity','Highlights the step that needs you (pulsing “Next”)'], see:['“2 act · 3 watch”','Highest load and where it is'] },
+    { t:'Open Bottlenecks', s:'rail button or tab', target:'tabs', show:['tabs'], click:'<b>Bottlenecks</b>',
+      do:['Ranked list: load bar, now, full in, recommended action, owning department'], see:['Act / Watch / Normal counts at the top of the table'] },
+    { t:'Click a bottleneck row', s:'map flies to it', target:'row', show:['tabs','row','hlmap'], click:'Row <b>River crossing footway</b>',
+      do:['Map zooms to the place and outlines it in yellow','Trend + next 3 h forecast for that place below the map'], see:['Density, width, flow / capacity','“Whole corridor” button to zoom back'] },
+    { t:'Send the task', s:'ENABLE → department', target:'send', show:['tabs','row','send','hlmap'], click:'<b>Send task</b> (or rail <span class="stage">ENABLE</span> “Send task to Police”)',
+      do:['Creates a task with the recommended action, location, severity and “full in” time','Routes it to the owning department; writes the audit trail'], see:['Task id and status appear in the row and in <span class="stage">ACT</span>'] },
+    { t:'Follow the task', s:'no need to switch user', target:'drawer', show:['drawer'], click:'<b>Task AL-…</b> in the row',
+      do:['Task drawer opens here: acknowledge, assign, respond, resolve, close','The department sees the same task in its Alerts & Tasks inbox'], see:['Timeline with who did what and when'] },
+    { t:'Condition clears', s:'twin closes the loop', target:'r6', show:[], click:'Nothing – watch <span class="stage">ACT</span>',
+      do:['When load falls below the limit the task resolves on the corridor model','Rail returns to “no action pending”'], see:['Task closed with time stamps'] },
+  ]},
+  M1: { name: 'M1 · Ghat flood & 60-min evacuation', steps: [
+    { t:'Enter hydro-met inputs at T−120', s:'rain · dam · releases', target:'inputs', show:['inputs'], click:'Fields in <b>Hydro-met inputs</b>',
+      do:['Rainfall (mm/h, hours), Polavaram storage %, catchment wetness, release steps (cusecs)'], see:['DMC / WRD inputs','Calibration chart: 2026 flood at Godavari Bridge gauge'] },
+    { t:'Start the flood scenario', s:'forecast runs', target:'inputs', show:['inputs','alertpop'], click:'<b>Start flood scenario</b>',
+      do:['Runoff → dam → river routing → stage at each ghat, 20 runs (P10 / P50 / P90)','Evacuation planner finds the latest safe start per ghat','Flood alert raised to the Disaster Management Cell'], see:['KPIs: river now, forecast peak, start evacuation, “everyone out?”'] },
+    { t:'Acknowledge the flood alert', s:'CONNECT', target:'r2', show:['alertpop'], click:'Rail <span class="stage">CONNECT</span> ▸ <b>Acknowledge flood alert</b>',
+      do:['Escalation timer stops; alert owned by DMC','Rail moves to ENABLE'], see:['People on the ghats now','Alert status: acknowledged'] },
+    { t:'Play the flood on the map', s:'Dam → ghats', target:'slider', show:['slider','grid'], click:'Rail <span class="stage">FORESEE</span> ▸ <b>Play flood on map</b>',
+      do:['Map switches to Dam → ghats','Godavari cut into 400 m cells coloured by depth; arrows flow downstream','Slider runs T+0 → T+480; ghat steps turn blue as they go under'], see:['Hover a cell: km below dam, cusecs, depth','Dam marker: outflow and storage'] },
+    { t:'Check the plan per ghat', s:'last way out · margin', target:'plan', show:['plan','routes'], click:'<b>Ghats</b> view and the <b>Ghats – last way out</b> table',
+      do:['Evacuation routes drawn ghat → holding area (green on time, red short)','Each ghat: people, exit width, clear-in, start-by, margin'], see:['Upstream pauses with time and owner'] },
+    { t:'Change an input live (optional)', s:'probe: does the plan change?', target:'inputs', show:['inputs'], click:'Change <b>dam release</b> ▸ <b>Apply</b>',
+      do:['Forecast, flooded steps, evacuation start and pauses recomputed at once'], see:['KPI “Start evacuation” moves'] },
+    { t:'Approve the evacuation plan', s:'ENABLE', target:'r5', show:['routes','tasks'], click:'Rail <span class="stage">ENABLE</span> ▸ <b>Approve evacuation plan</b>',
+      do:['Plan locked and executed on the twin at the planned times','Tasks to Police (gates, holding), Traffic (IP hold, NH VMS), APSRTC (shuttle hold)'], see:['Commander’s name and time on the plan'] },
+    { t:'Watch the ghats empty', s:'ACT', target:'r6', show:['routes','tasks'], click:'Nothing – watch <span class="stage">ACT</span>',
+      do:['Each pause marked due → done; ghat markers turn amber (clearing) → green (clear)','People-on-ghats chart falls before the water arrives'], see:['“3 / 3 ghats clear”'] },
+    { t:'End the scenario', s:'audit kept', target:'r6', show:['tasks'], click:'Rail <span class="stage">ACT</span> ▸ <b>End scenario</b>',
+      do:['Controls released; open tasks resolved; full audit trail kept'], see:['Replay & Debrief can play it back'] },
+  ]},
+  M2: { name: 'M2 · Shuttle incident on the route', steps: [
+    { t:'Choose the incident type', s:'breakdown or accident', target:'type', show:['type'], click:'<b>Breakdown – 1 lane</b> or <b>Accident – 2 lanes</b>',
+      do:['Sets lanes blocked and clearance time (≈25 / 45 min)'], see:['Traffic-police playbook P1 – P6'] },
+    { t:'Take the location from GPS', s:'or click the route / a bus', target:'gps', show:['type','gps','site'], click:'<b>From shuttle GPS</b>',
+      do:['Picks the stopped bus from the live AVL feed and snaps it to the route','Within 200 m of J0 / J1 / J2 → signalised junction, else mid-block'], see:['Site, chainage from OP, control type, bus number'] },
+    { t:'Start', s:'DETECT', target:'start', show:['type','gps','start','site','alertpop','queue'], click:'<b>Start</b>',
+      do:['Incident alert to Traffic Police','Queue model runs every 30 s; shuttles slowed in the corridor model'], see:['Red queue drawn behind the site, white ring = back of the queue'] },
+    { t:'Acknowledge the incident', s:'CONNECT', target:'r2', show:['site','alertpop','queue'], click:'Rail <span class="stage">CONNECT</span> ▸ <b>Acknowledge incident</b>',
+      do:['Alert owned; knock-on shown: buses held, OP boarding queue'], see:['Buses held at the site'] },
+    { t:'Read where the queue goes', s:'FORESEE', target:'callout', show:['site','callout','queue'], click:'Nothing – read the map box',
+      do:['“Queue reaches the OP gate at T+4” – the red area behind the site','Recommended steps found by testing every combination'], see:['Recommended steps with department','After: spillback avoided, normal at T+…'] },
+    { t:'Order the recommended steps', s:'ENABLE – this is what clears the red', target:'rec', show:['site','callout','rec','queue'], click:'<b>Order recommended steps</b>',
+      do:['Steps ordered (e.g. P1 cones + shoulder, P5 re-route on the chosen detour, P6 hold NH inflow)','Tasks to Traffic Police, APSRTC, 108; queue model re-runs','Red queue shortens on the map'], see:['Playbook rows marked “recommended” / ordered'] },
+    { t:'Fine-tune in the playbook', s:'with / without', target:'play', show:['site','play','queue'], click:'Tick / untick a step',
+      do:['Re-runs with and without each step: peak queue, back to normal, OP gate'], see:['What each step saves'] },
+    { t:'Close the incident', s:'ACT', target:'r6', show:['site'], click:'Rail <span class="stage">ACT</span> ▸ <b>Close incident</b>',
+      do:['Lanes reopened; held buses released; tasks resolved; audit kept'], see:['Site back to normal'] },
+  ]},
+};
+let sc='M0', i=0, playing=true, t0=Date.now(); const DUR=4200;
+const $=(s)=>document.querySelector(s);
+$('#tabs').innerHTML=Object.entries(J).map(([k,v])=>`<button data-k="${k}">${v.name}</button>`).join('');
+$('#tabs').onclick=(e)=>{const b=e.target.closest('button'); if(!b) return; sc=b.dataset.k; i=0; t0=Date.now(); render()};
+function regions(){ return [...BASE, ...(EXTRA[sc]||[])] }
+function render(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===sc));
+  const st=J[sc].steps;
+  $('#steps').innerHTML=st.map((s,k)=>`<li data-i="${k}" class="${k<i?'done':k===i?'cur':''}"><span class="k">${k<i?'✓':k+1}</span><div><div class="t">${s.t}</div><div class="s">${s.s}</div></div></li>`).join('');
+  document.querySelectorAll('#steps li').forEach(li=>li.onclick=()=>{i=+li.dataset.i; t0=Date.now(); render()});
+  const cur=st[i], extraIds=new Set((EXTRA[sc]||[]).map(r=>r[0]));
+  const scr=$('#screen');
+  scr.innerHTML=regions().map(([id,l,x,y,w,h,c])=>{
+    if(id==='queue') return `<div class="flowline ${cur.show.includes('queue')?'':'hide'}" style="left:${x}%;top:${y}%;width:${w}%"></div>`;
+    const hidden=extraIds.has(id)&&!cur.show.includes(id)&&cur.target!==id;
+    return `<div class="r ${c||''} ${cur.target===id?'hl':''} ${hidden?'hide':''}" data-id="${id}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${l}</div>`}).join('')
+    +`<div class="ripple" id="rip"></div><div class="cursor" id="cur"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#fff" stroke="#111" stroke-width="1.5"/></svg></div>`;
+  const tg=regions().find(r=>r[0]===cur.target)||BASE[0];
+  const c=$('#cur'), rp=$('#rip');
+  c.style.left='50%'; c.style.top='92%';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const cx=tg[2]+tg[4]/2, cy=tg[3]+Math.min(tg[5]/2,6);
+    c.style.left=cx+'%'; c.style.top=cy+'%';
+    setTimeout(()=>{rp.style.left=cx+'%'; rp.style.top=cy+'%'; rp.classList.remove('go'); void rp.offsetWidth; rp.classList.add('go')},750);
+  }));
+  $('#iClick').innerHTML=cur.click;
+  $('#iDo').innerHTML=cur.do.map(x=>`<li>${x}</li>`).join('');
+  $('#iSee').innerHTML=cur.see.map(x=>`<li>${x}</li>`).join('');
+}
+$('#prev').onclick=()=>{i=Math.max(0,i-1); t0=Date.now(); render()};
+$('#next').onclick=()=>{i=Math.min(J[sc].steps.length-1,i+1); t0=Date.now(); render()};
+$('#play').onclick=()=>{playing=!playing; $('#play').textContent=playing?'❚❚':'▶'; t0=Date.now()};
+setInterval(()=>{ if(!playing) return; const f=(Date.now()-t0)/DUR; const n=J[sc].steps.length;
+  $('#bar').style.width=`${Math.min(100,((i+Math.min(f,1))/n)*100)}%`;
+  if(f>=1){ i=(i+1)%n; t0=Date.now(); render() } },120);
+$('#theme').onclick=()=>{const r=document.documentElement, dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme=dark?'light':'dark'};
+render();
+</script>
+</body>
+</html>

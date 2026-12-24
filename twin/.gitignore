@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+backend/.venv/
+backend/data/
+node_modules/
+.env
+*.db
+*.db-journal
+
+# live video feeds: keep the instructions, never the videos or local camera files
+video_feeds/*
+!video_feeds/README.md
+!video_feeds/example-camera.json.off
+
+# data folders: real department data stays on the server, never in git
+pushkaralu_data/*
+!pushkaralu_data/README.md
+
+# prebuilt portal ships in the ZIP only
+frontend/dist/
+deck/

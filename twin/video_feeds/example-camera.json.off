@@ -1,0 +1,8 @@
+{
+  "name": "Example – rename to <video name>.json",
+  "camera_id": "CAM-PG-01",
+  "tilt_deg": 30,
+  "hfov_deg": 60,
+  "height_m": 10,
+  "counting_range_m": 45
+}
