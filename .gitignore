@@ -16,3 +16,6 @@ frontend/tsconfig.tsbuildinfo
 
 # issued (confidential) values for the POC models - never committed
 data/sites/*/poc/private/
+
+# department data folder (real data; on the VM it is D:\pushkaralu)
+pushkaralu_data/

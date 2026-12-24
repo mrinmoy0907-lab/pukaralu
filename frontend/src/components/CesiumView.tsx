@@ -141,6 +141,33 @@ export default function CesiumView({ runId, syncId, title }: Props) {
     viewer.clock.shouldAnimate = true; // walking animation of the pilgrim figures
     points.current = viewer.scene.primitives.add(new Cesium.PointPrimitiveCollection());
     viewerRef.current = viewer;
+    // department data folder layers (APSAC boundary, ghats, parking ...) clamped to the ground
+    fetch("/api/data-folder/layers")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((ls: any[]) =>
+        ls.forEach((l) =>
+          Cesium.GeoJsonDataSource.load(`/api/data-folder/layers/${l.id}.geojson`, {
+            clampToGround: true,
+            stroke: Cesium.Color.fromCssColorString(l.colour || "#7f8c8d"),
+            fill: Cesium.Color.fromCssColorString(l.colour || "#7f8c8d").withAlpha(l.purpose === "boundaries" ? 0.0 : 0.25),
+            strokeWidth: 3,
+            markerColor: Cesium.Color.fromCssColorString(l.colour || "#1d5fd6"),
+          }).then((ds) => {
+            if (viewer.isDestroyed()) return;
+            if (l.purpose === "boundaries")
+              ds.entities.values.forEach((e) => {
+                if (e.polygon) {
+                  const h = e.polygon.hierarchy?.getValue(Cesium.JulianDate.now());
+                  if (h) e.polyline = new Cesium.PolylineGraphics({ positions: [...h.positions, h.positions[0]], clampToGround: true, width: 3,
+                    material: new Cesium.PolylineDashMaterialProperty({ color: Cesium.Color.fromCssColorString(l.colour || "#e74c3c") }) });
+                  e.polygon = undefined;
+                }
+              });
+            viewer.dataSources.add(ds);
+          }).catch(() => undefined),
+        ),
+      )
+      .catch(() => undefined);
 
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
     handler.setInputAction((ev: { position: Cesium.Cartesian2 }) => {

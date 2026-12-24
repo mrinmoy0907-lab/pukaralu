@@ -9,7 +9,7 @@ unchanged files are skipped.
 
 ```
 data/sites/
-  nashik_ramkund/                 <- one folder = one site (any name)
+  pushkar_ghat/                   <- one folder = one site (any name)
     site.json                     <- optional manifest (recommended)
     vector/                       <- GeoJSON, GeoPackage, Shapefile (.shp + .dbf/.shx/.prj, or zipped), KML, FlatGeobuf
     dem/                          <- DTM / DEM / DSM raster: GeoTIFF, .asc, .img, .vrt (latest file wins)
@@ -33,7 +33,7 @@ Any coordinate reference system is accepted (it is read from the file, e.g. UTM 
   "create_presets": true,
   "defaults": {
     "license": "Govt. of Maharashtra - authorised use",
-    "attribution": "Nashik Municipal Corporation GIS cell",
+    "attribution": "Rajamahendravaram Municipal Corporation GIS cell",
     "is_synthetic": false,
     "is_surveyed": true
   },

@@ -7,7 +7,7 @@ const Watch = lazy(() => import("./WatchPages"));
 const Predict = lazy(() => import("./PredictPages"));
 const See = lazy(() => import("./SeePages"));
 const App = lazy(() => import("./PilgrimApp"));
-const Poc = lazy(() => import("../poc/PocPages"));
+const Va = lazy(() => import("./VaPages"));
 
 /** The live-operations pages (14 AMNEX use cases), loaded on demand. */
 export function ActPagesLazy({ tab }: { tab: Tab }) {
@@ -35,12 +35,12 @@ function pick(tab: Tab) {
     case "command":
     case "config":
       return <Act tab={tab} />;
-    case "poc":
-    case "poc_m0":
-    case "poc_m1":
-    case "poc_m2":
-    case "poc_reg":
-      return <Poc tab={tab} />;
+    case "va_overview":
+    case "va_live":
+    case "va_pro":
+    case "datafolder":
+    case "story":
+      return <Va tab={tab} />;
     case "app":
       return <App tab={tab} />;
     default:

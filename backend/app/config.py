@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     # and on demand (Data > Scan data folder, POST /api/ingest, or `python -m app.ingest`).
     sites_dir: Path = REPO_ROOT / "data" / "sites"
     derived_dir: Path = REPO_ROOT / "var" / "derived"
+    # Department data folder (D:\\pushkaralu on the project VM; run.bat sets it when that folder exists): map layers,
+    # camera lists, videos, VA counts, tables, documents - read as they are (docs/DATA_FOLDER.md, "Department data folder")
+    data_folder: Path = REPO_ROOT / "pushkaralu_data"
+    data_watch_s: float = 15.0
+    # the site whose areas are updated by named shapes in the data folder
+    data_folder_site: str = "02_sim_layout_on_real_map_rajahmundry"
     auto_ingest: bool = True
     # run the live operations clock in a background thread (tests switch it off and step the clock)
     ops_autorun: bool = True

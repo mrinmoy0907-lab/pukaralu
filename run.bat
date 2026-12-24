@@ -98,9 +98,15 @@ echo.
 echo == Pushkaralu Digital Twin is starting on http://localhost:%PORT%   ^(API docs: /docs^)
 echo    Keep this window open; Ctrl+C or closing it stops the twin.
 echo    The data folder data\sites is scanned at start-up - wait for "Application startup complete".
+REM ---- department data folder: D:\pushkaralu on the project VM, else this folder's pushkaralu_data
+if not defined PK_DATA_FOLDER if exist "D:\pushkaralu\" set "PK_DATA_FOLDER=D:\pushkaralu"
+if not defined PK_DATA_FOLDER set "PK_DATA_FOLDER=%~dp0pushkaralu_data"
+echo    Department data folder: %PK_DATA_FOLDER%
+REM ---- PK_HOST=0.0.0.0 lets other machines (e.g. the Pro model webhook) reach this server
+if not defined PK_HOST set "PK_HOST=127.0.0.1"
 start "" /b cmd /c "timeout /t 8 /nobreak >nul & start http://localhost:%PORT%"
 cd backend
-"..\%VPY%" -m uvicorn app.main:app --host 127.0.0.1 --port %PORT%
+"..\%VPY%" -m uvicorn app.main:app --host %PK_HOST% --port %PORT%
 goto :eof
 
 :nopy

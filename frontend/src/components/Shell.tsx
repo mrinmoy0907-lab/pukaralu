@@ -5,37 +5,40 @@ import { ops } from "../ops/api";
 import { useOps } from "../ops/store";
 import { ROLES, useStore, type Tab } from "../store";
 import Icon from "./Icon";
+import { signOut } from "../pages/Login";
 import { Check } from "./ui";
 
+/** Menu in the order the platform is used (plan -> operate -> analyse -> review), every screen tagged with the
+ *  proposal module it delivers (M1-M12). */
 export const NAV: { key: Tab; label: string; icon: string; group?: string; code?: string }[] = [
-  { key: "overview", label: "Overview", icon: "overview" },
-  { key: "usecases", label: "Use Cases", icon: "usecases" },
-  { key: "twin", label: "3D Twin & Layers", icon: "layers", group: "See", code: "V1" },
-  { key: "areas", label: "Areas & Facilities", icon: "zones", code: "V2" },
-  { key: "workbench", label: "Planning Workbench", icon: "workbench" },
-  { key: "cameras", label: "Camera Planning", icon: "camera", group: "Watch", code: "C1" },
-  { key: "live", label: "Live Cameras", icon: "video", code: "C2" },
-  { key: "density", label: "Crowd Density", icon: "density", group: "Connect", code: "I1" },
-  { key: "lostfound", label: "Lost & Found", icon: "person", code: "I2" },
-  { key: "integration", label: "Feeds & Integration", icon: "feeds", code: "I3" },
-  { key: "scenarios", label: "Crowd Simulation", icon: "scenarios", group: "Predict", code: "S1" },
-  { key: "runs", label: "Simulation Runs", icon: "runs" },
-  { key: "results", label: "Results", icon: "results" },
-  { key: "compare", label: "Compare", icon: "compare" },
-  { key: "traffic", label: "Traffic & Parking", icon: "car", code: "S2" },
-  { key: "forecast", label: "Congestion Forecast", icon: "forecast", code: "S3" },
-  { key: "emergency", label: "Evacuation", icon: "exit", code: "S4" },
-  { key: "alerts", label: "Alerts & SOP", icon: "bell", group: "Act", code: "A1" },
-  { key: "field", label: "Field Tasks", icon: "check" },
-  { key: "command", label: "Command & Reports", icon: "reports", code: "A2" },
-  { key: "app", label: "Pilgrim App", icon: "phone", code: "A3" },
-  { key: "poc", label: "POC Overview", icon: "overview", group: "Corridor POC", code: "POC" },
-  { key: "poc_m0", label: "Baseline Snan Day", icon: "car", code: "M0" },
-  { key: "poc_m1", label: "Flood & Evacuation", icon: "exit", code: "M1" },
-  { key: "poc_m2", label: "Junction Incident", icon: "bell", code: "M2" },
-  { key: "poc_reg", label: "Registers & Evidence", icon: "reports", code: "REG" },
-  { key: "config", label: "Configuration", icon: "admin", group: "Admin" },
-  { key: "data", label: "Data Sources", icon: "data" },
+  { key: "story", label: "Story & Demo Run", icon: "usecases", group: "Start", code: "PoC" },
+  { key: "overview", label: "Overview", icon: "overview", code: "M9" },
+  { key: "density", label: "Crowd Density", icon: "density", group: "Command Centre", code: "M2" },
+  { key: "alerts", label: "Alerts & SOP", icon: "bell", code: "M7" },
+  { key: "field", label: "Field Tasks", icon: "check", code: "M7" },
+  { key: "command", label: "Command & Reports", icon: "reports", code: "M9" },
+  { key: "live", label: "CCTV Video Wall", icon: "video", code: "M9" },
+  { key: "va_overview", label: "VA Overview", icon: "camera", group: "Video Analytics", code: "M11" },
+  { key: "va_live", label: "Live Cameras · Local", icon: "video", code: "M11" },
+  { key: "va_pro", label: "Pro Model", icon: "feeds", code: "M8" },
+  { key: "cameras", label: "Camera Planning", icon: "camera", code: "M11" },
+  { key: "twin", label: "3D Twin & Layers", icon: "layers", group: "Plan & Simulate", code: "M1" },
+  { key: "areas", label: "Areas & Facilities", icon: "zones", code: "M1" },
+  { key: "workbench", label: "Planning Workbench", icon: "workbench", code: "M1" },
+  { key: "scenarios", label: "Crowd Simulation", icon: "scenarios", code: "M3" },
+  { key: "runs", label: "Simulation Runs", icon: "runs", code: "M3" },
+  { key: "results", label: "Results", icon: "results", code: "M3" },
+  { key: "forecast", label: "Congestion Forecast", icon: "forecast", code: "M3" },
+  { key: "compare", label: "Scenario Compare & Risk", icon: "compare", code: "M6" },
+  { key: "traffic", label: "Traffic & Parking", icon: "car", code: "M4" },
+  { key: "emergency", label: "Emergency & Evacuation", icon: "exit", code: "M5" },
+  { key: "app", label: "Pilgrim App", icon: "phone", group: "Pilgrim Services", code: "M12" },
+  { key: "lostfound", label: "Lost & Found", icon: "person", code: "M12" },
+  { key: "datafolder", label: "Data Folder", icon: "data", group: "Data & Integration", code: "M8" },
+  { key: "integration", label: "Feeds & Integration", icon: "feeds", code: "M8" },
+  { key: "data", label: "Data Sources", icon: "data", code: "M8" },
+  { key: "config", label: "Configuration", icon: "admin", group: "Administration", code: "M10" },
+  { key: "usecases", label: "Modules M1-M12", icon: "usecases" },
   { key: "admin", label: "About & Limits", icon: "usecases" },
 ];
 
@@ -55,7 +58,12 @@ export function NavRail({ collapsed }: { collapsed: boolean }) {
         <span className="brand-logo">
           <Icon name="temple" size={22} />
         </span>
-        {!collapsed && <span className="brand-name">Pushkaralu Twin</span>}
+        {!collapsed && (
+          <span className="brand-name">
+            Godavari Pushkaralu 2027
+            <small>Web GIS &amp; Digital Twin</small>
+          </span>
+        )}
       </div>
       {NAV.map((n) => (
         <div key={n.key}>
@@ -172,7 +180,7 @@ export function Bell() {
 }
 
 export function TopBar({ onMenu }: { onMenu: () => void }) {
-  const { sites, site, selectSite, basemap, role, set } = useStore();
+  const { sites, site, selectSite, basemap, role, user } = useStore();
   const bm = basemapFor(basemap);
   return (
     <header className="topbar">
@@ -200,21 +208,10 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
         {bm.real && <span className="pill map">Real map base</span>}
         <OpsClock />
         <Bell />
-        <select
-          className="role-select"
-          value={role}
-          onChange={(e) => {
-            const r = ROLES.find((x) => x.key === e.target.value);
-            set({ role: e.target.value, ...(r ? { tab: r.home } : {}) });
-          }}
-          title="Acting user type (demo – no login)"
-        >
-          {ROLES.map((r) => (
-            <option key={r.key} value={r.key}>
-              {r.label}
-            </option>
-          ))}
-        </select>
+        <span className="user-chip" title={ROLES.find((r) => r.key === role)?.label}>
+          <Icon name="person" /> {user?.name ?? role} <span className="nav-code">{role}</span>
+          <button className="secondary small" onClick={signOut}>Sign out</button>
+        </span>
       </div>
     </header>
   );

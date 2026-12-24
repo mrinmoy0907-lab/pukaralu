@@ -372,6 +372,20 @@ class World:
             if s is not None and ca > 1:
                 cams[c.camera_id].update(person_count=int(s["count"]), density=round(min(s["count"] / ca, JAM_DENSITY), 3), t=t, real=True,
                                          video=vid, video_t=s["t"], video_status="done", sim=False)
+        # VA counts from the department data folder (va_counts/) are replayed into the VA source
+        try:
+            from ..services import datafolder
+
+            datafolder.feed_va(self)
+        except Exception:  # noqa: BLE001 - the data folder is optional
+            pass
+        # live RTSP cameras (local model) and the Pro model: counts and events
+        try:
+            from . import live_va
+
+            live_va.feed(self)
+        except Exception:  # noqa: BLE001
+            log.exception("live VA feed")
         # real VA counts (ingested) override the SIM count for that camera when fresh
         for cid, rec in self.integration.sources["va"].latest.items():
             if cid in cams and rec.get("value") is not None and t - rec.get("t", -1e9) <= 3 * VA_CYCLE_S:

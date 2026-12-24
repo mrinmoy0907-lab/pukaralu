@@ -388,3 +388,31 @@ ul.why { margin: 2px 0 4px; padding-left: 18px; }
 .sheet.wide { width: min(640px, 48vw); }
 .sheet.wide + .sheet-toggle { left: min(640px, 48vw); }
 .cal-dot { position: absolute; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; background: #9333ea; color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; border: 2px solid #fff; pointer-events: none; }
+
+/* ---- Godavari Pushkaralu 2027 look (navy / gold) ---- */
+.brand-name { display: flex; flex-direction: column; line-height: 1.15; font-size: 13.5px; color: #f8cd62; }
+.brand-name small { color: #c9d6f0; font-weight: 500; font-size: 10.5px; letter-spacing: 0.02em; }
+.navrail .nav-item.active { box-shadow: inset 3px 0 0 #f5b400; }
+.nav-code { font-size: 9.5px; padding: 0 5px; border-radius: 8px; background: rgba(245, 180, 0, 0.14); color: #f8cd62; }
+.kpi-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.kpi-row .kpi { flex: 1 1 120px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; display: flex; flex-direction: column; }
+.kpi-row .kpi b { font-size: 18px; color: var(--navy); }
+.kpi-row .kpi span { font-size: 11px; color: var(--muted); }
+.cam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 8px 0; }
+.cam-tile { border: 1px solid var(--line); border-radius: 8px; padding: 7px; display: flex; flex-direction: column; gap: 5px; background: var(--panel); }
+.cam-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #0b1f4b; }
+.cam-off { display: grid; place-items: center; color: #c9d6f0; font-size: 12px; padding: 10px; text-align: center; }
+.task-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 3px 10px; margin: 6px 0; }
+.code-box { background: #0b1f4b; color: #dce8f7; padding: 8px; border-radius: 6px; font-size: 11px; max-height: 260px; overflow: auto; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.story-line { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0; }
+.story-dot { width: 28px; height: 28px; border-radius: 50%; padding: 0; background: var(--panel2); color: var(--navy); border: 1px solid var(--line); font-weight: 700; }
+.story-dot.done { background: var(--ok-soft); color: var(--ok); }
+.story-dot.cur { background: #f5b400; color: var(--navy); border-color: #e9ad3f; }
+.story-step { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 6px 0; background: var(--panel); cursor: default; }
+.story-step.cur { border-color: #e9ad3f; box-shadow: 0 0 0 2px rgba(245, 180, 0, 0.25); }
+.story-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--navy); color: #f8cd62; font-size: 11px; margin-right: 4px; }
+.story-edit { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+.user-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.fld-grid label { display: flex; flex-direction: column; gap: 2px; }
+.navrail { width: 238px; }

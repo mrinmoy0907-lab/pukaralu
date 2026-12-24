@@ -1,0 +1,37 @@
+/* Sign-in page: the artwork is 1672 x 941; every overlay is placed in % of it, the stage keeps that ratio. */
+.lp-bg { position: fixed; inset: 0; background: radial-gradient(ellipse at 70% 40%, #0d2b55 0%, #04122b 70%); display: flex; align-items: center; justify-content: center; overflow: hidden; color: #fff; z-index: 50; }
+.lp-bg::before { content: ""; position: absolute; inset: -40px; background: url("../assets/login-hero.webp") center / cover no-repeat; filter: blur(28px) brightness(0.55); }
+.lp-stage { position: relative; flex: none; width: min(100vw, calc(100vh * 1.7768)); aspect-ratio: 1672 / 941; container-type: inline-size; animation: lp-in 1s ease-out both; }
+.lp-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
+.lp-abs { position: absolute; }
+.lp-sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 40%, rgba(255, 220, 150, 0.1) 48%, transparent 56%); background-size: 250% 100%; animation: lp-sheen 9s ease-in-out 1.2s infinite; mix-blend-mode: screen; }
+.lp-pin { width: 2.4cqw; height: 2.4cqw; margin: -1.2cqw 0 0 -1.2cqw; pointer-events: none; }
+.lp-pin::before, .lp-pin::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #5fb8ff; animation: lp-ping 2.4s ease-out infinite; }
+.lp-pin::after { animation-delay: 1.2s; }
+.lp-diya { width: 0.45cqw; height: 0.45cqw; border-radius: 50%; background: radial-gradient(circle, #ffe39a 0%, #ffae3d 45%, transparent 70%); pointer-events: none; animation: lp-rise linear infinite; opacity: 0; }
+.lp-card { left: 65.6%; top: 11.3%; width: 31.8%; height: 64.9%; border-radius: 1.2cqw; pointer-events: none; box-shadow: 0 0 0 1px rgba(120, 180, 255, 0.35), 0 0 2.4cqw rgba(70, 150, 255, 0.25); animation: lp-card 4s ease-in-out infinite; }
+.lp-form { position: absolute; inset: 0; pointer-events: none; }
+.lp-form > * { pointer-events: auto; }
+.lp-in { position: absolute; left: 69.1%; width: 25.6%; height: 4.8%; display: flex; align-items: center; gap: 0.9cqw; padding: 0 1cqw; box-sizing: border-box; background: #1b3a5d; border: 1px solid rgba(150, 190, 240, 0.45); border-radius: 0.5cqw; transition: border-color 0.2s, box-shadow 0.2s; animation: lp-up 0.7s ease-out both; }
+.lp-in:focus-within { border-color: #f5c258; box-shadow: 0 0 0 0.2cqw rgba(245, 194, 88, 0.25); }
+.lp-in svg { width: 1.45cqw; height: 1.45cqw; flex: none; color: #cfe0f5; }
+.lp-in input { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: 0; color: #fff; font: inherit; font-size: 1.1cqw; font-weight: 500; padding: 0; }
+.lp-in input::placeholder { color: #b9cbe2; }
+.lp-eye { background: none; border: 0; padding: 0; color: #cfe0f5; cursor: pointer; display: grid; place-items: center; }
+.lp-btn { position: absolute; left: 69.1%; top: 56.1%; width: 25.6%; height: 5.1%; border: 0; border-radius: 0.5cqw; cursor: pointer; background: linear-gradient(180deg, #f8cd62, #e9ad3f); color: #10203a; font: inherit; font-size: 1.3cqw; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 0.8cqw; box-shadow: 0 0.4cqw 1.4cqw rgba(233, 173, 63, 0.35); transition: transform 0.15s; animation: lp-up 0.7s 0.3s ease-out both; }
+.lp-btn:hover { transform: translateY(-1px); }
+.lp-btn:disabled { opacity: 0.7; cursor: wait; }
+.lp-forgot { position: absolute; left: 77.4%; top: 62.6%; width: 8.8%; height: 3.4%; background: transparent; border: 0; cursor: pointer; border-radius: 0.3cqw; }
+.lp-forgot:hover { background: rgba(255, 255, 255, 0.07); }
+.lp-msg { position: absolute; left: 68.6%; top: 66.6%; width: 26.6%; text-align: center; font-size: 0.95cqw; padding: 0.4cqw 0.6cqw; border-radius: 0.4cqw; background: rgba(4, 18, 43, 0.85); }
+.lp-msg.err { color: #ff9aa8; border: 1px solid rgba(255, 120, 140, 0.4); }
+.lp-msg.info { color: #cfe0f5; border: 1px solid rgba(150, 190, 240, 0.3); }
+.lp-role { position: absolute; left: 69.1%; top: 71.4%; width: 25.6%; display: flex; align-items: center; gap: 0.6cqw; font-size: 0.85cqw; color: #dce8f7; }
+.lp-role select { flex: 1; min-width: 0; font: inherit; font-size: 0.85cqw; color: #fff; background: rgba(27, 58, 93, 0.92); border: 1px solid rgba(150, 190, 240, 0.35); border-radius: 0.35cqw; padding: 0.25cqw 0.4cqw; }
+@keyframes lp-in { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
+@keyframes lp-up { from { opacity: 0; transform: translateY(0.6cqw); } to { opacity: 1; transform: none; } }
+@keyframes lp-sheen { 0%, 100% { background-position: 120% 0; } 50% { background-position: -20% 0; } }
+@keyframes lp-ping { from { transform: scale(0.4); opacity: 0.9; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes lp-rise { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-5cqw); } }
+@keyframes lp-card { 0%, 100% { box-shadow: 0 0 0 1px rgba(120, 180, 255, 0.35), 0 0 2.4cqw rgba(70, 150, 255, 0.2); } 50% { box-shadow: 0 0 0 1px rgba(245, 194, 88, 0.45), 0 0 3cqw rgba(245, 194, 88, 0.22); } }
+@media (prefers-reduced-motion: reduce) { .lp-stage, .lp-sheen, .lp-pin::before, .lp-pin::after, .lp-diya, .lp-card, .lp-in, .lp-btn { animation: none !important; } }

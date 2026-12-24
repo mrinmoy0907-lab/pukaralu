@@ -34,12 +34,12 @@ export type Tab =
   | "command"
   | "reports"
   | "app"
-  // Corridor POC
-  | "poc"
-  | "poc_m0"
-  | "poc_m1"
-  | "poc_m2"
-  | "poc_reg"
+  // Video analytics, data folder, story
+  | "va_overview"
+  | "va_live"
+  | "va_pro"
+  | "datafolder"
+  | "story"
   // Admin
   | "config"
   | "data"
@@ -100,6 +100,7 @@ interface State {
   basemap: string;
   baseLayers: { imagery: boolean; tiles3d: boolean; models: boolean; terrain: boolean; buildings: boolean };
   role: string;
+  user?: { username: string; name: string; role: string; server: boolean } | null;
   snapping: { roads: boolean; river: boolean; preventOverlap: boolean; showTopology: boolean };
   focus: { fid: string; ts: number; bbox?: [number, number, number, number] } | null;
   pendingGeometry: { geometry: any; pk_type: string } | null;
@@ -171,9 +172,11 @@ export const useStore = create<State>((set, get) => ({
   init: async () => {
     try {
       const [meta, sites, profiles] = await Promise.all([api.meta(), api.sites(), api.profiles()]);
-      set({ meta, sites, profiles });
+      // the Pushkaralu workspaces only (training and other projects' sites stay on the server, out of the list)
+      const shown = sites.filter((x) => !/nashik|offshore|synthetic demonstration/i.test(x.name));
+      set({ meta, sites: shown.length ? shown : sites, profiles });
       const q = new URLSearchParams(location.search);
-      const want = Number(q.get("site")) || sites[0]?.id;
+      const want = Number(q.get("site")) || (shown.find((x) => /pushkaralu|rajahmundry|rajamahendravaram/i.test(x.name)) ?? shown[0] ?? sites[0])?.id;
       if (want) await get().selectSite(want);
       const roleQ = ROLES.find((r) => r.key === q.get("role"));
       if (roleQ) set({ role: roleQ.key, tab: roleQ.home });

@@ -15,7 +15,7 @@ cv2 = pytest.importorskip("cv2")
 def ops(client, monkeypatch):
     monkeypatch.setenv("PK_OPS_AUTORUN", "0")
     sites = client.get("/api/sites").json()
-    sid = next(s["id"] for s in sites if "Rajahmundry" in s["name"])
+    sid = next(s["id"] for s in sites if "Rajamahendravaram" in s["name"])
     return client, sid
 
 

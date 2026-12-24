@@ -11,7 +11,7 @@ def ops(client, monkeypatch):
 
     config.get_settings.cache_clear()
     sites = client.get("/api/sites").json()
-    sid = next(s["id"] for s in sites if "Rajahmundry" in s["name"])
+    sid = next(s["id"] for s in sites if "Rajamahendravaram" in s["name"])
     return client, sid
 
 

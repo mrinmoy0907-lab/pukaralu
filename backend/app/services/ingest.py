@@ -91,6 +91,8 @@ def ingest_folder(db: Session, folder: Path) -> dict:
     rep = {"folder": folder.name, "site_id": None, "imported": [], "skipped": [], "errors": [], "assets": {}}
     site = next((s for s in db.scalars(select(Site)) if (s.assets or {}).get("source_folder") == folder.name), None)
     created = False
+    if site is not None and manifest.get("name") and site.name != manifest["name"]:
+        site.name = manifest["name"]  # the folder's site.json names the site
     if site is None:
         origin = manifest.get("origin") or [0.0, 0.0]
         site = Site(name=manifest.get("name") or folder.name.replace("_", " "), description=manifest.get("description", ""),

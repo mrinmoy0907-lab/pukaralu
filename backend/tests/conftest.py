@@ -70,6 +70,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("PK_DERIVED_DIR", str(tmp_path / "derived"))
     monkeypatch.setenv("PK_JOB_MODE", "thread")
     monkeypatch.setenv("PK_MAX_WORKERS", "2")
+    # never read the real department data folder / start the real camera streams in tests
+    monkeypatch.setenv("PK_DATA_FOLDER", str(tmp_path / "data_folder"))
+    monkeypatch.setenv("PK_DATA_WATCH_S", "0")
     from app import config, db
     from app.services import jobs
 
@@ -85,7 +88,7 @@ def client(tmp_path, monkeypatch):
     jobs.reset_manager()
     db.reset_engine()
     config.get_settings.cache_clear()
-    for k in ("PK_DATABASE_URL", "PK_RESULTS_DIR", "PK_UPLOAD_DIR", "PK_DERIVED_DIR", "PK_JOB_MODE", "PK_MAX_WORKERS"):
+    for k in ("PK_DATABASE_URL", "PK_RESULTS_DIR", "PK_UPLOAD_DIR", "PK_DERIVED_DIR", "PK_JOB_MODE", "PK_MAX_WORKERS", "PK_DATA_FOLDER", "PK_DATA_WATCH_S"):
         os.environ.pop(k, None)
 
 

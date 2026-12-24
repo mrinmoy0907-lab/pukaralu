@@ -33,7 +33,7 @@ from .db import SessionLocal, get_db
 from .models import AccessLog, AuthToken, OpsDoc, OpsSeries, Observation, User
 
 ROLES = ["admin"] + [f"U{i}" for i in range(1, 12)]
-PUBLIC = ("/api/auth/login", "/api/auth/config", "/api/health")
+PUBLIC = ("/api/auth/login", "/api/auth/config", "/api/health", "/api/promodel/alerts", "/api/promodel/token")
 LOCAL = {"127.0.0.1", "::1", "localhost", "testclient"}
 
 

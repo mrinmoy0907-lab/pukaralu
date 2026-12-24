@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import security
-from .api import forecasts, meta, ops, poc, runs, scenarios, sites, videos, zones
+from .api import datafolder as datafolder_api, va as va_api, forecasts, meta, ops, poc, runs, scenarios, sites, videos, zones
 from .config import APP_VERSION, REPO_ROOT, get_settings
 from .db import SessionLocal, migrate
 from .services.jobs import manager
@@ -54,6 +54,23 @@ async def lifespan(app: FastAPI):
                          len(s_["skipped"]), len(s_["errors"]))
     finally:
         db.close()
+    try:
+        from .services import datafolder
+
+        datafolder.ensure_folders()
+        rep = datafolder.refresh()
+        log.info("department data folder %s: %s", rep["root"], rep["counts"])
+        datafolder.start_watch()
+    except Exception:  # noqa: BLE001 - the portal runs without the data folder
+        log.warning("department data folder could not be read", exc_info=True)
+    try:
+        from .ops import live_va
+
+        live_va.ensure_twin_cameras()
+        live_va.start()
+        log.info("live cameras: %d configured", len(live_va.configured()))
+    except Exception:  # noqa: BLE001
+        log.warning("live cameras could not be started", exc_info=True)
     manager()
     try:
         from .ops.video_va import resume_interrupted
@@ -62,6 +79,12 @@ async def lifespan(app: FastAPI):
     except Exception:  # noqa: BLE001 - video analytics is optional (opencv / onnxruntime missing)
         log.warning("video analytics: could not resume interrupted analyses", exc_info=True)
     yield
+    from .services import datafolder as _df
+
+    _df.stop_watch()
+    from .ops import live_va as _lv
+
+    _lv.stop()
     manager().shutdown()
     from .ops.world import registry
 
@@ -79,7 +102,7 @@ app.middleware("http")(security.middleware)  # IP allow-list, login, access log 
 app.add_middleware(GZipMiddleware, minimum_size=2048)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
                    allow_methods=["*"], allow_headers=["*"])
-for r in (meta.router, sites.router, scenarios.router, runs.router, zones.router, forecasts.router, ops.router, videos.router, poc.router, security.router):
+for r in (meta.router, sites.router, scenarios.router, runs.router, zones.router, forecasts.router, ops.router, videos.router, poc.router, datafolder_api.router, va_api.router, security.router):
     app.include_router(r)
 
 
