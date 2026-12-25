@@ -140,7 +140,7 @@ def build(today=None):
     flood_inputs = [
         ("Rainfall", "mm/h over each sub-catchment, storm duration and timing (synthetic feed)", "SCS-CN runoff"),
         ("Sub-catchments", "Polavaram dam 373 km² (CN 78) · Torrigadda 32 km² (CN 85) · Rajamahendravaram urban 28 km² (CN 92) · Kambala / Gowthami drains 95 km² (CN 88)", "SCS-CN + unit hydrograph"),
-        ("Polavaram dam", "Live storage 159 Mm³, start level %, operator release schedule (cusecs), gated spillway 81,000 cusecs (9 gates), ~15 km upstream", "Level-pool reservoir"),
+        ("Polavaram dam", "Live storage ≈ 2,130 Mm³ (assumed), start level %, operator release schedule (cusecs), gated spillway up to 50 lakh cusecs (9 gates), ~15 km upstream", "Level-pool reservoir"),
         ("Travel time", "Polavaram → Godavari Bridge gauge ≈ 2.3 h (observed 19-09-2008)", "Muskingum K (4 reaches), X = 0.2"),
         ("Rating tables", "Saraswathi Ghat (assumed): " + ", ".join(f"{q / 100000:g} L→{rl}" for q, rl in flood.SARASWATHI) + " (lakh cusecs → RL m); Gowthami = Saraswathi − 0.25 m; Ayyappa interpolated", "Stage per ghat (log-Q interpolation)"),
         ("Ghat levels", "Saraswathi: steps RL 14.6–16.4, platform 17.0, ghat-parallel road 17.8. Gowthami: deck and approach road 17.5, retaining wall top 18.8. Ayyappa interpolated (declared synthetic)", "Which step / platform / road goes under"),
@@ -229,7 +229,7 @@ def build(today=None):
   junction capacity <span class="eq">c = s × lanes × g/C</span> with s = {a('J01')}.</p>
   <h3>4.2 Flood simulation models</h3>
   <p>The flood model chains standard hydrology from rain to the ghat steps: <b>SCS curve-number runoff</b> → <b>SCS triangular unit hydrograph</b> per sub-catchment →
-  <b>Polavaram dam as a level-pool reservoir</b> (operator releases, automatic spill, ≤ 81,000 cusecs) → <b>Muskingum routing</b> over 4 sub-reaches (K = 2.3 h in total, X = 0.2) →
+  <b>Polavaram dam as a level-pool reservoir</b> (operator releases, automatic spill, ≤ 50 lakh cusecs) → <b>Muskingum routing</b> over 4 sub-reaches (K = 2.3 h in total, X = 0.2) →
   discharge at Godavari Bridge gauge (+ Torrigadda, urban and Kambala / Gowthami drains inflows) → <b>stage from the assumed stage–discharge ratings</b> at each ghat →
   time and depth for each step, platform and road. A <b>20-member ensemble</b> (rainfall ×0.8–1.25, travel time ±15%, curve number ±4) gives P10 / P50 / P90, and the forecast is
   bias-corrected to the river gauge every 5 minutes.</p>

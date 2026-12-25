@@ -3,6 +3,7 @@
 DETECT → CONNECT → FORESEE → AI ENGINE → ENABLE → ACT."""
 import copy
 import logging
+import math
 
 import numpy as np
 
@@ -183,19 +184,26 @@ def _river_grid(world, fc, cell_m=240.0):
     n = max(1, int(L // cell_m))
     from shapely.geometry import Polygon as _P
     taken = _P()
+    def normal(sv):                                             # unit normal to the centreline at chainage sv
+        a, b2 = line.interpolate(max(0.0, sv - 20)), line.interpolate(min(L, sv + 20))
+        dx, dy = b2.x - a.x, b2.y - a.y
+        m = max(math.hypot(dx, dy), 1e-9)
+        return line.interpolate(sv), (-dy / m, dx / m)
+    HALF_W = 6000.0                                               # wider than the river: each cell spans the whole channel, bank to bank
     for i in range(n):
         s0, s1 = i * L / n, (i + 1) * L / n
         seg = substring(line, s0, s1)
-        box = seg.buffer(160, cap_style=2)
+        (p0, n0), (p1, n1) = normal(s0), normal(s1)
+        box = _P([(p0.x - n0[0] * HALF_W, p0.y - n0[1] * HALF_W), (p0.x + n0[0] * HALF_W, p0.y + n0[1] * HALF_W),
+                  (p1.x + n1[0] * HALF_W, p1.y + n1[1] * HALF_W), (p1.x - n1[0] * HALF_W, p1.y - n1[1] * HALF_W)]).buffer(0)
+        box = box.union(seg.buffer(160, cap_style=2))            # tight bends: the quad can pinch – keep the old band as well
         poly = box.intersection(water).difference(taken) if water is not None else None
         if poly is None or poly.is_empty or poly.area < 400:
             poly = seg.buffer(18, cap_style=2)                   # no mapped water here: a narrow channel along the centreline
-        if poly.geom_type != "Polygon":                          # keep the main piece only
-            poly = max(getattr(poly, "geoms", [poly]), key=lambda g: g.area)
         poly = poly.simplify(2)
         taken = taken.union(poly.buffer(0.5))
         props = {"id": f"R{i + 1:02d}", "km": round(s1 / 1000, 1), "to_ghats_km": round((L - s1) / 1000, 1)}
-        cells.append({"type": "Feature", "geometry": mapping(type(poly)([to_ll(x, y) for x, y in poly.exterior.coords])), "properties": props})
+        cells.append([poly, props])
         gap = (s1 - s0) * 0.06                                   # small gap so the grid reads as cells
         sg = substring(line, s0 + gap, s1 - gap)
         segs.append({"type": "Feature", "geometry": mapping(LineString([to_ll(x, y) for x, y in sg.coords])), "properties": props})
@@ -204,6 +212,16 @@ def _river_grid(world, fc, cell_m=240.0):
         qq = [q[min(len(q) - 1, j + k)] for j in range(len(t))]
         flow.append([round(x) for x in qq])
         depth.append([round(0.42 * (max(x, 0) / 1000) ** 0.55 + 0.4, 2) for x in qq])
+    # water no strip took (behind bends, side channels, islands' far side) joins the cell nearest along the river
+    if water is not None:
+        rest = water.difference(unary_union([c[0] for c in cells]).buffer(1))
+        for piece in getattr(rest, "geoms", [rest]):
+            if piece.is_empty or piece.area < 2000:
+                continue
+            j = min(n - 1, int(line.project(piece.representative_point()) / (L / n)))
+            cells[j][0] = cells[j][0].union(piece.buffer(0.6)).buffer(-0.5).simplify(2)
+    cells = [{"type": "Feature", "geometry": mapping(_tf(poly, lambda a: np.array([to_ll(x, y) for x, y in a]))), "properties": props}
+             for poly, props in cells]
     return {"cells": {"type": "FeatureCollection", "features": cells}, "segs": {"type": "FeatureCollection", "features": segs}, "t": t, "q": flow, "depth": depth,
             "centreline": rv["centreline"], "water": rv["water"], "length_km": round(L / 1000, 1),
             "dam": rv["centreline"][0], "note": "© OpenStreetMap contributors"}

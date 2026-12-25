@@ -93,7 +93,7 @@ async def poc_m1_inputs(body: dict, user=Depends(require(*OPS))):
     w = _w()
     if not SC.S(w)["m1"]:
         raise HTTPException(400, "Start the flood scenario first")
-    allowed = {k: body[k] for k in ("rain_mm_h", "rain_hours", "dam_pct", "releases", "cn_shift", "rain_start_min") if k in body}
+    allowed = {k: body[k] for k in ("rain_mm_h", "rain_hours", "dam_pct", "releases", "cn_shift", "rain_start_min", "upstream_cusecs") if k in body}
     SC.m1_set_inputs(w, allowed)
     ops.audit(w, user, "poc.m1.inputs", "scenario", "Ghat flood", None, allowed)
     return SC.m1_view(w)

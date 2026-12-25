@@ -86,4 +86,5 @@ if os.path.isdir(FRONTEND_DIST):
         f = os.path.join(FRONTEND_DIST, path)
         if path and os.path.isfile(f):
             return FileResponse(f)
-        return FileResponse(os.path.join(FRONTEND_DIST, "index.html"))
+        # the page itself is always checked again, so a new build shows at once (its assets have new names)
+        return FileResponse(os.path.join(FRONTEND_DIST, "index.html"), headers={"Cache-Control": "no-cache"})

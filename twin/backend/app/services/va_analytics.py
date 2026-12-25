@@ -324,7 +324,7 @@ def overview(world, minutes=60, system=None, analytic=None, restricted=True):
             by = {k: n for k, n in vsum.items() if sys_ok(k)}
         else:
             by = {k: n for (tt, k), n in ev.items() if tt == t}
-        tiles.append({"id": t, "name": NAMES.get(t, t.replace("_", " ").capitalize()), "unit": "people now" if t == "crowd" else "vehicles / min" if t == "vehicle_count" else "events",
+        tiles.append({"id": t, "name": NAMES.get(t, t.replace("_", " ").capitalize()), "unit": "people in camera views" if t == "crowd" else "vehicles / min" if t == "vehicle_count" else "events",
                       "total": sum(by.values()), "by_system": by})
     if analytic and analytic != "all":
         rows = [r for r in rows if r["type"] == analytic]

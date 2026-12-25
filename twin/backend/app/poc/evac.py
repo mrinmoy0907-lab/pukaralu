@@ -70,6 +70,7 @@ def plan(world, fc, now_rel, scn_start_tsec):
     out["evac_start_rel"] = evac_start
     if evac_start is None:
         out["verdict"] = "No occupied ghat level floods within the forecast horizon – keep monitoring."
+        out["all_clear"] = True                                                    # nothing to clear: everyone is safe
         return out
     # upstream pauses and corridor switching (relative minutes)
     out["pause"] = [

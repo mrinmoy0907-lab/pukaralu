@@ -1040,3 +1040,18 @@ select.acc-edit { border-color: #2e9d5b; } select.acc-none { border-color: #e74c
 .vwall figure { margin: 0; background: #000; border-radius: 6px; overflow: hidden; }
 .vwall img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: contain; cursor: zoom-in; }
 .vwall figcaption { padding: 5px 8px; font-size: 12px; color: #dbe4f0; background: #0d1b30; }
+/* topbar always fits the window: the area picker and search shrink, the title hides first, long names end in … */
+.topbar > * { flex-shrink: 0; }
+.topbar .top-aoi { flex: 0 1 320px; min-width: 150px; overflow: hidden; }
+.topbar .top-aoi select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.topbar .top-search { flex: 0 1 180px; min-width: 110px; }
+.topbar .usermenu { flex-shrink: 1; min-width: 0; }
+.usermenu .who { min-width: 0; max-width: 170px; }
+.usermenu .who b, .usermenu .who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand .hide-sm { min-width: 0; overflow: hidden; }
+.brand .hide-sm b, .brand .hide-sm small { display: block; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1999px) { .topbar .tb-title { display: none; } }
+@media (max-width: 1600px) { .topbar { gap: 8px; } .topbar .tb-txt { display: none; } .usermenu .who { max-width: 120px; } }
+@media (max-width: 1400px) { .topbar .top-search { display: none; } .usermenu .who { display: none; } }
+.app:not(.nav-min) .brand { padding: 0 10px 0 12px; gap: 8px; }
+.brand .hide-sm small { font-size: 11px; }

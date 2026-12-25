@@ -364,11 +364,11 @@ function Shell() {
         <div className="brand">
           <button className="hamb iconbtn" style={{ color: 'inherit' }} aria-label="Menu" onClick={() => setMenu(!menu)}><Icon name="menu" /></button>
           <Logo size={34} />
-          {!mini && <div className="hide-sm"><b>Rajamahendravaram – Kovvur</b><small>Pushkaralu Authority</small></div>}
+          {!mini && <div className="hide-sm" title="Rajamahendravaram – Kovvur · Pushkaralu Authority"><b>Rajamahendravaram</b><small>Kovvur · Pushkaralu Authority</small></div>}
         </div>
         <div className="tb-title hide-sm"><b>Pushkaralu 2027</b><small>Digital Twin Command Center</small></div>
         <span className={'tb-pill tb-live' + (connected ? '' : ' off')} data-explain={connected ? 'The twin is receiving live data. All feeds in this POC are simulated (SIM) in the agreed formats.' : 'Connection lost – reconnecting. Numbers on screen may be a few seconds old.'}>
-          <span className="dot" />{connected ? 'Live Operations' : 'Reconnecting…'}<span className="sim">SIM</span></span>
+          <span className="dot" /><span className="tb-txt">{connected ? 'Live Operations' : 'Reconnecting…'}</span><span className="sim">SIM</span></span>
         {state && <LiveClock t0={state.t} />}
         <label className="top-aoi hide-sm" data-explain="Moves the map to the chosen area: Pushkar Ghat ghats, Kovvur or the POC corridor."><Icon name="pin" /><select value={aoi} onChange={(e) => pickAoi(e.target.value)} aria-label="Area of interest">
           <option value="AOI-1">Pushkar Ghat / Godavari Ghats</option><option value="AOI-2">Kovvur / Gopadhala Ghat</option><option value="POC">POC corridor · NH-16 (Vijayawada) → Gowthami riverfront</option></select></label>

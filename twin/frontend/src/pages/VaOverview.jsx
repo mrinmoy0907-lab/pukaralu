@@ -69,12 +69,13 @@ export default function VaOverview() {
           </select>
           <span className="seg">{WIN.map(([m, l]) => <button key={m} className={min === m ? 'on' : ''} onClick={() => setMin(m)}>{l}</button>)}</span>
         </>} />
+      <div className="hint" style={{ margin: '0 0 8px' }}>People counted inside the cameras' views. The Overview's pilgrim count is larger: it spreads each zone's measured density over the whole zone, including ground no camera sees.</div>
       <div className="sys-cards" style={one ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
         {sysCards.map((s) => (
           <button key={s.id} className={'sys-card' + (sys === s.id ? ' on' : '')} style={{ '--c': SYS_COL[s.id] }} onClick={() => setSys(sys === s.id ? 'all' : s.id)}>
             <div className="sc-head"><span className="dot" style={{ background: SYS_COL[s.id] }} />{s.name}</div>
             <div className="sc-row">
-              <div><b>{fmt(s.people)}</b><small>people now</small></div>
+              <div><b>{fmt(s.people)}</b><small>people in view</small></div>
               <div><b>{fmt(s.cameras)}</b><small>cameras</small></div>
               <div><b>{fmt(s.vehicles_pm)}</b><small>vehicles / min</small></div>
               <div><b>{fmt(s.events)}</b><small>events</small></div>

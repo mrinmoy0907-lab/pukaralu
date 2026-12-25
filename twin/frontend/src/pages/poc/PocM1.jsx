@@ -26,15 +26,19 @@ function Inputs({ inp, onApply, busy, label = 'Apply – re-forecast' }) {
         <Field label="Rain duration (h)" x="How many hours the rain lasts. Longer rain fills the dam and the river more."><input type="number" min="0.5" max="12" step="0.5" value={f.rain_hours} onChange={(e) => setF({ ...f, rain_hours: Number(e.target.value) })} /></Field>
         <Field label="Polavaram dam storage (%)" x="How full Polavaram dam is. A fuller dam has to release more water downstream to the ghats."><input type="number" min="40" max="100" value={f.dam_pct} onChange={(e) => setF({ ...f, dam_pct: Number(e.target.value) })} /></Field>
         <Field label="Catchment wetness (curve-number shift)" x="How wet the ground already is. Wet ground soaks up less rain, so more runs into the river. 0 = normal, + = wetter, − = drier."><input type="number" min="-15" max="15" value={f.cn_shift} onChange={(e) => setF({ ...f, cn_shift: Number(e.target.value) })} /></Field>
+        <Field label="Inflow from upstream – Bhadrachalam (cusecs)" x="The flood already coming down the Godavari into Polavaram dam. This is usually the biggest share of the water at the ghats: rain and releases add to it. A normal Pushkaralu day is about 1–2 lakh cusecs.">
+          <input type="number" min="0" max="3000000" step="10000" value={f.upstream_cusecs ?? 600000} onChange={(e) => setF({ ...f, upstream_cusecs: Number(e.target.value) })} />
+        </Field>
         {rel.map((r, i) => (
           <Field key={i} label={`Dam release ${i + 1}: from ${tmin(r.t_min)} (cusecs)`} x="Water let out of the dam from this time. It reaches the ghats roughly 1–2 hours later.">
-            <input type="number" min="0" max="81000" step="500" value={r.cusecs} onChange={(e) => setRel(i, 'cusecs', e.target.value)} />
+            <input type="number" min="0" max="5000000" step="10000" value={r.cusecs} onChange={(e) => setRel(i, 'cusecs', e.target.value)} />
           </Field>
         ))}
       </div>
       <div className="row" style={{ marginTop: 8, gap: 8 }}>
         <button className="primary" disabled={busy} onClick={() => onApply(f)} data-explain="Runs the flood forecast with these numbers: when each ghat step goes under water, and when the evacuation must start so everyone is out in time." data-explain-do="Forecast running – the map shows which steps flood and when, and the plan below updates.">{label}</button>
-        <span className="muted" style={{ fontSize: 12 }}>Spillway capacity 81,000 cusecs (9 gates)</span>
+        <button className="sm" disabled={busy} onClick={() => setF({ ...f, rain_mm_h: 0, rain_hours: 0.5, dam_pct: 60, cn_shift: 0, upstream_cusecs: 100000, releases: rel.map((r) => ({ ...r, cusecs: 100000 })) })} data-explain="Fills in a normal day: no rain, dam at 60 %, about 1 lakh cusecs from upstream and from the dam. Click Apply to forecast it.">Normal day</button>
+        <span className="muted" style={{ fontSize: 12 }}>Polavaram spillway up to 50 lakh cusecs · 1 lakh = 1,00,000 cusecs</span>
       </div>
     </div>
   )
@@ -133,9 +137,10 @@ export default function PocM1() {
     }) }
     return [
       water && { id: 'm1-water', type: 'fill', data: water, paint: { 'fill-color': '#2e86de', 'fill-opacity': 0.25 } },
-      segs && { id: 'm1-segs', type: 'line', data: segs, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 7, 13, 12, 15, 18], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0.95, 15.5, 0] },
+      // the grid cells fill the whole channel, bank to bank, at every zoom (no centreline ribbon needed)
+      false && segs && { id: 'm1-segs', type: 'line', data: segs, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 7, 13, 12, 15, 18], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0.95, 15.5, 0] },
         tooltip: (q) => `<b>River cell ${q.id}</b> · ${q.km} km below the dam<br>${Number(q.q).toLocaleString('en-IN')} cusecs · depth ≈ ${q.dep} m<br>${q.to_ghats_km} km to the ghats` },
-      grid && { id: 'm1-grid', type: 'fill', data: grid, paint: { 'fill-color': ['get', 'c'], 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.5, 0.75], 'fill-outline-color': 'rgba(255,255,255,0.35)' },
+      grid && { id: 'm1-grid', type: 'fill', data: grid, paint: { 'fill-color': ['get', 'c'], 'fill-opacity': 0.6, 'fill-outline-color': 'rgba(255,255,255,0.35)' },
         tooltip: (q) => `<b>River cell ${q.id}</b> · ${q.km} km below the dam<br>${Number(q.q).toLocaleString('en-IN')} cusecs · depth ≈ ${q.dep} m<br>${q.to_ghats_km} km to the ghats` },
       flowDam && { id: 'm1-flow', type: 'fill', data: flowDam, paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.85 } },
       dam && { id: 'm1-dam', type: 'circle', data: dam, paint: { 'circle-radius': 9, 'circle-color': '#08519c', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 },
@@ -235,9 +240,9 @@ export default function PocM1() {
         />
       <div className="kpis">
         <Kpi x="Water flowing past the ghats right now, from the river gauge, and the water level at Gowthami Ghat." label="River at the ghats (gauge)" value={`${n0(x.stages.DETECT.river_cusecs)} cusecs`} sub={`Gowthami RL ${fc.ghats['Z-GW'].stage_p50[Math.min(Math.round(now / 15), t.length - 1)]} m`} />
-        <Kpi x="The highest flow expected and when. P90 is the bad case." label="Forecast peak" value={`${n0(fc.peak_cusecs)} cusecs`} sub={`at ${tmin(fc.peak_t_min)} · P90 ${n0(fc.peak_p90)} cusecs`} color={fc.peak_cusecs > 24000 ? 'var(--critical)' : undefined} />
-        <Kpi x="The latest time to start clearing the ghats so everyone is out before the water. T+85 min = 85 minutes after the scenario started." label="Start evacuation" value={tmin(p.evac_start_rel)} sub={minsTo(p.evac_start_rel)} color="var(--high)" />
-        <Kpi x="Yes if every ghat can be emptied before its last way out floods, if we start on time." label="Everyone out before the water?" value={p.all_clear ? 'Yes' : 'No'} color={p.all_clear ? 'var(--ok, #2ecc71)' : 'var(--critical)'} sub={p.verdict} />
+        <Kpi x="The highest flow expected and when. P90 is the bad case." label="Forecast peak" value={`${n0(fc.peak_cusecs)} cusecs`} sub={`at ${tmin(fc.peak_t_min)} · P90 ${n0(fc.peak_p90)} cusecs`} color={fc.peak_cusecs >= (fc.blue_line_cusecs || Infinity) ? 'var(--critical)' : undefined} />
+        <Kpi x="The latest time to start clearing the ghats so everyone is out before the water. T+85 min = 85 minutes after the scenario started." label="Start evacuation" value={p.evac_start_rel == null ? 'Not needed' : tmin(p.evac_start_rel)} sub={p.evac_start_rel == null ? 'no occupied step goes under water' : minsTo(p.evac_start_rel)} color={p.evac_start_rel == null ? 'var(--ok, #2ecc71)' : 'var(--high)'} />
+        <Kpi x="Yes if every ghat can be emptied before its last way out floods, if we start on time." label="Everyone out before the water?" value={p.all_clear || p.evac_start_rel == null ? 'Yes' : 'No'} color={p.all_clear || p.evac_start_rel == null ? 'var(--ok, #2ecc71)' : 'var(--critical)'} sub={p.verdict} />
         <Kpi x="Whether the commander has approved the evacuation plan yet." label="Plan" value={approved ? 'Approved' : 'Awaiting approval'} sub={approved ? `by ${x.approved.by || 'commander'}` : 'Commander / Zone in-charge'} />
       </div>
       <Workflow steps={wf} />

@@ -81,7 +81,7 @@ export default function SimControl() {
     <div className="sim-panel">
       {canControl && <>
         <button className="sm" title={state.running ? 'Pause simulation' : 'Resume'} onClick={() => ctl({ action: state.running ? 'pause' : 'resume' })}><Icon name={state.running ? 'pause' : 'play'} /></button>
-        <button className="sm" onClick={() => setOpen(true)}><Icon name="scenario" />Scenarios</button>
+        <button className="sm" onClick={() => setOpen(true)} title="Scenarios"><Icon name="scenario" /><span className="tb-txt">Scenarios</span></button>
       </>}
       {open && (
         <Modal title="Simulation – speed and scenarios (SIM)" onClose={() => setOpen(false)}>

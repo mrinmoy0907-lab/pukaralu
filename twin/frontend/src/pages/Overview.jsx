@@ -90,7 +90,8 @@ export default function Overview() {
     const med = state.teams.filter((t) => t.type === 'Medical')
     const crit = state.open_alerts.filter((a) => a.severity === 'Critical' || a.severity === 'High').length
     const cams = Object.entries(state.cams || {}).filter(([, c]) => c.ok)
-    return { people, avg, worst, byCls, road, med, crit, cams }
+    const seen = cams.reduce((a, [, c]) => a + (c.n || 0), 0)          // people inside the camera views (= VA crowd count)
+    return { people, avg, worst, byCls, road, med, crit, cams, seen }
   }, [state])
 
   const past = (min) => { const tsec = state?.tsec; if (!tsec) return null; return [...hist].reverse().find((h) => h.tsec <= tsec - min * 60) }
@@ -157,7 +158,8 @@ export default function Overview() {
     <div className="page ov">
       <div className="ov-kpis">
         <KpiCard icon="users" label="Live pilgrim count" value={nIN(k.people)} delta={delta('people')} series={series('people')} onClick={() => nav('/live')}
-          explain="People in the ghat zones now, added up from every camera’s count. Click to open the live map." />
+          sub={`${nIN(k.seen)} counted in camera views`}
+          explain="People in the ghat zones now. Cameras count the people inside their views (the VA crowd count); each zone's measured density is then spread over the whole zone, including the ground no camera sees, so this total is larger than the camera count. Click to open the live map." />
         <KpiCard icon="zones" label="Crowd density (avg)" value={`${k.avg.toFixed(2)} p/m²`} series={series('dens')} color={k.avg >= 2 ? 'var(--high)' : undefined} onClick={() => nav('/va/density')}
           sub={k.worst ? `highest ${k.worst[1].d} · ${zname[k.worst[0]] || k.worst[0]}` : null}
           explain="Average people per square metre where cameras see. Click to see how each camera count becomes density." />
