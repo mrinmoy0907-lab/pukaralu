@@ -60,6 +60,14 @@ unzip pushkaralu_twin.zip && cd pushkaralu_twin
 
 The department data folder is `/data/pushkaralu` when it exists (else the bundled `pushkaralu_data`); set `PDT_INBOX` to use another one.
 
+### Department data, elevation models and 3D models
+
+The survey data shared by GPMA ships with the portal (`backend/app/data/department/`, not in git) and is always read;
+the data folder (`D:\pushkaralu`, `/data/pushkaralu` or the bundled `pushkaralu_data`) adds to it. Put a DEM / DTM /
+orthophoto GeoTIFF in `terrain/` and meshes (glTF / OBJ) in `models_3d/`: the DEM becomes the terrain under every map and
+is chosen under **Layers ▸ 3D ▸ Elevation model** (the global SRTM 30 m stays as fallback). Details in `pushkaralu_data/README.md`.
+Reading rasters needs `rasterio` (in `requirements.txt`; pip installs it with GDAL on Windows and Ubuntu).
+
 ### Demo users (password `pushkaralu123`)
 
 | User | Role | Lands on |

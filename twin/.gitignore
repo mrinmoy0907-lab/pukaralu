@@ -19,3 +19,6 @@ pushkaralu_data/*
 # prebuilt portal ships in the ZIP only
 frontend/dist/
 deck/
+
+# department data bundled with the portal (shipped in the zip, never committed)
+backend/app/data/department/

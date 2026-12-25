@@ -30,10 +30,18 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 
 from ..config import BASE_DIR, DATA_DIR, IST
+from . import dem as _dem
+from . import mesh as _mesh
 
 log = logging.getLogger("pdt.inbox")
 
 ROOT = os.environ.get("PDT_INBOX", os.path.join(os.path.dirname(BASE_DIR), "pushkaralu_data"))
+# department data that ships with the portal (git-ignored, packed in the release zip): read on every start in addition
+# to the data folder above; a file with the same name in the data folder replaces the built-in copy
+BUILTIN = os.environ.get("PDT_INBOX_BUILTIN", os.path.join(BASE_DIR, "app", "data", "department"))
+if BUILTIN.lower() in ("", "off", "none", "0"):
+    BUILTIN = ""
+BUILTIN_PREFIX = "built-in/"
 CACHE = os.path.join(DATA_DIR, "inbox_cache")
 CONVERTER = "3"            # bump to re-convert everything after a reader change
 AUTO_VIDEO_FEEDS = int(os.environ.get("PDT_AUTO_VIDEO_FEEDS", "200"))  # recordings looped and analysed automatically (0 = off)
@@ -64,6 +72,11 @@ FOLDERS = {
                  "camera sees) or density. Camera = a name from the camera list or a twin camera id. The counts drive the crowd density.",
     "tables": "Any other Excel / CSV table. Shown as a table; rows with latitude / longitude also appear on the map.",
     "documents": "PDF, Word, images and other documents. Listed in the portal for download.",
+    "terrain": "Elevation models and orthophotos: GeoTIFF (.tif) or any raster GDAL reads (.img, .asc, .vrt, .jp2). One band of "
+               "heights = DEM / DTM / DSM – used as the 3D terrain under every map and chosen in the map's Layers panel (the global "
+               "SRTM 30 m stays as the fallback). Three or four 8-bit bands = orthophoto, shown as an image layer. Any coordinate system.",
+    "models_3d": "3D mesh models: glTF (.glb / .gltf) or OBJ (.obj with .mtl and textures). Position from '<model>.json' "
+                 "(lon, lat, height_m, rotation_deg), a ContextCapture metadata.xml, or an OBJ exported in UTM coordinates.",
 }
 LAYER_EXT = (".kml", ".kmz", ".shp", ".geojson", ".json", ".gpkg")
 TABLE_EXT = (".xlsx", ".xlsm", ".xls", ".csv")
@@ -793,43 +806,79 @@ def _looks_va(path):
     return False
 
 
+def _roots():
+    """(folder, path prefix) pairs: the data folder first, then the built-in department data."""
+    out = [(ROOT, "")]
+    if BUILTIN and os.path.isdir(BUILTIN) and os.path.realpath(BUILTIN) != os.path.realpath(ROOT):
+        out.append((BUILTIN, BUILTIN_PREFIX))
+    return out
+
+
+def abs_path(rel):
+    """File on disk for a path as the portal lists it (data folder, or built-in/... for the bundled data)."""
+    if rel.startswith(BUILTIN_PREFIX) and BUILTIN:
+        base, rel = BUILTIN, rel[len(BUILTIN_PREFIX):]
+    else:
+        base = ROOT
+    p = os.path.realpath(os.path.join(base, rel))
+    if not p.startswith(os.path.realpath(base) + os.sep):
+        raise KeyError(rel)
+    return p
+
+
 def _plan():
     """Every file under the data folder → (folder it counts as, purpose of a map layer)."""
     plan = {f: [] for f in FOLDERS}
-    for dp, dns, fns in os.walk(ROOT):
+    user_names = set()
+    for root, prefix in _roots():
+      for dp, dns, fns in os.walk(root):
         dns[:] = sorted(d for d in dns if not d.startswith((".", "~", "$")) and d.lower() not in ("system volume information", "__macosx"))
         for fn in fns:
             if fn.startswith((".", "~$")) or fn == "README.txt" or fn.lower() in SKIP_FILES:
                 continue
+            if prefix:
+                if fn.lower() in user_names:
+                    continue                                   # the data folder has its own copy of this file
+            else:
+                user_names.add(fn.lower())
             p = os.path.join(dp, fn)
-            rel = os.path.relpath(p, ROOT).replace("\\", "/")
+            rel = os.path.relpath(p, root).replace("\\", "/")
             top = rel.split("/")[0].lower()
+            plan_rel = prefix + rel
             ext = os.path.splitext(fn)[1].lower()
+            if ext in _dem.RASTER_EXT and not (top == "documents"):
+                plan["terrain"].append((p, plan_rel, None))     # rasters anywhere: elevation model or orthophoto
+                continue
+            if ext in _mesh.MESH_EXT:
+                plan["models_3d"].append((p, plan_rel, None))
+                continue
+            if top == "models_3d" or (top == "terrain" and "/" in rel):
+                continue                                       # textures, .mtl, .bin, metadata.xml, world files of the above
             if top in FOLDERS and "/" in rel:                 # the portal's own folders
                 purpose = None
                 if top == "map_layers":
                     parts = rel.split("/")
                     purpose = parts[1] if len(parts) > 2 and parts[1] in PURPOSES else guess_purpose(rel)
-                plan[top].append((p, rel, purpose))
+                plan[top].append((p, plan_rel, purpose))
                 continue
             if ext in VIDEO_EXT:
-                plan["videos"].append((p, rel, None))
+                plan["videos"].append((p, plan_rel, None))
             elif ext in LAYER_EXT or ext in SIDECARS or ext in RASTER_CAD:
                 if ext in SIDECARS and ext != ".dbf" or (ext == ".dbf" and os.path.exists(os.path.splitext(p)[0] + ".shp")):
                     continue                                   # parts of a shapefile
                 if ext == ".xml" or (ext == ".json" and not re.search(r"geo|layer|boundary|zone|road|ghat|park", rel, re.I) and os.path.getsize(p) < 200):
                     continue
-                plan["map_layers"].append((p, rel, guess_purpose(rel)))
+                plan["map_layers"].append((p, plan_rel, guess_purpose(rel)))
             elif ext in TABLE_EXT:
                 name = rel.lower()
                 if _looks_va(p):
-                    plan["va_counts"].append((p, rel, None))
+                    plan["va_counts"].append((p, plan_rel, None))
                 elif CAMERA_WORDS.search(name):
-                    plan["cameras"].append((p, rel, None))
+                    plan["cameras"].append((p, plan_rel, None))
                 else:
-                    plan["tables"].append((p, rel, "auto"))
+                    plan["tables"].append((p, plan_rel, "auto"))
             elif ext in DOC_EXT:
-                plan["documents"].append((p, rel, None))
+                plan["documents"].append((p, plan_rel, None))
     for k in plan:
         plan[k].sort(key=lambda x: x[1].lower())
     return plan
@@ -1059,6 +1108,33 @@ def scan():
         for path, rel in _walk("documents"):
             items.append(_item(rel, path, "documents", "document", "ready"))
 
+        # -- elevation models and orthophotos
+        state["progress"] = "Elevation models"
+        keep = set()
+        for path, rel in _walk("terrain"):
+            try:
+                state["progress"] = f"Elevation model: {os.path.basename(rel)}"
+                m = _dem.register(path, rel)
+                keep.add(m["id"])
+                what = (f"Elevation model, {m['resolution_m']} m, {m['min_m']}–{m['max_m']} m – choose it under Layers ▸ Terrain"
+                        if m["kind"] == "dem" else f"Orthophoto / image, {m['resolution_m']} m – in every map's Layers menu")
+                items.append(_item(rel, path, "terrain", m["kind"], "ready", what, raster=m["id"]))
+            except Exception as e:
+                log.warning("raster %s: %s", rel, e)
+                items.append(_item(rel, path, "terrain", "raster", "error" if _dem.available() else "not used", _why(e)))
+        _dem.keep_only(keep)
+
+        # -- 3D models
+        keep = set()
+        for path, rel in _walk("models_3d"):
+            try:
+                m = _mesh.register(path, rel)
+                keep.add(m["id"])
+                items.append(_item(rel, path, "models_3d", "model", "ready", f"3D model ({m['format'].upper()}, {m['size_mb']} MB), placed by {m['placed_by']}", model=m["id"]))
+            except Exception as e:
+                items.append(_item(rel, path, "models_3d", "model", "check", _why(e)))
+        _mesh.keep_only(keep)
+
         with _lock:
             _layers.clear(); _layers.update(layers)
             _tables.clear(); _tables.update(tables)
@@ -1180,10 +1256,7 @@ def file_path(fid):
     rel = _files.get(fid) or (_videos.get(fid) or {}).get("path")
     if not rel:
         raise KeyError(fid)
-    p = os.path.realpath(os.path.join(ROOT, rel))
-    if not p.startswith(os.path.realpath(ROOT) + os.sep):
-        raise KeyError(fid)
-    return p
+    return abs_path(rel)
 
 
 def thumb(vid):
@@ -1367,14 +1440,15 @@ def drain_va(world):
 def tree_sig():
     """Cheap fingerprint of everything in the folders (names, sizes, times) – changes when a file is added, edited or removed."""
     h = hashlib.sha1()
-    for dp, dns, fns in os.walk(ROOT):
-        dns.sort()
-        for fn in sorted(fns):
-            try:
-                st = os.stat(os.path.join(dp, fn))
-            except OSError:
-                continue
-            h.update(f"{os.path.relpath(os.path.join(dp, fn), ROOT)}|{st.st_size}|{st.st_mtime_ns}\n".encode("utf-8", "replace"))
+    for root, prefix in _roots():
+        for dp, dns, fns in os.walk(root):
+            dns.sort()
+            for fn in sorted(fns):
+                try:
+                    st = os.stat(os.path.join(dp, fn))
+                except OSError:
+                    continue
+                h.update(f"{prefix}{os.path.relpath(os.path.join(dp, fn), root)}|{st.st_size}|{st.st_mtime_ns}\n".encode("utf-8", "replace"))
     return h.hexdigest()
 
 

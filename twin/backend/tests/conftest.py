@@ -8,6 +8,7 @@ _tmp = tempfile.mkdtemp(prefix="pdt-test-")
 os.environ["PDT_DATA_DIR"] = _tmp
 os.environ["PDT_VIDEO_DIR"] = os.path.join(_tmp, "video_feeds")
 os.environ["PDT_INBOX"] = os.path.join(_tmp, "pushkaralu_data")
+os.environ["PDT_INBOX_BUILTIN"] = "off"          # tests use their own fixtures, not the bundled department data
 os.environ["PDT_VA_DOWNLOAD"] = "off"            # tests never download the detector model
 os.environ["PDT_TICK_SECONDS"] = "3600"   # background loop idle; tests drive ticks explicitly
 os.environ["PDT_USE_LLM"] = "off"

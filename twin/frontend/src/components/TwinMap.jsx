@@ -9,7 +9,7 @@ import { maps as reportMaps, getMe } from './Report'
 
 // ---- shared open-map settings (basemap / terrain / real buildings) – one choice for every map, remembered per browser
 const PREF_KEY = 'pdt_mapprefs3'          // v3: basemap follows the theme (ortho imagery in the light theme, dark streets in control-room)
-const DEFAULT_PREFS = { basemap: 'auto', opacity: null, terrain: false, exaggeration: 1.5, buildings: false, labels: true, overlay: 'none', coords: true, threeD: false, inbox: [] }
+const DEFAULT_PREFS = { basemap: 'auto', opacity: null, terrain: null, dem: 'auto', images: null, models: true, exaggeration: 1.5, buildings: false, labels: true, overlay: 'none', coords: true, threeD: false, inbox: [] }
 const BASE_CHOICES = [  // the six most useful, as swatches; the rest are in the list under them
   ['esri-imagery', 'Ortho imagery', 'linear-gradient(135deg,#4d5b3a,#8a7f5c 45%,#5e6d4c)'], ['osm', 'Street map', 'linear-gradient(135deg,#f2efe9,#fff 50%,#e8d6b0)'],
   ['carto', 'Light', 'linear-gradient(135deg,#f5f5f3,#e3e7ea)'], ['carto-dark', 'Dark', 'linear-gradient(135deg,#1d2430,#2e3846)'],
@@ -31,6 +31,20 @@ function useMapPrefs() {
 const getJSON = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null)
 let catalogue = null
 const loadCatalogue = () => (catalogue = catalogue || getJSON('/api/opendata'))
+// department elevation models / orthophotos / 3D models from the data folders (sign-in needed; the field view has none)
+const sessionToken = () => { try { return localStorage.getItem('pdt_token') } catch { return null } }
+const tok = (u) => { const t = sessionToken(); return t ? u + (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(t) : u }
+let terrainSrc = null
+const loadTerrainSources = () => (terrainSrc = terrainSrc || (sessionToken() ? getJSON(tok('/api/terrain/sources')) : Promise.resolve(null)))
+export const resetTerrainSources = () => { terrainSrc = null; window.dispatchEvent(new CustomEvent('pdt-terrain')) }
+// which elevation model the map uses: 'auto' = the finest department DEM if there is one, else the global SRTM
+export function pickDem(src, choice) {
+  const dems = src?.dems || []
+  if (choice && choice !== 'auto') { if (choice === 'srtm') return null; const d = dems.find((x) => x.id === choice); if (d) return d }
+  return dems[0] || null
+}
+// terrain on/off: as the user set it; never set → on when a department DEM exists (it then sits under every map)
+export const terrainOn = (prefs, src) => (prefs.terrain == null ? !!(src?.dems || []).length : !!prefs.terrain)
 let placeLabels = null
 const loadLabels = () => (placeLabels = placeLabels || getJSON('/api/labels').then((x) => x || []))
 // zoom at which each label rank appears (1 = river, kunds, ghats, key temples; 2 = roads, chowks, hospitals, zones; 3 = minor)
@@ -75,6 +89,15 @@ export default function TwinMap({ center = [81.7672, 17.0068], zoom = 16, pitch 
   const [cursor, setCursor] = useState(null)
   const [centre, setCentre] = useState(center)
   useEffect(() => { loadCatalogue().then(setCat) }, [])
+  const [tsrc, setTsrc] = useState(null)
+  useEffect(() => {
+    const go = () => loadTerrainSources().then(setTsrc)
+    const again = () => { terrainSrc = null; go() }
+    go(); window.addEventListener('pdt-terrain', go); window.addEventListener('pdt-inbox', again)
+    return () => { window.removeEventListener('pdt-terrain', go); window.removeEventListener('pdt-inbox', again) }
+  }, [])
+  const demPick = pickDem(tsrc, prefs.dem)
+  const terr = terrainOn(prefs, tsrc)
   onClickRef.current = onClick
   // layers from the data folders (on / off per browser, same choice on every map)
   const [ibMeta, setIbMeta] = useState([])
@@ -199,8 +222,17 @@ export default function TwinMap({ center = [81.7672, 17.0068], zoom = 16, pitch 
   useEffect(() => {
     const map = mapRef.current
     if (!ready) return
-    const t = cat?.terrain || { tiles: ['/api/tiles/terrain/{z}/{x}/{y}'], max: 15, attribution: 'Terrain: Mapzen / AWS Open Data' }
-    if (prefs.terrain) {
+    const srtm = cat?.terrain || { tiles: ['/api/tiles/terrain/{z}/{x}/{y}'], max: 15, attribution: 'Terrain: Mapzen / AWS Open Data' }
+    // a department DEM is served by the portal in the same terrarium encoding, filled with SRTM outside its extent
+    const t = demPick ? { tiles: demPick.tiles.map(tok), max: demPick.maxzoom, attribution: `Terrain: ${demPick.name} (department, ${demPick.resolution_m} m) + SRTM` } : srtm
+    const key = demPick ? demPick.id + ':' + demPick.sig : 'srtm'
+    if (terr && map.__demKey && map.__demKey !== key) {              // another elevation model chosen: swap the sources
+      map.setTerrain(null)
+      if (map.getLayer('hillshade')) map.removeLayer('hillshade')
+      for (const id of ['dem', 'dem-hs']) if (map.getSource(id)) map.removeSource(id)
+    }
+    if (terr) {
+      map.__demKey = key
       if (!map.getSource('dem')) map.addSource('dem', { type: 'raster-dem', tiles: abs(t.tiles), encoding: 'terrarium', tileSize: 256, maxzoom: t.max || 15, attribution: t.attribution })
       if (!map.getSource('dem-hs')) map.addSource('dem-hs', { type: 'raster-dem', tiles: abs(t.tiles), encoding: 'terrarium', tileSize: 256, maxzoom: t.max || 15 })
       if (!map.getLayer('hillshade')) map.addLayer({ id: 'hillshade', type: 'hillshade', source: 'dem-hs', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#000' } }, map.getStyle().layers[map.getLayer('basemap') ? 2 : 1]?.id)
@@ -208,10 +240,49 @@ export default function TwinMap({ center = [81.7672, 17.0068], zoom = 16, pitch 
       if (!map.isMoving()) { map._elevationFreeze = false; map.triggerRepaint() }
     } else if (map.getSource('dem')) {
       map.setTerrain(null)
+      map.__demKey = null
       if (map.getLayer('hillshade')) map.removeLayer('hillshade')
       for (const id of ['dem', 'dem-hs']) if (map.getSource(id)) map.removeSource(id)
     }
-  }, [prefs.terrain, prefs.exaggeration, ready, cat])
+  }, [terr, demPick?.id, demPick?.sig, prefs.exaggeration, ready, cat])
+
+  // department orthophotos (above the base map, under the twin layers)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready) return
+    const imgs = tsrc?.images || []
+    const on = prefs.images == null ? imgs.map((i) => i.id) : prefs.images
+    for (const im of imgs) {
+      const lid = 'img-' + im.id
+      if (on.includes(im.id)) {
+        if (!map.getSource(lid)) map.addSource(lid, { type: 'raster', tiles: abs(im.tiles.map(tok)), tileSize: 256, maxzoom: im.maxzoom, bounds: im.bounds, attribution: `${im.name} (department)` })
+        if (!map.getLayer(lid)) {
+          // right above the base map (or the background when there is none), under hillshade and every twin layer
+          const st = map.getStyle().layers
+          let i = st.findIndex((l) => l.id === 'basemap')
+          if (i < 0) i = st.findIndex((l) => l.id === 'bg')
+          while (st[i + 1] && st[i + 1].id.startsWith('img-')) i++
+          map.addLayer({ id: lid, type: 'raster', source: lid, paint: { 'raster-opacity': 1 } }, st[i + 1]?.id)
+        }
+      } else {
+        if (map.getLayer(lid)) map.removeLayer(lid)
+        if (map.getSource(lid)) map.removeSource(lid)
+      }
+    }
+  }, [tsrc, prefs.images, ready, bmId])
+
+  // 3D mesh models (three.js, loaded only when there is a model to show)
+  const optsRef = useRef({})
+  optsRef.current = { token: sessionToken(), terrain: terr, exaggeration: prefs.exaggeration }
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready) return
+    const ms = tsrc?.models || []
+    if (map.getLayer('models3d')) map.removeLayer('models3d')
+    if (prefs.models && ms.length) {
+      import('./models3d').then(({ modelsLayer }) => { if (!map.getLayer('models3d') && mapRef.current === map) map.addLayer(modelsLayer(ms, () => optsRef.current)) })
+    }
+  }, [tsrc, prefs.models, ready])
 
   // allotted area of the signed-in user
   useEffect(() => {
@@ -393,10 +464,21 @@ export default function TwinMap({ center = [81.7672, 17.0068], zoom = 16, pitch 
             <label className="switch">Coordinates<input type="checkbox" checked={prefs.coords} onChange={() => setMapPrefs({ coords: !prefs.coords })} /></label>
             <h4>3D</h4>
             <label className="switch">3D buildings (tilted view)<input type="checkbox" checked={prefs.threeD} onChange={() => setMapPrefs({ threeD: !prefs.threeD })} /></label>
-            <label className="switch">Terrain + hillshade (SRTM 30 m)<input type="checkbox" checked={prefs.terrain} onChange={() => setMapPrefs({ terrain: !prefs.terrain })} /></label>
-            {prefs.terrain && <label>Terrain exaggeration <input type="range" min="1" max="4" step="0.5" value={prefs.exaggeration} onChange={(e) => setMapPrefs({ exaggeration: Number(e.target.value) })} /></label>}
+            <label className="switch">Terrain + hillshade<input type="checkbox" checked={terr} onChange={() => setMapPrefs({ terrain: !terr })} /></label>
+            <label>Elevation model
+              <select value={prefs.dem || 'auto'} onChange={(e) => setMapPrefs({ dem: e.target.value, terrain: true })} aria-label="Elevation model">
+                <option value="auto">Automatic – {tsrc?.dems?.length ? `finest department DEM (${tsrc.dems[0].name})` : 'SRTM 30 m (no department DEM yet)'}</option>
+                <option value="srtm">SRTM 30 m (global)</option>
+                {(tsrc?.dems || []).map((d) => <option key={d.id} value={d.id}>{d.name} · {d.resolution_m} m · {d.min_m}–{d.max_m} m</option>)}
+              </select>
+            </label>
+            {terr && <label>Terrain exaggeration <input type="range" min="1" max="4" step="0.5" value={prefs.exaggeration} onChange={(e) => setMapPrefs({ exaggeration: Number(e.target.value) })} /></label>}
+            {(tsrc?.images || []).length > 0 && <><h4>Department imagery</h4>
+              {tsrc.images.map((im) => { const on = prefs.images == null ? true : prefs.images.includes(im.id); const all = tsrc.images.map((i) => i.id)
+                return <label key={im.id} className="switch">{im.name} · {im.resolution_m} m<input type="checkbox" checked={on} onChange={() => { const cur = prefs.images == null ? all : prefs.images; setMapPrefs({ images: on ? cur.filter((x) => x !== im.id) : [...cur, im.id] }) }} /></label> })}</>}
+            {(tsrc?.models || []).length > 0 && <label className="switch">3D models ({tsrc.models.length})<input type="checkbox" checked={!!prefs.models} onChange={() => setMapPrefs({ models: !prefs.models })} /></label>}
             {cat && Object.keys(cat.loaded?.buildings || {}).length > 0 && <label className="switch">Imported building layer<input type="checkbox" checked={prefs.buildings} onChange={() => setMapPrefs({ buildings: !prefs.buildings })} /></label>}
-            <div className="hint">Base maps and terrain need internet (cached by the portal); place names work offline.</div>
+            <div className="hint">Base maps and the SRTM terrain need internet (cached by the portal); department DEMs, imagery, 3D models and place names work offline.</div>
           </div>}
         </div>
       </div>

@@ -15,3 +15,4 @@ opencv-python-headless>=4.9,<5
 openpyxl>=3.1
 pyshp>=2.3
 xlrd>=2.0
+rasterio>=1.4

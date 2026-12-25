@@ -5,7 +5,8 @@ import Icon from './Icon'
 
 /** Folder of a layer: the purpose folder (Parking, Holding areas …) plus any sub-folders under it. */
 export function folderOf(m) {
-  const parts = (m.path || '').split('/').slice(0, -1)
+  // bundled department data is listed as built-in/<the same layout>: group it with the data-folder files of the same kind
+  const parts = (m.path || '').replace(/^built-in\//, '').split('/').slice(0, -1)
   const sub = parts[0] === 'map_layers' ? parts.slice(2) : parts.slice(1)
   return [m.group || m.purpose_label || 'Other', ...sub].join(' / ')
 }
