@@ -259,7 +259,7 @@ function SideNav({ menu, setMenu, mini, setMini, allowed, openCount }) {
       </button>
       {!mini && <div className="nav-mode seg" role="group" aria-label="Arrange the menu"
         data-explain="Arrange the menu by type of function, or by the Pushkaralu period it serves – Pre-Pushkaralu, During Pushkaralu, Post-Pushkaralu – with each department's use cases inside.">
-        <button className={mode === 'period' ? 'on' : ''} onClick={() => setMode('period')}>By mela period</button>
+        <button className={mode === 'period' ? 'on' : ''} onClick={() => setMode('period')}>By period</button>
         <button className={mode === 'type' ? 'on' : ''} onClick={() => setMode('type')}>By function</button>
       </div>}
       {!mini && <div className="nav-search"><Icon name="search" size={14} />

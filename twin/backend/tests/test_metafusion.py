@@ -137,3 +137,23 @@ def test_auto_register_default_tasks(mf, monkeypatch):
     assert rec and rec["status"] == 200 and set(rec["task_ids"]) == want
     assert calls and set(calls[0]["cameras"][0]["tasks"]) == want
     assert mf.auto_register() is None and len(calls) == 1          # nothing changed → not registered again
+
+
+def test_connection_settings_admin_only_and_secret_write_only(client, H):
+    """The administrator enters the Pro model API link and token on screen; the token is never sent back."""
+    adm = H("admin")
+    r = client.put("/api/metafusion/settings", json={"base_url": "http://127.0.0.1:9", "api_key": "SECRET-TOKEN-1"}, headers=adm)
+    assert r.status_code == 200, r.text
+    assert "SECRET-TOKEN-1" not in r.text and r.json()["settings"]["api_key"]["set"]
+    assert r.json()["settings"]["base_url"]["value"] == "http://127.0.0.1:9"
+    assert "SECRET-TOKEN-1" not in client.get("/api/metafusion/settings", headers=adm).text
+    assert client.put("/api/metafusion/settings", json={"base_url": "ftp://x"}, headers=adm).status_code == 400
+    assert client.get("/api/metafusion/settings", headers=H("operator")).status_code == 403
+    t = client.post("/api/metafusion/settings/test", headers=adm).json()
+    assert t["ok"] is False and t["error"] and "SECRET-TOKEN-1" not in str(t)
+    up = client.post("/api/metafusion/docs", files={"file": ("API guide.pdf", b"%PDF-1.4 test", "application/pdf")}, headers=adm).json()
+    assert any(d["name"] == "API guide.pdf" for d in up["docs"])
+    assert client.get("/api/metafusion/docs/API guide.pdf", headers=adm).content.startswith(b"%PDF")
+    assert client.post("/api/metafusion/docs", files={"file": ("x.exe", b"MZ", "application/octet-stream")}, headers=adm).status_code == 400
+    client.delete("/api/metafusion/docs/API guide.pdf", headers=adm)
+    client.put("/api/metafusion/settings", json={"base_url": "", "api_key": "__clear__"}, headers=adm)

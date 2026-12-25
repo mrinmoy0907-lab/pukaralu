@@ -50,10 +50,15 @@ def _name(p):
     for k in ("name", "Name", "NAME"):
         if p.get(k):
             return str(p[k]).strip()
+    # survey shapefiles carry the city / district in a *_Name column too: that is where the feature is, not what it is
     for k, v in p.items():
-        if not k.startswith("_") and re.search(r"name|title|label|desc", k, re.I) and v:
+        if (not k.startswith("_") and re.search(r"name|title|label|desc", k, re.I) and v
+                and not re.search(r"city|district|mandal|village|state|ward", k, re.I)):
             return str(v).strip()
     return ""
+
+
+RIVER = re.compile(r"\b(river|nadi|godavari|water\s*body|river\s*edge)\b", re.I)
 
 
 def corridor_role(name, kind):
@@ -125,6 +130,22 @@ def _features():
     return out
 
 
+def _merge_same_name(feats):
+    """Polygons of one file with the same name (a ghat surveyed as two parts) form one outline."""
+    import shapely
+    out, groups = [], {}
+    for m, i, g, nm in feats:
+        if m.get("purpose") in ZONE_PURPOSES and "Polygon" in g.geom_type:
+            key = (m["id"], nm.strip().lower())
+            if key in groups:
+                k = groups[key]
+                out[k] = (out[k][0], out[k][1], shapely.union_all([out[k][2], g.buffer(0)]), out[k][3])
+                continue
+            groups[key] = len(out)
+        out.append((m, i, g, nm))
+    return out
+
+
 def _poly(g):
     g = g.buffer(0)
     if g.geom_type == "MultiPolygon":
@@ -152,7 +173,7 @@ def apply(world):
     from ..poc import chain as CH
     w = world
     rep = {"corridor": [], "zones": [], "parking": [], "drafts": [], "restored": [], "skipped": []}
-    feats = _features()
+    feats = _merge_same_name(_features())
     seen_roles, seen_zones, seen_parking, seen_drafts = set(), set(), set(), set()
     corridor_changed, zones_changed, poc_zone_changed = False, False, False
     zcands = [z for z in w.d["zones"].values() if z.get("status") != "Retired" and z.get("source") != "data folder"]
@@ -217,6 +238,9 @@ def apply(world):
             rep["zones"].append({"id": z["id"], "name": z["name"], "net_area_m2": z.get("net_area_m2"), **src})
             continue
         if m["purpose"] == "parking":
+            continue
+        if RIVER.search(nm):
+            rep["skipped"].append({**src, "why": "River / water outline – shown on the map, not a crowd zone"})
             continue
         # 4 new outline → Draft zone for the zone in-charge to confirm
         did = "Z-DF-" + hashlib.sha1(f"{m['path']}#{i}".encode()).hexdigest()[:5].upper()

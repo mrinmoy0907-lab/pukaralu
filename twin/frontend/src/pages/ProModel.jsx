@@ -1,10 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react'
-import { api, withToken } from '../api'
+import { api, auth, withToken } from '../api'
 import TwinMap from '../components/TwinMap'
 import Icon from '../components/Icon'
 import { AOI, heatData, heatPaint, zonesLive, zoneFill } from '../mapstyle'
 import { useAsync, useLive } from '../store'
-import { Badge, Card, Empty, Kpi, Modal, PageHead, Table, Tabs, useBusy } from '../components/ui'
+import { Badge, Card, Empty, Field, Kpi, Modal, PageHead, Table, Tabs, useBusy } from '../components/ui'
 
 const LINK_COL = { linked: '#2ecc71', proposed: '#f39c12', unmatched: '#95a5a6', only: '#9b59b6' }
 const STATE = { linked: 'Linked', proposed: 'To confirm', unmatched: 'Not linked', 'metafusion-only': 'Pro model only' }
@@ -165,6 +165,80 @@ function Setup({ st, reload }) {
   )
 }
 
+// Connection settings: the administrator enters the Pro model API link and token here. Secrets are write-only.
+const MODES = [['off', 'Off'], ['dry-run', 'Dry run – receive alerts, sync cameras, preview registration'], ['live', 'Live – also register cameras and tasks']]
+function Connection({ reload }) {
+  const s = useAsync(() => api.get('/api/metafusion/settings'), [])
+  const [f, setF] = useState({})
+  const [busy, run] = useBusy()
+  const [msg, setMsg] = useState(null)
+  const [test, setTest] = useState(null)
+  const doc = useRef()
+  const cur = s.data?.settings || {}
+  const val = (k) => (k in f ? f[k] : cur[k]?.value ?? '')
+  const lock = (k) => cur[k]?.locked
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const txt = (k, label, ph, x) => (
+    <Field label={label} x={lock(k) ? 'Set on the server (MF_' + k.toUpperCase() + '); change it there.' : x}>
+      <input value={val(k)} placeholder={ph} disabled={lock(k)} onChange={set(k)} />
+    </Field>)
+  const secret = (k, label) => (
+    <Field label={label} x={lock(k) ? 'Set on the server; change it there.' : 'Stored on the server only – never shown again. Leave blank to keep the saved one.'}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <input type="password" autoComplete="new-password" value={f[k] || ''} disabled={lock(k)} placeholder={cur[k]?.set ? '•••••••• (saved)' : 'not set'} onChange={set(k)} style={{ flex: 1 }} />
+        {cur[k]?.set && !lock(k) && <button className="sm" disabled={busy} onClick={() => run(() => api.put('/api/metafusion/settings', { [k]: '__clear__' }).then(() => { s.reload(); reload() }))}>Clear</button>}
+      </div>
+    </Field>)
+  const save = () => run(() => api.put('/api/metafusion/settings', f).then(() => { setF({}); s.reload(); reload(); setMsg('Saved.') }).catch((e) => setMsg(e.message)))
+  const check = () => run(() => api.post('/api/metafusion/settings/test').then(setTest).catch((e) => setTest({ ok: false, error: e.message })))
+  const up = (file) => file && run(() => { const fd = new FormData(); fd.append('file', file); return api.post('/api/metafusion/docs', fd).then(() => { s.reload(); doc.current.value = '' }).catch((e) => setMsg(e.message)) })
+  if (!s.data) return <Card title="Connection"><Empty>Loading…</Empty></Card>
+  const docs = s.data.docs || []
+  return (
+    <div className="grid g2">
+      <Card title="Connection – API link and token" sub="Pro model (Metafusion) platform">
+        <div className="form">
+          <Field label="Mode">
+            <select value={val('enabled')} disabled={lock('enabled')} onChange={set('enabled')}>{MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          </Field>
+          {txt('base_url', 'API link (base URL)', 'https://10.0.0.20:8443', 'Pro model platform address with scheme and port.')}
+          {secret('api_key', 'API token / key')}
+          <Field label="Certificate check">
+            <select value={String(val('tls_verify'))} disabled={lock('tls_verify')} onChange={set('tls_verify')}><option value="true">Verify (recommended)</option><option value="false">Do not verify (test server with self-signed certificate)</option></select>
+          </Field>
+          {txt('public_url', 'Portal address as the Pro model reaches it', 'http://10.0.0.5:8000', 'Alerts are pushed to <this address>/api/metafusion/alerts. Blank = this server’s internal IP.')}
+          <Field label="Alert webhook check">
+            <select value={val('auth_mode')} disabled={lock('auth_mode')} onChange={set('auth_mode')}><option value="token">Service account token</option><option value="ip_allowlist">Sender address list</option></select>
+          </Field>
+          {val('auth_mode') === 'token' ? <>{txt('svc_user', 'Service account user', 'pro-model')}{secret('svc_password', 'Service account password')}</>
+            : txt('allowed_ips', 'Allowed sender addresses', '10.0.0.20, 10.0.1.0/24')}
+          {txt('sync_min', 'Camera sync every (min)', '60')}
+          {txt('priority', 'Alert priorities to accept', 'blank = all, e.g. P1,P2')}
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'center' }}>
+          <button className="primary" disabled={busy || !Object.keys(f).length} onClick={save}>Save</button>
+          <button disabled={busy} onClick={check}>Test connection</button>
+          {test && <span style={{ fontSize: 13 }}>{test.ok ? <Badge v="OK">Connected</Badge> : <Badge v="High">Not reachable</Badge>} {test.ok ? `${test.cameras ?? 0} cameras in the list · ${test.linked ?? 0} linked · ${test.metafusion_only ?? 0} only in the Pro model` : test.error || ''}</span>}
+        </div>
+        {msg && <div className="banner" style={{ marginTop: 10 }}>{msg}</div>}
+      </Card>
+      <Card title="API documents" sub="API guide, Postman / OpenAPI file, camera list – kept on the server">
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
+          <input ref={doc} type="file" accept=".pdf,.doc,.docx,.json,.yaml,.yml,.txt,.md,.xlsx,.csv,.zip,.html,.htm" onChange={(e) => up(e.target.files[0])} />
+        </div>
+        {docs.length ? <Table rows={docs} cols={[
+          { h: 'Document', k: 'name' },
+          { h: 'Size', k: 'size', r: (r) => (r.size / 1024).toFixed(0) + ' KB' },
+          { h: 'Added', k: 'time', r: (r) => new Date(r.time * 1000).toLocaleString() },
+          { h: '', k: 'a', r: (r) => <span style={{ display: 'flex', gap: 6 }}>
+            <button className="sm" onClick={() => api.download('/api/metafusion/docs/' + encodeURIComponent(r.name), r.name)}>Download</button>
+            <button className="sm" disabled={busy} onClick={() => run(() => api.del('/api/metafusion/docs/' + encodeURIComponent(r.name)).then(() => s.reload()))}>Remove</button></span> },
+        ]} /> : <Empty>No document yet. Attach the API document shared by the Pro model team.</Empty>}
+      </Card>
+    </div>
+  )
+}
+
 export default function ProModel() {
   const s = useAsync(() => api.get('/api/metafusion/status'), [], 4000)
   const cams = useAsync(() => api.get('/api/metafusion/cameras'), [], 8000)
@@ -182,11 +256,12 @@ export default function ProModel() {
         <Kpi label="Alerts received" value={st.alerts.accepted} sub={`${st.alerts.rejected} rejected · ${st.alerts.unplaced} not linked`} />
         <Kpi label="Last alert" value={st.last_alert ? when(st.last_alert).slice(11) : '—'} />
       </div>}
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'map', label: 'Live map' }, { id: 'cams', label: 'Cameras' }, { id: 'alerts', label: 'Alerts' }, { id: 'setup', label: 'Set-up' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'map', label: 'Live map' }, { id: 'cams', label: 'Cameras' }, { id: 'alerts', label: 'Alerts' }, { id: 'setup', label: 'Set-up' }, ...(auth.user?.role === 'R8' ? [{ id: 'conn', label: 'Connection' }] : [])]} />
       {tab === 'map' && <LiveMap mapd={mapd} />}
       {tab === 'cams' && <Cameras data={cams.data} reload={reload} />}
       {tab === 'alerts' && <Alerts />}
       {tab === 'setup' && <Setup st={st} reload={reload} />}
+      {tab === 'conn' && <Connection reload={reload} />}
     </div>
   )
 }

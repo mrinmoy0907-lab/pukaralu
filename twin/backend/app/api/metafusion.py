@@ -211,3 +211,129 @@ async def mf_replay(body: dict, user=Depends(require(*ADMIN))):
     from ..engine import ops
     ops.audit(W(), user, "metafusion.replay", "integration", "metafusion", None, {"alerts": len(items), "test_link": bool(body.get("test_link"))})
     return mf.replay(W(), items[:5000], gap_s=float(body.get("gap_s") or 1.0), test_link=bool(body.get("test_link")), user=user)
+
+
+# ------------------------------------------------------------------------------------------------ connection settings (admin)
+# The administrator types the Pro model link and token on the admin page. Secrets are write-only: the browser gets only
+# "set / not set", never the value. A field set through the environment (MF_*) wins and is shown as locked.
+EDITABLE = ("enabled", "base_url", "api_key", "tls_verify", "public_url", "push_url", "auth_mode", "svc_user", "svc_password",
+            "allowed_ips", "sync_min", "priority", "auto_register")
+DOC_DIR = __import__("os").path.join(mf.DATA_DIR, "metafusion_docs")
+DOC_EXT = (".pdf", ".doc", ".docx", ".json", ".yaml", ".yml", ".txt", ".md", ".xlsx", ".csv", ".zip", ".html", ".htm")
+
+
+def _settings_view():
+    import os
+    c = mf.cfg()
+    out = {}
+    for k in EDITABLE:
+        locked = os.environ.get("MF_" + k.upper()) is not None
+        if k in mf.SECRET_KEYS:
+            out[k] = {"set": bool(c[k]), "locked": locked}
+        else:
+            out[k] = {"value": c[k], "locked": locked}
+    return {"settings": out, "webhook": mf.status(W()).get("webhook_auth"), "docs": _docs_list()}
+
+
+def _docs_list():
+    import os
+    if not os.path.isdir(DOC_DIR):
+        return []
+    return [{"name": n, "size": os.path.getsize(os.path.join(DOC_DIR, n)), "time": int(os.path.getmtime(os.path.join(DOC_DIR, n)))}
+            for n in sorted(os.listdir(DOC_DIR)) if os.path.isfile(os.path.join(DOC_DIR, n))]
+
+
+@router.get("/api/metafusion/settings")
+async def mf_settings(user=Depends(require("R8"))):
+    return _settings_view()
+
+
+@router.put("/api/metafusion/settings")
+async def mf_settings_save(body: dict, user=Depends(require("R8"))):
+    import os
+    from ..engine import ops
+    upd = {}
+    for k, v in (body or {}).items():
+        if k not in EDITABLE or os.environ.get("MF_" + k.upper()) is not None:
+            continue
+        if k in mf.SECRET_KEYS:
+            if v in (None, ""):
+                continue                                  # blank = keep the stored secret
+            if v == "__clear__":
+                v = ""
+        v = str(v).strip() if not isinstance(v, (int, float)) else v
+        if k == "enabled" and v not in ("off", "dry-run", "live"):
+            raise HTTPException(400, "Mode must be off, dry-run or live")
+        if k == "auth_mode" and v not in ("token", "ip_allowlist"):
+            raise HTTPException(400, "Webhook check must be token or ip_allowlist")
+        if k in ("base_url", "public_url", "push_url") and v and not v.lower().startswith(("http://", "https://")):
+            raise HTTPException(400, f"{k}: start the address with http:// or https://")
+        if k == "sync_min":
+            try:
+                v = max(1, min(1440, int(v)))
+            except ValueError:
+                raise HTTPException(400, "Camera sync interval must be a whole number of minutes")
+        upd[k] = v
+    if upd:
+        mf.set_cfg(**upd)
+        try:
+            ops.audit(W(), user, "metafusion.settings", "metafusion", "connection", None,
+                      {k: ("(changed)" if k in mf.SECRET_KEYS else v) for k, v in upd.items()})
+        except Exception:
+            pass
+    return _settings_view()
+
+
+@router.post("/api/metafusion/settings/test")
+async def mf_settings_test(user=Depends(require("R8"))):
+    """Calls the Pro model camera API once with the saved link and token; answers only reachable / not and the error text."""
+    import asyncio
+    c = mf.cfg()
+    if not c["base_url"]:
+        raise HTTPException(400, "Enter the Pro model API link first")
+    await asyncio.to_thread(mf.sync_api, W())
+    st = mf.status(W())
+    err = st.get("camera_api_error")
+    if err and c["api_key"]:
+        err = str(err).replace(c["api_key"], "***")
+    return {"ok": bool(st.get("camera_api_ok")), "error": err, "last_sync": st.get("last_sync"),
+            "cameras": st.get("excel_cameras"), "linked": st.get("linked"), "metafusion_only": st.get("metafusion_only")}
+
+
+@router.post("/api/metafusion/docs")
+async def mf_doc_upload(request: Request, user=Depends(require("R8"))):
+    import os
+    import re
+    form = await request.form()
+    f = form.get("file")
+    if f is None or not getattr(f, "filename", ""):
+        raise HTTPException(400, "Choose a file")
+    name = re.sub(r"[^A-Za-z0-9._ -]+", "_", os.path.basename(f.filename)).strip() or "document"
+    if not name.lower().endswith(DOC_EXT):
+        raise HTTPException(400, "Accepted: " + ", ".join(DOC_EXT))
+    data = await f.read()
+    if len(data) > 50 * 1024 * 1024:
+        raise HTTPException(400, "File larger than 50 MB")
+    os.makedirs(DOC_DIR, exist_ok=True)
+    with open(os.path.join(DOC_DIR, name), "wb") as o:
+        o.write(data)
+    return {"docs": _docs_list()}
+
+
+@router.get("/api/metafusion/docs/{name}")
+async def mf_doc_get(name: str, user=Depends(require(*ADMIN))):
+    import os
+    from fastapi.responses import FileResponse
+    p = os.path.join(DOC_DIR, os.path.basename(name))
+    if not os.path.isfile(p):
+        raise HTTPException(404, "No such document")
+    return FileResponse(p, filename=os.path.basename(p))
+
+
+@router.delete("/api/metafusion/docs/{name}")
+async def mf_doc_del(name: str, user=Depends(require("R8"))):
+    import os
+    p = os.path.join(DOC_DIR, os.path.basename(name))
+    if os.path.isfile(p):
+        os.remove(p)
+    return {"docs": _docs_list()}
