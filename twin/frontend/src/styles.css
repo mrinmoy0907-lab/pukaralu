@@ -1051,7 +1051,7 @@ select.acc-edit { border-color: #2e9d5b; } select.acc-none { border-color: #e74c
 .brand .hide-sm { min-width: 0; overflow: hidden; }
 .brand .hide-sm b, .brand .hide-sm small { display: block; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1999px) { .topbar .tb-title { display: none; } }
-@media (max-width: 1600px) { .topbar { gap: 8px; } .topbar .tb-txt { display: none; } .usermenu .who { max-width: 120px; } }
+@media (max-width: 1600px) { .topbar { gap: 8px; } .topbar .tb-txt { display: none; } .topbar .top-aoi { flex-basis: 260px; } }
 @media (max-width: 1400px) { .topbar .top-search { display: none; } .usermenu .who { display: none; } }
 .app:not(.nav-min) .brand { padding: 0 10px 0 12px; gap: 8px; }
 .brand .hide-sm small { font-size: 11px; }

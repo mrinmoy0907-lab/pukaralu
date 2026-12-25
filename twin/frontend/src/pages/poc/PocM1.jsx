@@ -291,9 +291,9 @@ export default function PocM1() {
           <Card title="Ghats – last way out and clearance" flush>
             <div className="hint" style={{ padding: '0 12px 6px' }}>For each ghat: when its last exit floods, how long it takes to empty, and the latest time to start. Margin = spare minutes; red = not enough time.</div>
             <Table rows={p.ghats} rowKey={(r) => r.zone_id} cols={[{ h: 'Ghat', r: (r) => <b>{r.name}</b> }, { h: 'People', r: (r) => n0(r.people) },
-              { h: 'Last way out floods', r: (r) => <>{r.deadline_level}<div className="muted" style={{ fontSize: 11 }}>{tmin(r.deadline_rel)} · {minsTo(r.deadline_rel)}</div></> },
+              { h: 'Last way out floods', r: (r) => r.deadline_rel == null ? <span className="muted">stays dry</span> : <>{r.deadline_level}<div className="muted" style={{ fontSize: 11 }}>{tmin(r.deadline_rel)} · {minsTo(r.deadline_rel)}</div></> },
               { h: 'Clear in', r: (r) => `${n1(r.clear_min)} min` }, { h: 'Exit', r: (r) => `${r.exit_w} m` }, { h: 'Start by', r: (r) => tmin(r.latest_start_rel) },
-              { h: 'Margin', r: (r) => <Badge v={r.ok ? 'Low' : 'Critical'}>{r.margin_min != null ? `${n1(r.margin_min)} min` : r.ok ? 'ok' : 'short'}</Badge> }]} />
+              { h: 'Margin', r: (r) => r.deadline_rel == null ? <Badge v="Low">no flood</Badge> : <Badge v={r.ok ? 'Low' : 'Critical'}>{r.margin_min != null ? `${n1(r.margin_min)} min` : r.ok ? 'ok' : 'short'}</Badge> }]} />
           </Card>
           <Card title="Where each ghat goes – choose the holding area" id="m1-dest" flush>
             <div className="hint" style={{ padding: '0 12px 6px' }}>The twin ranks the holding areas for each ghat by walking time on the roads and the room left there. Pick one per ghat – it is not chosen for you. Point at an option to see its route on the map.</div>
