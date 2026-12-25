@@ -77,7 +77,7 @@ export default function CamDensity() {
     ['ruler', 'Divide by ground it sees', `${nIN(area)} m² of ground seen`, 'Each camera’s view is drawn on the map from its height, tilt and lens, so we know how many m² it covers.'],
     ['target', 'Density per camera', `${(counted / Math.max(area, 1)).toFixed(2)} p/m² on average`, 'People ÷ m² = people per square metre for that view.'],
     ['layers', 'Spread over the map', `${(state.heat || []).length.toLocaleString('en-IN')} grid cells coloured`, 'That density fills the 7 m grid cells under the view. Where two cameras overlap, the two values are averaged.'],
-    ['zones', 'Zone density', `${zones.length} zones updated`, 'Each zone’s density = the average over the ground its cameras see. This sets the zone colour, the alerts, M0 ghats and holding areas, and the Overview.'],
+    ['zones', 'Zone density', `${zones.length} zones updated`, 'Each zone’s density = the average over the ground its cameras see. This sets the zone colour, the alerts, the corridor ghats and holding areas, and the Overview.'],
   ]
   return (
     <div className="page">

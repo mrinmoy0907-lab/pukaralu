@@ -1,10 +1,10 @@
-"""M0 – connected-zone chain model of the POC corridor (one live picture from parking to ghat).
+"""connected-zone chain model of the POC corridor (one live picture from parking to ghat).
 
 Every 30 s: vehicles arrive on the NH-16 (Vijayawada) by the peak-day profile → queue at the OP entry → park (ECS) → their
 pilgrims board APSRTC shuttles (each bus simulated) → IP → walk the pedestrian cells to Gowthami riverfront (Weidmann speed,
 cell capacity = width × 1.3 p/m/s) → holding areas (batch release) → ghats (dip time) → egress → return shuttles →
 vehicles leave. The ghat, holding and Gowthami riverfront densities drive the twin's zones, so cameras, heatmap and alerts see
-the same crowd. M1 (flood evacuation) and M2 (junction breakdown) act on this model through `controls`."""
+the same crowd. Ghat flood (flood evacuation) and Shuttle incident (junction breakdown) act on this model through `controls`."""
 import copy
 import math
 
@@ -58,7 +58,7 @@ class Chain:
         self.world = world
         L = LY.layout(world)
         self.route_len = [LY.length_m(L["shuttle_main"]["geom"]), LY.length_m(L["shuttle_alt"]["geom"])]
-        self.alt_geom = None                   # M2: the chosen detour replaces the alternate route for re-routed buses
+        self.alt_geom = None                   # Shuttle incident: the chosen detour replaces the alternate route for re-routed buses
         from shapely.geometry import Point
         from ..geo import to_xy
         main = L["shuttle_main"]["geom"]
@@ -281,7 +281,7 @@ class Chain:
         a = min(1.0, dt / 15)                                      # 15-min moving average of buses through J1 (per hour)
         s["j1_bph_in"] = (1 - a) * s.get("j1_bph_in", 0.0) + a * passing.sum() * 60 / dt
         s["j1_bph_out"] = (1 - a) * s.get("j1_bph_out", 0.0) + a * back_pass.sum() * 60 / dt
-        s_x = c.get("inc_s") or self.s_j1                        # where the incident delays the buses (M2 site)
+        s_x = c.get("inc_s") or self.s_j1                        # where the incident delays the buses (Shuttle incident site)
         cross = m & (b["route"] == 0) & (b["pos"] < s_x) & (newpos >= s_x) & (c["j1_delay_min"] > 0)
         b["pos"] = np.where(m, np.minimum(newpos, L), b["pos"])
         if cross.any():

@@ -167,13 +167,13 @@ export default function PocM1() {
     return boundsOf({ type: 'FeatureCollection', features: [...x.levels_geo.features, ...L.zones.features.filter((f) => ZC[f.properties.id] || f.properties.id.startsWith('HA-S'))] })
   }, [x?.active, !!L, view])
 
-  if (!x) return <div className="page"><PageHead title="M1 · Ghat Flood & 60-min Evacuation" tag="POC" desc="Loading…" /></div>
+  if (!x) return <div className="page"><PageHead title="Ghat Flood & 60-min Evacuation" tag="POC" desc="Loading…" /></div>
 
   if (!x.active) {
     const v = x.validation
     return (
       <div className="page">
-        <PageHead title="M1 · Ghat Flood & 60-min Evacuation" tag="Gowthami riverfront ghats" actions={<SimTag />} />
+        <PageHead title="Ghat Flood & 60-min Evacuation" tag="Gowthami riverfront ghats" actions={<SimTag />} />
         <div className="split-poc">
           <div className="col">
             <Card title="Hydro-met inputs at T−120">
@@ -230,7 +230,7 @@ export default function PocM1() {
 
   return (
     <div className="page">
-      <PageHead title="M1 · Ghat Flood & 60-min Evacuation" tag={`Scenario clock ${tmin(now)}`} actions={<div className="row" style={{ gap: 8 }}><SimTag />
+      <PageHead title="Ghat Flood & 60-min Evacuation" tag={`Scenario clock ${tmin(now)}`} actions={<div className="row" style={{ gap: 8 }}><SimTag />
         <button disabled={busy} onClick={() => act(() => api.post('/api/poc/m1/stop'), 'Scenario ended')} data-explain="Ends the flood drill and puts the twin back to normal.">End scenario</button></div>}
         />
       <div className="kpis">

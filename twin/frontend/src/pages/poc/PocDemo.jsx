@@ -7,28 +7,28 @@ import Icon from '../../components/Icon'
 const STEPS = [
   { n: 1, t: 'Set-up & data check', d: 'The demo runs on the issued data; screen and connections are fine.',
     go: [['/poc/datacheck', 'Set-up & Data Check'], ['/data/library', 'Data folders']] },
-  { n: 2, t: 'Platform, AI & M0 baseline', d: 'Baseline snan-day view, architecture, models, training and how false alarms are kept down.',
-    go: [['/poc/m0', 'M0 · Baseline Snanam Day'], ['/poc/explainer', 'POC Explainer'], ['/va/analytics', 'Video Analytics models'], ['/admin/rules', 'Alert rules']] },
+  { n: 2, t: 'Platform, AI & baseline day', d: 'Baseline snan-day view, architecture, models, training and how false alarms are kept down.',
+    go: [['/poc/m0', 'Baseline Snanam Day'], ['/poc/explainer', 'POC Explainer'], ['/va/analytics', 'Video Analytics models'], ['/admin/rules', 'Alert rules']] },
   { n: 3, t: 'Synthetic data & assumptions', d: 'Synthetic data register – sources, logic, ranges and key assumptions.',
     go: [['/poc/registers', 'Registers & Models'], ['/poc/datacheck', 'Issued vs simulated']] },
-  { n: 4, t: 'M1 – Ghat flood & 60-minute evacuation', d: 'Flood forecast, then evacuation on several routes within 60 minutes.',
-    go: [['/poc/m1', 'M1 · Ghat Flood & Evacuation']] },
-  { n: 5, t: 'M2 – Bus breakdown at a busy junction', d: 'Queue and spill-back forecast, traffic-police actions, alternate route, upstream holding and phased release.',
-    go: [['/poc/m2', 'M2 · Shuttle Incident']] },
+  { n: 4, t: 'Ghat flood & 60-minute evacuation', d: 'Flood forecast, then evacuation on several routes within 60 minutes.',
+    go: [['/poc/m1', 'Ghat Flood & Evacuation']] },
+  { n: 5, t: 'Bus breakdown at a busy junction', d: 'Queue and spill-back forecast, traffic-police actions, alternate route, upstream holding and phased release.',
+    go: [['/poc/m2', 'Shuttle Incident']] },
   { n: 6, t: 'Views, alerts & audit', d: 'Role-based views, alert routing and the audit trail across both scenarios.',
     go: [['/alerts', 'Alerts & Tasks'], ['/admin/audit', 'Audit & Messages'], ['/console', 'Users & roles']] },
   { n: 7, t: 'Committee Q&A', d: 'Standard questions below, then panel clarifications.', go: [['/assistant', 'AI Assistant']] },
 ]
 const QS = [
   { q: 'Q1', t: 'Cascade reasoning live – change one input and the recommendations change',
-    how: 'M1: change the dam release (or rain) in Inputs – the forecast, the last safe evacuation start and the route options update. M2: change the breakdown duration or lanes blocked – queue, spill-back and the holding / release plan update.',
-    go: [['/poc/m1', 'Open M1'], ['/poc/m2', 'Open M2']] },
+    how: 'Ghat flood: change the dam release (or rain) in Inputs – the forecast, the last safe evacuation start and the route options update. Shuttle incident: change the breakdown duration or lanes blocked – queue, spill-back and the holding / release plan update.',
+    go: [['/poc/m1', 'Open Ghat Flood'], ['/poc/m2', 'Open Shuttle Incident']] },
   { q: 'Q2', t: 'What the model got wrong on the issued footage, and the fix',
     how: 'Count Check: run the model on sample frames (day and night), type the hand counts, then apply the fix and run again – error per camera before and after. The camera-view tab shows how each view lines up with its zone.',
     go: [['/poc/counts', 'Open Count Check']] },
   { q: 'Q3', t: 'Which assumption changes the action most, and how sensitive it is',
-    how: 'M1 / M2: Run sensitivity – each input is moved ±20% and the chart ranks which one shifts the recommended time the most.',
-    go: [['/poc/m1', 'M1 sensitivity'], ['/poc/m2', 'M2 sensitivity'], ['/poc/registers', 'Assumptions']] },
+    how: 'Ghat flood / Shuttle incident: Run sensitivity – each input is moved ±20% and the chart ranks which one shifts the recommended time the most.',
+    go: [['/poc/m1', 'Flood sensitivity'], ['/poc/m2', 'Incident sensitivity'], ['/poc/registers', 'Assumptions']] },
 ]
 
 export default function PocDemo() {

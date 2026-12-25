@@ -114,7 +114,7 @@ export default function PocM0() {
     return boundsOf({ type: 'FeatureCollection', features: x.layout.features.filter((f) => !['gangapur', 'river', 'cell'].includes(f.properties.role)) })
   }, [!!x, focus, !!L])
 
-  if (!x) return <div className="page"><PageHead title="M0 · Baseline Snanam Day" tag="POC" desc="Loading the corridor model…" /></div>
+  if (!x) return <div className="page"><PageHead title="Baseline Snanam Day" tag="POC" desc="Loading the corridor model…" /></div>
 
   const hist = x.trend || []
   const selName = sel === 'OP' ? 'Outer Parking' : sel === 'IP' ? 'Inner Parking' : (proj?.fill || []).find((r) => r.id === sel)?.name || L?.zones?.features.find((f) => f.properties.id === sel)?.properties.name || sel
@@ -143,7 +143,7 @@ export default function PocM0() {
   ]
   return (
     <div className="page">
-      <PageHead title="M0 · Baseline Snanam Day" tag="NH-16 (Vijayawada) → Gowthami riverfront" actions={<>{focus && <button className="btn sm" onClick={() => setFocus(null)} data-explain="Zooms the map back out to the whole route, from the highway to the ghats.">Whole corridor</button>}<SimTag /></>} />
+      <PageHead title="Baseline Snanam Day" tag="NH-16 (Vijayawada) → Gowthami riverfront" actions={<>{focus && <button className="btn sm" onClick={() => setFocus(null)} data-explain="Zooms the map back out to the whole route, from the highway to the ghats.">Whole corridor</button>}<SimTag /></>} />
       <div className="card" style={{ padding: '8px 12px', marginBottom: 10 }}><DayJump compact /></div>
       <div className="kpis">
         <Kpi x="Everyone now somewhere between the highway and the ghats – in vehicles, parking, shuttles or walking." label="Pilgrims in the chain" value={n0(q1.in_system)} sub={`${n0(q1.nh.vehicles)} vehicles on the NH link`} />

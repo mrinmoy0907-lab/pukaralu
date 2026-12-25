@@ -113,13 +113,13 @@ def m1_apply(world):
         if now >= s_["at_rel"] and s_["control"] not in m["applied"]:
             ch.controls[s_["control"]] = True
             m["applied"].append(s_["control"])
-            world.log("poc", "M1", s_["what"])
+            world.log("poc", "Ghat flood", s_["what"])
     if now >= ap["evac_start_rel"] and "evacuate" not in m["applied"]:
         ch.controls["evacuate"] = {g: True for g in CH.GHATS}
         ch.controls["exit_extra_w"] = ap.get("extra_w", {})
         ch.controls["ghat_closed"] = set(CH.GHATS)
         m["applied"].append("evacuate")
-        world.log("poc", "M1", "Evacuation of the Gowthami riverfront ghats started")
+        world.log("poc", "Ghat flood", "Evacuation of the Gowthami riverfront ghats started")
 
 
 def m1_stop(world):

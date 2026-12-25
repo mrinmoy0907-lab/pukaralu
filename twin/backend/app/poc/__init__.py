@@ -1,1 +1,1 @@
-"""GPMA POC corridor: M0 baseline Snanam day, M1 ghat flood & 60-minute evacuation, M2 APSRTC breakdown at a junction."""
+"""GPMA POC corridor: Baseline day baseline Snanam day, Ghat flood ghat flood & 60-minute evacuation, Shuttle incident APSRTC breakdown at a junction."""

@@ -93,7 +93,7 @@ class Engine:
         w = self.world
         st = poc_scn.S(w)
         if st.get("m1") or st.get("m2"):
-            raise ValueError("End the running M1 / M2 scenario before changing the time of day")
+            raise ValueError("End the running ghat flood / shuttle incident scenario before changing the time of day")
         settle_ticks = 20
         dh = (float(hour) - w.hour()) % 24
         sec = int(dh * 3600) - settle_ticks * SIM_STEP_SECONDS

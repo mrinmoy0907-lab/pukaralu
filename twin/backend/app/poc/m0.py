@@ -1,4 +1,4 @@
-"""M0 – baseline Snanam day on the POC corridor: runs the chain inside the live twin and answers the PoC questions.
+"""baseline Snanam day on the POC corridor: runs the chain inside the live twin and answers the PoC questions.
 
 Q1 how many vehicles and pilgrims are in OP, IP, holding areas and ghats now · Q2 how fast people move along the
 chain and where queues form · Q3 which zone reaches capacity next and when · Q4 are shuttles, holding releases and
@@ -273,7 +273,7 @@ def send_task(world, bid, user="operator"):
 
 
 def alerts(world, snap):
-    """Early warning on the corridor – the same signals that would trigger M1 / M2 – routed to the owning department."""
+    """Early warning on the corridor – the same signals that would trigger Ghat flood / routed to the owning department."""
     from ..engine import ops
     from ..geo import to_xy
     L = LY.layout(world)

@@ -61,6 +61,9 @@ VIDEO_EXT = (".mp4", ".avi", ".mov", ".mkv", ".m4v", ".mpg", ".mpeg", ".webm")
 
 feeds = {}            # feed id -> status shown in the portal
 _frames = {}          # camera id -> latest annotated JPEG
+_live = {}            # camera id -> (time, JPEG) of the latest plain frame, refreshed several times a second (live view)
+_live_watch = {}      # camera id -> time someone last asked for the live view (frames are only encoded while watched)
+LIVE_FPS = float(os.environ.get("PDT_LIVE_FPS", "6"))
 _results = queue.Queue()
 _threads = {}
 _stop = threading.Event()
@@ -604,13 +607,35 @@ def _worker(fid, spec, reg):
                       "source": "VIDEO", "detected": len(boxes)})
         st.update({"status": "running", "error": None, "frames": st.get("frames", 0) + 1, "count": len(pts),
                    "detected": len(boxes), "proc_ms": int((time.time() - t0) * 1000), "updated": time.time(), "model": detector_label()})
-        # real-time playback: skip the frames that passed while we worked / waited
-        wait = interval - (time.time() - t0)
-        if wait > 0:
-            _stop.wait(wait)
-        if is_file and not dur:                  # length unknown: keep real time by skipping the frames that passed
-            for _ in range(max(0, int(round((time.time() - last) * fps)) - 1)):
-                cap.grab()
+        # until the next analysis: keep reading the stream (a live camera then never lags behind its buffer) and,
+        # while someone watches the live view, hand out a plain frame several times a second
+        end = t0 + interval
+        while not _stop.is_set() and time.time() < end:
+            watched = time.time() - _live_watch.get(reg["camera_id"], 0) < 10
+            if dur:                              # recording: follow the play head
+                pos, _ = playhead(dur)
+                target = min(int(pos * fps), nfr - 1)
+                cur = int(cap.get(cv2.CAP_PROP_POS_FRAMES) or 0)
+                if target < cur or target - cur > 4 * fps:
+                    break                        # wrapped round / far behind: the analysis step seeks
+                got = False
+                for _ in range(target - cur):
+                    got = cap.grab() or got
+            elif is_file:                        # length unknown: real time by the clock
+                got = False
+                for _ in range(max(0, int(round((time.time() - last) * fps)))):
+                    got = cap.grab() or got
+                last = time.time()
+            else:
+                got = cap.grab()                 # live stream: blocks until the camera sends the next frame
+                if not got:
+                    break
+            if watched and got and time.time() - _live.get(reg["camera_id"], (0,))[0] >= 1 / LIVE_FPS:
+                okr, fr = cap.retrieve()
+                if okr:
+                    _live_frame(reg["camera_id"], fr, st)
+            if is_file or not got:
+                _stop.wait(1 / max(LIVE_FPS * 2, 1))
         last = time.time()
     cap.release()
 
@@ -805,7 +830,7 @@ def start(world):
         st["video_frames"] = reg.pop("frames")
         st["size"] = list(reg["size"])
         if not reg["in_walkable"]:
-            st["warning"] = "Outside the twin's ghat zones: people ÷ the ground the camera sees gives its density at the camera; it is not added to a zone."
+            st["warning"] = "The counting area lies outside the twin's ghat zones, so this camera's count gives the density at the camera only and does not drive a zone. Use Edit camera (position, direction, view angle) to put the counting area on the ghat steps or the walkway it films; once it overlaps a zone, its live count sets that zone's density."
         _threads[fid] = {"run": True}
         t = threading.Thread(target=_worker, args=(fid, spec, reg), daemon=True, name=f"video-{fid}")
         _threads[fid]["thread"] = t
@@ -860,6 +885,25 @@ def drain(world):
 
 def frame(cid):
     return _frames.get(cid)
+
+
+def _live_frame(cid, fr, st):
+    import cv2
+    h, w = fr.shape[:2]
+    if w > 1280:                                       # keep the stream light for the browser
+        fr = cv2.resize(fr, (1280, int(h * 1280 / w)))
+    cv2.rectangle(fr, (0, 0), (fr.shape[1], 26), (20, 30, 50), -1)
+    cv2.putText(fr, f"LIVE  {cid}   people counted {st.get('count', 0)}", (8, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
+                (255, 255, 255), 1, cv2.LINE_AA)
+    okj, jpg = cv2.imencode(".jpg", fr, [cv2.IMWRITE_JPEG_QUALITY, 70])
+    if okj:
+        _live[cid] = (time.time(), jpg.tobytes())
+
+
+def live(cid):
+    """Latest live frame (time, JPEG); asking for it keeps the live view switched on for this camera."""
+    _live_watch[cid] = time.time()
+    return _live.get(cid) or (0, _frames.get(cid))
 
 
 def save_feed(fid, spec):

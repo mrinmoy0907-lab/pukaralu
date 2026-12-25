@@ -1,9 +1,10 @@
 """Live video analytics feeds (real video → people on the ground → density)."""
+import asyncio
 import os
 import re
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import Response, StreamingResponse
 
 from .. import auth
 from ..auth import current_user, require
@@ -50,6 +51,30 @@ async def video_frame(cid: str, token: str = ""):
     if not jpg:
         raise HTTPException(404, "No frame yet")
     return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/api/video/live/{cid}.mjpg")
+async def video_live(cid: str, request: Request, token: str = ""):
+    """Continuous live view of a feed (MJPEG – plays in an <img>, any browser). Sign-in needed (token in the address)."""
+    if not auth.verify(token):
+        raise HTTPException(401, "Sign in")
+    if not videova.live(cid)[1]:
+        raise HTTPException(404, "No frame yet")
+
+    async def gen():
+        last = None
+        idle = 0
+        while not await request.is_disconnected():
+            t, jpg = videova.live(cid)
+            if jpg and t != last:
+                last, idle = t, 0
+                yield b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + str(len(jpg)).encode() + b"\r\n\r\n" + jpg + b"\r\n"
+            else:
+                idle += 1
+                if idle > 600:                       # nothing new for a minute: let the browser reconnect
+                    break
+            await asyncio.sleep(1 / max(videova.LIVE_FPS, 1))
+    return StreamingResponse(gen(), media_type="multipart/x-mixed-replace; boundary=frame", headers={"Cache-Control": "no-store"})
 
 
 @router.post("/api/video/reload")

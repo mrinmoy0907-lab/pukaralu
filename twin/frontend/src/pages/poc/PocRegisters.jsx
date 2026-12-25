@@ -42,7 +42,7 @@ export default function PocRegisters() {
         ))}</div>}
         {tab === 'sens' && <div className="grid g2">
           {['m1', 'm2'].map((sc) => (
-            <Card key={sc} title={sc === 'm1' ? 'M1 – latest safe evacuation start (min)' : 'M2 – time for the incident site to recover (min)'} right={<button className="sm" disabled={busy} onClick={() => runSens(sc)}>Run</button>}>
+            <Card key={sc} title={sc === 'm1' ? 'Ghat flood – latest safe evacuation start (min)' : 'Shuttle incident – time for the incident site to recover (min)'} right={<button className="sm" disabled={busy} onClick={() => runSens(sc)}>Run</button>}>
               {sens[sc] ? <Tornado rows={sens[sc].rows} /> : <div className="muted">Each input ±20%, one at a time</div>}
             </Card>
           ))}

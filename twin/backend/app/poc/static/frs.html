@@ -154,7 +154,7 @@ footer{padding:36px 0 50px;color:var(--muted);font-size:12.5px}
 <section class="hero reveal">
   <span class="tag">ALL FEEDS SIMULATED · SIM</span>
   <h1>One connected chain – from the NH-16 (Vijayawada) to the Gowthami riverfront ghats</h1>
-  <p class="lede">Functional requirements and user journeys of the solution web portal: which data comes in, in what form, what the twin does with it, what it shows, and which question each department gets answered – for the baseline Snanam day (M0), the ghat flood and 60-minute evacuation (M1) and the shuttle incident on the route (M2).</p>
+  <p class="lede">Functional requirements and user journeys of the solution web portal: which data comes in, in what form, what the twin does with it, what it shows, and which question each department gets answered – for the baseline Snanam day (Baseline day), the ghat flood and 60-minute evacuation (Ghat flood) and the shuttle incident on the route (Shuttle incident).</p>
   <div class="card">
     <svg class="chainsvg" viewBox="0 0 1200 190" role="img" aria-label="Access chain">
       <defs>
@@ -175,7 +175,7 @@ footer{padding:36px 0 50px;color:var(--muted);font-size:12.5px}
     </svg>
   </div>
   <div class="kpis">
-    <div class="kpi"><div class="l">Scenarios</div><div class="v">M0 · M1 · M2</div></div>
+    <div class="kpi"><div class="l">Scenarios</div><div class="v">Shuttle incident</div></div>
     <div class="kpi"><div class="l">Departments served</div><div class="v" id="kDept">–</div></div>
     <div class="kpi"><div class="l">Functional requirements</div><div class="v" id="kFr">–</div></div>
     <div class="kpi"><div class="l">Data feeds</div><div class="v" id="kFeed">–</div></div>
@@ -253,10 +253,10 @@ const NODES = [['NH-16 (Vijayawada)','3 lanes/dir'],['Outer Parking','OP · J0']
 const DEPTS = [
  {id:'iccc', name:'ICCC Commander / Mela Officer', short:'CMD', color:'#1f5fbf',
   role:'Owns the overall picture, approves evacuation plans and closes incidents.',
-  screens:['M0 Baseline','M1 Flood & Evacuation','M2 Shuttle Incident','Alerts & Tasks'],
-  journey:[['Open M0','Whole corridor, KPIs and live status','M0'],['Spot the bottleneck','Ranked bottlenecks; click a row → map flies there','M0 ▸ Bottlenecks'],
-           ['Receive an alert','Flood or incident alert with severity and site','Alerts'],['Review the plan','Forecast with range, evacuation start, upstream pauses','M1'],
-           ['Approve','One click – tasks go to each department at the planned time','M1 ▸ Approve'],['Track & close','Task status, verdict "everyone out before the water"','Alerts & Tasks']],
+  screens:['Baseline day','Ghat flood & evacuation','Shuttle incident','Alerts & Tasks'],
+  journey:[['Open the baseline day','Whole corridor, KPIs and live status','Baseline day'],['Spot the bottleneck','Ranked bottlenecks; click a row → map flies there','Baseline day ▸ Bottlenecks'],
+           ['Receive an alert','Flood or incident alert with severity and site','Alerts'],['Review the plan','Forecast with range, evacuation start, upstream pauses','Ghat flood'],
+           ['Approve','One click – tasks go to each department at the planned time','Ghat flood ▸ Approve'],['Track & close','Task status, verdict "everyone out before the water"','Alerts & Tasks']],
   rows:[
    ['Whole chain state (parking, shuttles, IP, walk cells, holding, ghats)','stream','Connected-zone chain model, every 30 s','KPIs, circulation map, live status table','How many vehicles and pilgrims are where, now?'],
    ['Chain state + 3-h projection','stream','Projection of the chain model; ranking by load / capacity','Ranked bottlenecks, time to fill','Which zone reaches capacity next, and when?'],
@@ -264,10 +264,10 @@ const DEPTS = [
    ['Approval','action','Plan becomes timed tasks with audit','Tasks per department, audit trail','Who must act, and has it been done?']]},
  {id:'police', name:'Police – crowd control / Zone in-charge', short:'POL', color:'#2c3e50',
   role:'Holds and releases pilgrims at holding areas, runs ghat gates and the evacuation on the ground.',
-  screens:['M0 Baseline','M1 Flood & Evacuation','Count Check','Live Monitor'],
-  journey:[['Watch densities','p/m² per walking cell, holding area and ghat','M0 ▸ Walking routes'],['Get warned early','Time to 90% / full per zone','M0 ▸ Time to fill'],
-           ['Hold / release','Holding-area release task when a ghat nears safe capacity','Alerts'],['Flood order','Per-ghat clearance, exit, start-by time','M1 ▸ Ghats'],
-           ['Switch gates','Entry corridors switched to exit only','M1 ▸ Pauses'],['Report clear','Ghat empty – task closed','Alerts & Tasks']],
+  screens:['Baseline day','Ghat flood & evacuation','Count Check','Live Monitor'],
+  journey:[['Watch densities','p/m² per walking cell, holding area and ghat','Baseline day ▸ Walking routes'],['Get warned early','Time to 90% / full per zone','Baseline day ▸ Time to fill'],
+           ['Hold / release','Holding-area release task when a ghat nears safe capacity','Alerts'],['Flood order','Per-ghat clearance, exit, start-by time','Ghat flood ▸ Ghats'],
+           ['Switch gates','Entry corridors switched to exit only','Ghat flood ▸ Pauses'],['Report clear','Ghat empty – task closed','Alerts & Tasks']],
   rows:[
    ['CCTV crowd analytics (counts, density) + gate counters','stream','Person detection → ground density; chain model fills camera gaps','Density per cell / zone, colour-coded on the map','Is any walking cell or ghat above the safe density?'],
    ['Hand counts per camera','manual','Model vs hand count, day / night error, correction','Count Check table, error before / after','Can the crowd count be trusted, day and night?'],
@@ -275,10 +275,10 @@ const DEPTS = [
    ['Pinch-point densities during evacuation','stream','Stampede-like risk index (≥ 4 p/m² and demand ≥ 1.2 × capacity)','Flag on the plan','Where could a crush form while clearing?']]},
  {id:'traffic', name:'Traffic Police (incl. signals and parking)', short:'TRF', color:'#e67e22',
   role:'Keeps the NH and the shuttle route moving; runs the incident playbook; manages OP / IP entry.',
-  screens:['M2 Shuttle Incident','M0 Baseline','Traffic & Parking'],
-  journey:[['Incident detected','Bus stopped off-schedule (GPS) or CCTV / patrol','M2'],['See the site','Snapped to route: junction or mid-block; queue on the map','M2 map'],
-           ['Read the forecast','Queue growth, spillback to J0 / OP gate, recovery time','M2 KPIs'],['Choose steps','Playbook P1–P6 with what each saves','M2 ▸ Playbook'],
-           ['Order','Each ticked step raises a task to its unit','Alerts'],['Reopen lanes','Incident closed; queue clears','M2 ▸ Close incident']],
+  screens:['Shuttle incident','Baseline day','Traffic & Parking'],
+  journey:[['Incident detected','Bus stopped off-schedule (GPS) or CCTV / patrol','Shuttle incident'],['See the site','Snapped to route: junction or mid-block; queue on the map','Shuttle incident map'],
+           ['Read the forecast','Queue growth, spillback to J0 / OP gate, recovery time','Shuttle incident KPIs'],['Choose steps','Playbook P1–P6 with what each saves','Shuttle incident ▸ Playbook'],
+           ['Order','Each ticked step raises a task to its unit','Alerts'],['Reopen lanes','Incident closed; queue clears','Shuttle incident ▸ Close incident']],
   rows:[
    ['Shuttle AVL / GPS (position, state, load)','gps','Stalled-bus detection; site snapped to the shuttle route','Incident site marker, junction or mid-block','Where exactly is the breakdown?'],
    ['Junction counts, signal phases, lanes blocked','stream','Lane-group queueing with spillback, every 30 s','Queue per approach, v/c, delay; T+0 / T+15 / T+45','How long is the queue and when does it reach J0 and the OP gate?'],
@@ -286,10 +286,10 @@ const DEPTS = [
    ['Parking occupancy (OP / IP), NH counts','stream','Chain model; BPR on the NH','OP fill %, NH queue km, time to full','When does OP fill and the NH need holding?']]},
  {id:'msrtc', name:'APSRTC (shuttle operations)', short:'BUS', color:'#16a085',
   role:'Runs 1,800 shuttles OP ↔ IP; dispatching, re-routing and holding.',
-  screens:['M0 Baseline','M2 Shuttle Incident','M1 Flood & Evacuation'],
-  journey:[['Fleet view','Every bus on the map: to IP, back, held','M0 map'],['Boarding queue','Pilgrims waiting at OP, minutes to board','M0 ▸ Travel time'],
-           ['Keeping pace?','Shuttle capacity vs demand per hour','M0 ▸ Service capacity'],['Incident','Buses held at the site, detour options round it','M2'],
-           ['Re-route / hold','P5 re-route on the chosen detour; M1 hold at OP','Alerts'],['Resume','Release held buses in phases','Alerts & Tasks']],
+  screens:['Baseline day','Shuttle incident','Ghat flood & evacuation'],
+  journey:[['Fleet view','Every bus on the map: to IP, back, held','Baseline day map'],['Boarding queue','Pilgrims waiting at OP, minutes to board','Baseline day ▸ Travel time'],
+           ['Keeping pace?','Shuttle capacity vs demand per hour','Baseline day ▸ Service capacity'],['Incident','Buses held at the site, detour options round it','Shuttle incident'],
+           ['Re-route / hold','P5 re-route on the chosen detour; Ghat flood hold at OP','Alerts'],['Resume','Release held buses in phases','Alerts & Tasks']],
   rows:[
    ['Shuttle AVL / GPS','gps','Agent per bus: boarding, ride, alighting, return','Buses by state on the map, pilgrims on board','Where is every bus and how full?'],
    ['OP boarding queue, dispatch rules','stream','Dispatch when full / ≥ 90% after 6 min / after 12 min','Boarding wait, buses loading','Are shuttles keeping pace with arrivals?'],
@@ -297,10 +297,10 @@ const DEPTS = [
    ['Flood plan pause schedule','fcst','Evacuation planner cascade','Time to hold shuttles at OP','When must shuttles stop feeding IP?']]},
  {id:'dmc', name:'Disaster Management Cell', short:'DMC', color:'#c0392b',
   role:'Issues the flood warning and the evacuation decision with the commander.',
-  screens:['M1 Flood & Evacuation','Registers & Models'],
-  journey:[['Inputs arrive','Rainfall, dam storage and releases at T−120','M1 start'],['Forecast','P10 / P50 / P90 discharge and stage at the ghats','M1 chart'],
-           ['Which steps go under','Every ghat step with time under water (map + slider)','M1 map'],['Change an input live','New release or rainfall → re-forecast at once','M1 ▸ Inputs'],
-           ['Sensitivity','Which assumption moves the evacuation start most','M1 ▸ Sensitivity'],['Warn','Evacuation alert to all departments','Alerts']],
+  screens:['Ghat flood & evacuation','Registers & Models'],
+  journey:[['Inputs arrive','Rainfall, dam storage and releases at T−120','Ghat flood start'],['Forecast','P10 / P50 / P90 discharge and stage at the ghats','Ghat flood chart'],
+           ['Which steps go under','Every ghat step with time under water (map + slider)','Ghat flood map'],['Change an input live','New release or rainfall → re-forecast at once','Ghat flood ▸ Inputs'],
+           ['Sensitivity','Which assumption moves the evacuation start most','Ghat flood ▸ Sensitivity'],['Warn','Evacuation alert to all departments','Alerts']],
   rows:[
    ['Rainfall by sub-catchment (IMD)','fcst','SCS curve-number runoff + unit hydrograph','Runoff into the river','How much water is coming, and when?'],
    ['Polavaram storage and release schedule (WRD)','fcst','Level-pool reservoir + Muskingum routing (K ≈ 2.3 h)','Discharge at Godavari Bridge gauge / ghats','When does the release reach the ghats?'],
@@ -308,22 +308,22 @@ const DEPTS = [
    ['Any input changed','manual','Re-forecast and re-plan','New evacuation start, pauses','Does the recommendation change?']]},
  {id:'wrd', name:'Water Resources Dept. (Polavaram dam)', short:'WRD', color:'#2471a3',
   role:'Supplies storage and release plan; sees the effect of a release at the ghats.',
-  screens:['M1 Flood & Evacuation'],
-  journey:[['Enter release','Release steps (cusecs) and timing','M1 ▸ Inputs'],['See arrival','Peak at the ghats, travel time','M1 chart'],['See impact','Steps under water, evacuation start','M1 map'],['Coordinate','Stagger release if the plan has no margin','M1 ▸ Inputs']],
+  screens:['Ghat flood & evacuation'],
+  journey:[['Enter release','Release steps (cusecs) and timing','Ghat flood ▸ Inputs'],['See arrival','Peak at the ghats, travel time','Ghat flood chart'],['See impact','Steps under water, evacuation start','Ghat flood map'],['Coordinate','Stagger release if the plan has no margin','Ghat flood ▸ Inputs']],
   rows:[
    ['Release schedule, storage %','manual','Reservoir + routing + ensemble','Peak cusecs and time at the ghats','What does this release do at the ghats, and when?'],
    ['Spillway capacity (81,000 cusecs)','config','Automatic spill above full storage','Outflow series','Is any uncontrolled spill expected?']]},
  {id:'health', name:'Health (108 ambulance)', short:'108', color:'#8e44ad',
   role:'Keeps an ambulance path open during incidents and evacuations.',
-  screens:['M2 Shuttle Incident','M1 Flood & Evacuation','Alerts & Tasks'],
-  journey:[['Task arrives','Green corridor at the incident (P4)','Alerts'],['See the path','Incident site, queue on the map, N-arm shoulder','M2 map'],['Stand by','Medical posts at holding areas during evacuation','M1'],['Close','Task closed with time stamp','Alerts & Tasks']],
+  screens:['Shuttle incident','Ghat flood & evacuation','Alerts & Tasks'],
+  journey:[['Task arrives','Green corridor at the incident (P4)','Alerts'],['See the path','Incident site, queue on the map, N-arm shoulder','Shuttle incident map'],['Stand by','Medical posts at holding areas during evacuation','Ghat flood'],['Close','Task closed with time stamp','Alerts & Tasks']],
   rows:[
    ['Incident site + queue','gps','Junction model with P4 on','Recovery with / without green corridor','Can the ambulance get through, and how fast?'],
    ['Evacuation flows','fcst','Evacuation planner','Where evacuees arrive (holding areas)','Where to stage medical teams?']]},
  {id:'nmc', name:'Municipal Corporation (RMC)', short:'RMC', color:'#7f8c8d',
   role:'Corridor capacity, barricading, signage and VMS messages; holding-area facilities.',
-  screens:['M0 Baseline','Registers & Models'],
-  journey:[['Check capacity','Width, length and safe capacity per cell','M0 ▸ Walking routes'],['Find pinch points','Bottlenecks ranked by load','M0 ▸ Bottlenecks'],['Act','Widen / barricade / signage task','Alerts'],['Review assumptions','Every capacity and threshold with its basis','Registers']],
+  screens:['Baseline day','Registers & Models'],
+  journey:[['Check capacity','Width, length and safe capacity per cell','Baseline day ▸ Walking routes'],['Find pinch points','Bottlenecks ranked by load','Baseline day ▸ Bottlenecks'],['Act','Widen / barricade / signage task','Alerts'],['Review assumptions','Every capacity and threshold with its basis','Registers']],
   rows:[
    ['Corridor layout (KML), widths','file','Cells of the walking route with capacity = width × 1.3 p/m/s','Cells on the map, capacity table','Where is the corridor narrowest?'],
    ['Assumption register','config','Every value with source and justification','Register, sensitivity flags','Which assumption matters most?']]},
@@ -349,21 +349,21 @@ const LIGHT = {
 };
 
 const SCEN = {
- M0:{title:'M0 · Baseline Snanam day', sub:'Normal operations across the whole chain – the reference for M1 and M2.', stages:[
+ M0:{title:'Baseline Snanam day', sub:'Normal operations across the whole chain – the reference for Ghat flood and Shuttle incident.', stages:[
   ['DETECT','Live counts: parking fill, NH flow, every shuttle, densities in walking cells, holding areas and ghats.','Twin (all feeds)'],
   ['CONNECT','The chain links each node: a full OP slows boarding, fewer shuttles reach IP, fewer people walk to the ghats.','Chain model'],
   ['FORESEE','Next 3 hours per zone: time to 90% and to full; ranked bottlenecks.','Chain model projection'],
   ['AI ENGINE','Cell transmission + Weidmann walking speed + BPR road time; detector with density correction.','MC-1, MC-5'],
   ['ENABLE','Hold / release holding areas, meter shuttles, NH VMS hold – each with its owner.','Police, APSRTC, Traffic'],
   ['ACT','Tasks raised to departments, acknowledged and closed with audit trail.','All departments']]},
- M1:{title:'M1 · Ghat flood and 60-minute evacuation', sub:'Heavy rain on the upper Godavari plus a Polavaram release during a Snanam day.', stages:[
+ M1:{title:'Ghat flood and 60-minute evacuation', sub:'Heavy rain on the upper Godavari plus a Polavaram release during a Snanam day.', stages:[
   ['DETECT','Rainfall, dam storage and release plan at T−120; river gauge; ghat densities (cameras flagged "not measured" if down).','DMC, WRD, IMD feed'],
   ['CONNECT','Rising water closes the last way out of each ghat; holding areas, IP, shuttles and the NH must pause in steps.','Chain + flood'],
   ['FORESEE','Discharge P10 / P50 / P90; every step with time under water; map slider over the next 8 h.','MC-2 ensemble'],
   ['AI ENGINE','SCS-CN runoff → level-pool dam → Muskingum routing → rating tables; evacuation network flow.','MC-2, MC-3'],
   ['ENABLE','Evacuation start, per-ghat exit and start-by, upstream pause schedule, extra exits if margin is short.','Commander, DMC'],
   ['ACT','Plan approved → timed tasks to Police, Traffic, APSRTC; ghats empty before the water.','Police, Traffic, APSRTC']]},
- M2:{title:'M2 · Shuttle incident on the route', sub:'A shuttle breaks down or has an accident anywhere on the OP → IP route – location from bus GPS, CCTV or the map.', stages:[
+ M2:{title:'Shuttle incident on the route', sub:'A shuttle breaks down or has an accident anywhere on the OP → IP route – location from bus GPS, CCTV or the map.', stages:[
   ['DETECT','Bus stopped off-schedule on the carriageway (AVL GPS) or CCTV / patrol; site snapped to the route; lanes blocked.','APSRTC AVL, Traffic'],
   ['CONNECT','Shuttles held at the site → OP boarding queue grows → IP arrivals drop → fewer pilgrims at the ghats.','Chain model'],
   ['FORESEE','Queue per approach, spillback to J0 and the OP gate, recovery time; T+0 / T+15 / T+45.','MC-4'],
@@ -373,24 +373,24 @@ const SCEN = {
 };
 
 const FR = [
- ['FR-01','M0','Show the whole access chain on one map with flow direction (NH, shuttle routes, walking routes, egress).','KML layout, chain state','Layout import; chevrons along each route','Circulation map with arrows and legend','All','Every route drawn with its direction; legend matches'],
- ['FR-02','M0','Show vehicles and pilgrims by node, refreshed every 30 s.','Parking, AVL, CCTV, gate counts','Chain model state','Live status table + KPIs','Commander, Police','Values update within 30 s of a feed change'],
- ['FR-03','M0','Every table row opens its location on the map.','Row click','Lookup of node geometry','Map flies to the node and highlights it','All','Click on any row centres and outlines that place'],
- ['FR-04','M0','Show travel time per leg and queue sizes.','Chain state','BPR (road), Weidmann (walk), boarding wait','Leg times, NH → ghat door-to-door, queue chips','Traffic, APSRTC','Door-to-door equals the sum of legs'],
- ['FR-05','M0','Forecast which zone fills next, and when (3 h).','Chain state','Chain projection','Time to 90% / full per zone, sparkline','Police, Traffic','Ranked list; times shown in minutes'],
- ['FR-06','M0','Compare service capacity vs demand (shuttles, holding releases, ghat slots).','Chain flows','Supply vs demand per hour','Bar + "keeping pace" flag with owner','APSRTC, Police','Flag turns red when demand > supply'],
- ['FR-07','M0','Rank bottlenecks by load against safe capacity.','Chain state + projection','Max 3-h load ÷ capacity','Ranked table, map-linked','Commander, RMC','Highest load first; each row map-linked'],
- ['FR-08','M0','Show walking cells coloured by density.','CCTV, chain cells','Density per cell','Coloured cells on the map, cell table','Police, RMC','Colour bands 1.2 / 2 / 3 p/m²'],
- ['FR-09','M1','Take hydro-met inputs at T−120 and change any of them live.','Rainfall, dam storage, releases, wetness','Re-forecast + re-plan','New forecast and plan','DMC, WRD','Plan changes within one refresh after Apply'],
- ['FR-10','M1','Forecast discharge and stage at the ghats with a range.','Rainfall, releases, gauge, rating tables','SCS-CN, level-pool, Muskingum, 20-run ensemble','P10 / P50 / P90 chart, peak and time','DMC, Commander','Range shown; calibrated on the 2026 event'],
- ['FR-11','M1','Show which ghat steps go under water and when; animate river flow.','Forecast stage, step RLs','Stage vs step level per time','Map tiers coloured by time; slider; flowing river','DMC, Police','Slider shows wet steps at any forecast minute'],
- ['FR-12','M1','Plan a full evacuation that ends before the water reaches the last way out.','Ghat people, exits, time to inundation','Evacuation network flow','Start time, clear-in, start-by, margin per ghat','Commander, Police','Verdict "everyone out before the water"'],
- ['FR-13','M1','Pause the chain upstream in steps so the corridor does not jam.','Plan, chain state','Cascade of pauses (holding, IP, shuttles, NH)','Pause schedule with owners, cascade peaks','Police, Traffic, APSRTC','Each pause has a time and an owner'],
- ['FR-14','M1','Approve the plan and dispatch timed tasks.','Approval','Plan → tasks with audit','Tasks, statuses, audit','Commander','Each task traceable to the plan'],
- ['FR-15','M2','Set the incident location from bus GPS, a bus on the map, or a click on the route.','AVL GPS, map click','Snap to route; junction (≤ 200 m) or mid-block','Site name, chainage, control type','Traffic, APSRTC','Location snapped; off-route clicks rejected'],
- ['FR-16','M2','Forecast queue growth, spillback and recovery.','Shuttle flow through site, lanes, clearance','Lane-group queueing with spillback','Queue per approach, J0 / OP spillback, recovery','Traffic Police','T+0 / T+15 / T+45 table'],
- ['FR-17','M2','Draw the queue on the map from the site back along the route.','Queue length','Cut route line by chainage','Red queue line, time slider','Traffic Police','Queue length on map equals model value'],
- ['FR-18','M2','Show the value of each playbook step and order it.','Step on / off','Counterfactual re-runs','With / without peak queue and recovery; task','Traffic, APSRTC, 108','Steps not applicable at mid-block sites marked n/a'],
+ ['FR-01','Baseline day','Show the whole access chain on one map with flow direction (NH, shuttle routes, walking routes, egress).','KML layout, chain state','Layout import; chevrons along each route','Circulation map with arrows and legend','All','Every route drawn with its direction; legend matches'],
+ ['FR-02','Baseline day','Show vehicles and pilgrims by node, refreshed every 30 s.','Parking, AVL, CCTV, gate counts','Chain model state','Live status table + KPIs','Commander, Police','Values update within 30 s of a feed change'],
+ ['FR-03','Baseline day','Every table row opens its location on the map.','Row click','Lookup of node geometry','Map flies to the node and highlights it','All','Click on any row centres and outlines that place'],
+ ['FR-04','Baseline day','Show travel time per leg and queue sizes.','Chain state','BPR (road), Weidmann (walk), boarding wait','Leg times, NH → ghat door-to-door, queue chips','Traffic, APSRTC','Door-to-door equals the sum of legs'],
+ ['FR-05','Baseline day','Forecast which zone fills next, and when (3 h).','Chain state','Chain projection','Time to 90% / full per zone, sparkline','Police, Traffic','Ranked list; times shown in minutes'],
+ ['FR-06','Baseline day','Compare service capacity vs demand (shuttles, holding releases, ghat slots).','Chain flows','Supply vs demand per hour','Bar + "keeping pace" flag with owner','APSRTC, Police','Flag turns red when demand > supply'],
+ ['FR-07','Baseline day','Rank bottlenecks by load against safe capacity.','Chain state + projection','Max 3-h load ÷ capacity','Ranked table, map-linked','Commander, RMC','Highest load first; each row map-linked'],
+ ['FR-08','Baseline day','Show walking cells coloured by density.','CCTV, chain cells','Density per cell','Coloured cells on the map, cell table','Police, RMC','Colour bands 1.2 / 2 / 3 p/m²'],
+ ['FR-09','Ghat flood','Take hydro-met inputs at T−120 and change any of them live.','Rainfall, dam storage, releases, wetness','Re-forecast + re-plan','New forecast and plan','DMC, WRD','Plan changes within one refresh after Apply'],
+ ['FR-10','Ghat flood','Forecast discharge and stage at the ghats with a range.','Rainfall, releases, gauge, rating tables','SCS-CN, level-pool, Muskingum, 20-run ensemble','P10 / P50 / P90 chart, peak and time','DMC, Commander','Range shown; calibrated on the 2026 event'],
+ ['FR-11','Ghat flood','Show which ghat steps go under water and when; animate river flow.','Forecast stage, step RLs','Stage vs step level per time','Map tiers coloured by time; slider; flowing river','DMC, Police','Slider shows wet steps at any forecast minute'],
+ ['FR-12','Ghat flood','Plan a full evacuation that ends before the water reaches the last way out.','Ghat people, exits, time to inundation','Evacuation network flow','Start time, clear-in, start-by, margin per ghat','Commander, Police','Verdict "everyone out before the water"'],
+ ['FR-13','Ghat flood','Pause the chain upstream in steps so the corridor does not jam.','Plan, chain state','Cascade of pauses (holding, IP, shuttles, NH)','Pause schedule with owners, cascade peaks','Police, Traffic, APSRTC','Each pause has a time and an owner'],
+ ['FR-14','Ghat flood','Approve the plan and dispatch timed tasks.','Approval','Plan → tasks with audit','Tasks, statuses, audit','Commander','Each task traceable to the plan'],
+ ['FR-15','Shuttle incident','Set the incident location from bus GPS, a bus on the map, or a click on the route.','AVL GPS, map click','Snap to route; junction (≤ 200 m) or mid-block','Site name, chainage, control type','Traffic, APSRTC','Location snapped; off-route clicks rejected'],
+ ['FR-16','Shuttle incident','Forecast queue growth, spillback and recovery.','Shuttle flow through site, lanes, clearance','Lane-group queueing with spillback','Queue per approach, J0 / OP spillback, recovery','Traffic Police','T+0 / T+15 / T+45 table'],
+ ['FR-17','Shuttle incident','Draw the queue on the map from the site back along the route.','Queue length','Cut route line by chainage','Red queue line, time slider','Traffic Police','Queue length on map equals model value'],
+ ['FR-18','Shuttle incident','Show the value of each playbook step and order it.','Step on / off','Counterfactual re-runs','With / without peak queue and recovery; task','Traffic, APSRTC, 108','Steps not applicable at mid-block sites marked n/a'],
  ['FR-19','All','Sensitivity: which assumption changes the action most.','Registers','±20% one at a time','Tornado chart','Commander, DMC','Sorted by swing'],
  ['FR-20','All','Six-stage view for each scenario.','Scenario state','DETECT → ACT summaries','Stepper with details','All','All six stages filled'],
  ['FR-21','Count','Model vs hand count per camera, day and night, before and after correction.','CCTV counts, hand counts','Error per camera, correction','Count Check table, MAPE','Police','Hand count editable and saved'],

@@ -108,7 +108,7 @@ def compute(inp=None):
 
 
 def live_chain(snap):
-    """Live load at each access-chain stage on the POC corridor (from the M0 chain model)."""
+    """Live load at each access-chain stage on the POC corridor (from the corridor chain model)."""
     hold = snap["holding"]
     gh = snap["ghats"]
     hp = sum(h["people"] for h in hold.values())

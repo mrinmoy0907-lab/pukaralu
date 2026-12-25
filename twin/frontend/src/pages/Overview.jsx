@@ -54,9 +54,9 @@ const LAYERS = [
 ]
 
 const SCENARIOS = [
-  ['/poc/m0', 'M0 · Baseline Snanam day', 'Runs a normal peak Snanam day along NH-16 (Vijayawada) → parking → shuttle → ghats and shows where it chokes first.'],
-  ['/poc/m1', 'M1 · Ghat flood & evacuation', 'Releases water from Polavaram dam, follows it to the ghats and builds the evacuation plan.'],
-  ['/poc/m2', 'M2 · Shuttle incident', 'A shuttle bus breaks down on the route – shows how far the queue grows and the fix to apply.'],
+  ['/poc/m0', 'Baseline Snanam day', 'Runs a normal peak Snanam day along NH-16 (Vijayawada) → parking → shuttle → ghats and shows where it chokes first.'],
+  ['/poc/m1', 'Ghat flood & evacuation', 'Releases water from Polavaram dam, follows it to the ghats and builds the evacuation plan.'],
+  ['/poc/m2', 'Shuttle incident', 'A shuttle bus breaks down on the route – shows how far the queue grows and the fix to apply.'],
   ['/planning/simulation', 'Crowd surge – peak hour', 'Tests a sudden crowd surge at the ghats with the crowd simulator.'],
 ]
 

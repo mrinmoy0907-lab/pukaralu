@@ -243,12 +243,16 @@ export default function ProModel() {
   const s = useAsync(() => api.get('/api/metafusion/status'), [], 4000)
   const cams = useAsync(() => api.get('/api/metafusion/cameras'), [], 8000)
   const mapd = useAsync(() => api.get('/api/metafusion/map'), [], 5000).data
-  const [tab, setTab] = useState('map')
+  const admin = auth.user?.role === 'R8'
+  const [tab, setTab] = useState(null)
   const st = s.data
+  // an administrator lands on Connection while no API link has been entered yet
+  const cur = tab || (admin && st && !st.configured ? 'conn' : 'map')
   const reload = () => { s.reload(); cams.reload() }
   return (
     <div className="page">
-      <PageHead title="Pro Model" tag="camera analytics" />
+      <PageHead title="Pro Model" tag="camera analytics" actions={admin && <button className={cur === 'conn' ? 'primary' : ''} onClick={() => setTab('conn')}><Icon name="api" />API connection</button>} />
+      {admin && st && !st.configured && cur !== 'conn' && <div className="warnbox">The Pro model API is not connected yet. Open <b>API connection</b> to enter the API link and token and attach the API document.</div>}
       {st && <div className="kpis">
         <Kpi label="Connection" value={st.mode === 'off' ? 'Off' : st.camera_api_ok ? 'Connected' : st.configured ? 'Not reachable' : 'Not set up'} color={st.camera_api_ok ? 'var(--ok)' : 'var(--high)'} sub={`${st.mode} · sync ${when(st.last_sync).slice(11) || '—'}`} />
         <Kpi label="Cameras linked" value={`${st.linked} / ${st.excel_cameras}`} sub={`${st.proposed} to confirm · ${st.unmatched} not linked · ${st.metafusion_only} Pro model only`} />
@@ -256,12 +260,12 @@ export default function ProModel() {
         <Kpi label="Alerts received" value={st.alerts.accepted} sub={`${st.alerts.rejected} rejected · ${st.alerts.unplaced} not linked`} />
         <Kpi label="Last alert" value={st.last_alert ? when(st.last_alert).slice(11) : '—'} />
       </div>}
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'map', label: 'Live map' }, { id: 'cams', label: 'Cameras' }, { id: 'alerts', label: 'Alerts' }, { id: 'setup', label: 'Set-up' }, ...(auth.user?.role === 'R8' ? [{ id: 'conn', label: 'Connection' }] : [])]} />
-      {tab === 'map' && <LiveMap mapd={mapd} />}
-      {tab === 'cams' && <Cameras data={cams.data} reload={reload} />}
-      {tab === 'alerts' && <Alerts />}
-      {tab === 'setup' && <Setup st={st} reload={reload} />}
-      {tab === 'conn' && <Connection reload={reload} />}
+      <Tabs value={cur} onChange={setTab} tabs={[{ id: 'map', label: 'Live map' }, { id: 'cams', label: 'Cameras' }, { id: 'alerts', label: 'Alerts' }, { id: 'setup', label: 'Set-up' }, ...(admin ? [{ id: 'conn', label: 'API connection' }] : [])]} />
+      {cur === 'map' && <LiveMap mapd={mapd} />}
+      {cur === 'cams' && <Cameras data={cams.data} reload={reload} />}
+      {cur === 'alerts' && <Alerts />}
+      {cur === 'setup' && <Setup st={st} reload={reload} />}
+      {cur === 'conn' && <Connection reload={reload} />}
     </div>
   )
 }

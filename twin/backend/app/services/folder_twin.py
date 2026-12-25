@@ -323,11 +323,11 @@ def apply(world):
 def used_by_layer(rep):
     """layer id → plain list of what the twin uses from it (for the Data Folders page)."""
     out = {}
-    nice = {"op": "M0 Outer Parking", "ip": "M0 Inner Parking", "shuttle_main": "M0 shuttle route", "shuttle_alt": "M0 alternate shuttle route",
-            "nh_approach": "M0 NH approach", "walk_in": "M0 walking route in", "walk_out": "M0 walking route out", "fob": "M0 FOB",
-            "bridge_in": "M0 river crossing (in)", "bridge_out": "M0 river crossing (out)"}
+    nice = {"op": "Corridor Outer Parking", "ip": "Corridor Inner Parking", "shuttle_main": "Corridor shuttle route", "shuttle_alt": "Corridor alternate shuttle route",
+            "nh_approach": "Corridor NH approach", "walk_in": "Corridor walking route in", "walk_out": "Corridor walking route out", "fob": "Corridor FOB",
+            "bridge_in": "Corridor river crossing (in)", "bridge_out": "Corridor river crossing (out)"}
     for r in (rep or {}).get("corridor", []):
-        out.setdefault(r["layer"], []).append(nice.get(r["role"], f"M0 junction {r['role'].upper()}"))
+        out.setdefault(r["layer"], []).append(nice.get(r["role"], f"Corridor junction {r['role'].upper()}"))
     for r in (rep or {}).get("zones", []):
         out.setdefault(r["layer"], []).append(f"Zone {r['name']}")
     for r in (rep or {}).get("parking", []):

@@ -73,7 +73,7 @@ _a("F12", "Flood", "Polavaram live storage / start level", "2,130 Mm³ / 97% ful
 _a("F13", "Flood", "Forecast uncertainty", "rainfall ×0.8–1.25, travel time ±15%, CN ±4", "", "20-member ensemble → P10 / P50 / P90")
 # ---------------------------------------------------------------- evacuation
 _a("E01", "Evacuation", "Warning-to-move (pre-movement) time", 5, "min", "PA + marshals; crowds already alert at the ghat", sensitive=True)
-_a("E02", "Evacuation", "Exit capacity", "clear width × 1.3 p/m/s × Weidmann factor", "", "Same pedestrian model as M0")
+_a("E02", "Evacuation", "Exit capacity", "clear width × 1.3 p/m/s × Weidmann factor", "", "Same pedestrian model as the baseline day")
 _a("E03", "Evacuation", "Safety margin before water reaches a level", 10, "min", "Level must be clear 10 min before predicted inundation")
 _a("E04", "Evacuation", "Stampede-like risk index", "density ≥ 4 p/m² and demand / capacity ≥ 1.2 at a pinch point", "", "Crush risk where queues pile against a constrained exit")
 # ---------------------------------------------------------------- junction (M2)
@@ -118,30 +118,30 @@ SYNTH = [
      "range": "0–2,000 /min", "seed": "2027", "anchor": "Camera master; CCTV coverage gaps"},
     {"feed": "Synthetic crowd counts (CCTV gaps)", "fields": "zone, count, density, flow, time", "logic": "Camera counts from the twin's density field (VA schema); uncovered cells estimated by distance-weighted interpolation, labelled 'estimated'",
      "range": "0–6 p/m²", "seed": "2027", "anchor": "Blind lanes / ghat areas; matched to nearby cameras"},
-    {"feed": "Junction counts & signal phases (M2)", "fields": "arm, lane, arrivals, queue (pcu), signal phase", "logic": "Shuttle and local flows per arm; deterministic queueing per 30 s",
+    {"feed": "Junction counts & signal phases (shuttle incident)", "fields": "arm, lane, arrivals, queue (pcu), signal phase", "logic": "Shuttle and local flows per arm; deterministic queueing per 30 s",
      "range": "0–1,800 pcu/h/lane", "seed": "2027", "anchor": "Peak-day shuttle flows from the chain model"},
-    {"feed": "Breakdown / accident inject (M2)", "fields": "time, arm, lanes blocked, type", "logic": "Operator inject; clearance per type (25 / 45 min)",
+    {"feed": "Breakdown / accident inject (shuttle incident)", "fields": "time, arm, lanes blocked, type", "logic": "Operator inject; clearance per type (25 / 45 min)",
      "range": "1–3 lanes", "seed": "reproducible (no randomness)", "anchor": "Junction case timeline T+0 / T+15 / T+45"},
 ]
 
 # ---------------------------------------------------------------- model cards
 MODELS = [
-    {"id": "MC-1", "name": "Connected-zone chain model (M0)", "technique": "Stock-and-flow cell transmission over the corridor: NH link (BPR) → OP (queue + accumulation) → shuttle fleet (agent per bus) → IP → pedestrian cells (Weidmann) → holding areas (batch release) → ghats (dip time) → egress → return shuttles → vehicles depart",
+    {"id": "MC-1", "name": "Connected-zone chain model (baseline day)", "technique": "Stock-and-flow cell transmission over the corridor: NH link (BPR) → OP (queue + accumulation) → shuttle fleet (agent per bus) → IP → pedestrian cells (Weidmann) → holding areas (batch release) → ghats (dip time) → egress → return shuttles → vehicles depart",
      "inputs": "Peak-day demand and vehicle mix (D01-D13), road / parking / shuttle / pedestrian / ghat assumptions (R, S, P, H, G), live gate and holding status",
      "outputs": "Vehicles and pilgrims in every node, flow rates, queues and waits, time to fill, bottlenecks ranked, department to act",
      "training": "No training: physics / queueing model. Calibrated so the daily totals reproduce the assumed 16.6 L pilgrims and 1.63 L vehicles", "validation": "Mass balance checked each step; totals vs the assumed demand; sensitivity (tornado) for key assumptions",
      "limits": "Indicative layout until the KML is loaded; occupancy and capacities are assumptions; no intra-day behavioural change"},
-    {"id": "MC-2", "name": "Flood forecast (M1)", "technique": "SCS curve-number runoff + SCS unit hydrograph per sub-catchment; Polavaram level-pool reservoir with operator releases; 10-reach Muskingum routing to the Godavari Bridge gauge; stage from the assumed stage–discharge ratings (monotone interpolation); 20-member ensemble",
+    {"id": "MC-2", "name": "Flood forecast (ghat flood)", "technique": "SCS curve-number runoff + SCS unit hydrograph per sub-catchment; Polavaram level-pool reservoir with operator releases; 10-reach Muskingum routing to the Godavari Bridge gauge; stage from the assumed stage–discharge ratings (monotone interpolation); 20-member ensemble",
      "inputs": "Rainfall (mm/h) per sub-catchment, storm duration, Polavaram start level and release schedule (cusecs), curve numbers, travel time 5 h, assumed ghat ratings (Saraswathi, Ayyappa, Gowthami)",
      "outputs": "Hydrograph at Godavari Bridge gauge (P10/P50/P90), stage RL per ghat, time each step / platform / road goes under, depth over time, blue / red line crossings",
      "training": "Replay of the assumed reference flood (peak 25.8 lakh cusecs at the Godavari Bridge gauge) through the assumed rating tables", "validation": "Assumed reference peak 25.8 lakh cusecs → Gowthami Ghat level above the retaining-wall mark (RL 18.80 m, assumed); to be recalibrated on CWC / WRD gauge data",
      "limits": "Lumped catchments; no 2-D hydraulics (inundation per ghat level, not a flood map of the city); rating extrapolation beyond the tables"},
-    {"id": "MC-3", "name": "Evacuation planner (M1)", "technique": "Time-stepped network evacuation on the ghat zones: exits with capacity = width × 1.3 p/m/s × Weidmann factor; zones assigned to exits to minimise the worst clearance vs time-to-inundation; corridors switched entry → exit; stampede-like risk index at pinch points",
+    {"id": "MC-3", "name": "Evacuation planner (ghat flood)", "technique": "Time-stepped network evacuation on the ghat zones: exits with capacity = width × 1.3 p/m/s × Weidmann factor; zones assigned to exits to minimise the worst clearance vs time-to-inundation; corridors switched entry → exit; stampede-like risk index at pinch points",
      "inputs": "Live crowd per ghat level (CCTV / twin), exits and widths, flood timeline per level, upstream controls (holding, IP, shuttles)",
      "outputs": "Clearance time per zone vs flood arrival, routes and gates (open / close / meter / switch), what to pause upstream and when, people still in danger at T-0",
      "training": "None (deterministic flow model)", "validation": "Cross-checked with the UC-05 crowd-flow engine; mass balance",
      "limits": "Macroscopic: no individual behaviour, assumes compliance after the warning; exit widths indicative"},
-    {"id": "MC-4", "name": "Junction queue model (M2)", "technique": "Lane-group deterministic queueing (input–output) per 30 s with signal capacity s × lanes × g/C, blocked-lane and rubbernecking losses, spillback when the queue exceeds the link length; playbook interventions change capacities / demand",
+    {"id": "MC-4", "name": "Junction queue model (shuttle incident)", "technique": "Lane-group deterministic queueing (input–output) per 30 s with signal capacity s × lanes × g/C, blocked-lane and rubbernecking losses, spillback when the queue exceeds the link length; playbook interventions change capacities / demand",
      "inputs": "Arm demand from the chain (shuttles) + local traffic, lanes, signal plan, inject (arm, lanes, breakdown / accident), interventions",
      "outputs": "Queue per arm (pcu, m, buses), spillback time to the upstream junction and OP, effect of each intervention, detour options on the road network and the load they take, upstream hold and phased release",
      "training": "None", "validation": "Baseline v/c and delays vs HCM signalised-intersection values",

@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { auth } from '../../api'
 import { PageHead, Tabs } from '../../components/ui'
 
-const DOCS = [{ id: 'journey', label: 'Click by click – M0 · M1 · M2' }, { id: 'frs', label: 'FRS & department journeys' }]
+const DOCS = [{ id: 'journey', label: 'Click by click – baseline day, ghat flood, shuttle incident' }, { id: 'frs', label: 'FRS & department journeys' }]
 
 export default function PocJourney() {
   const [doc, setDoc] = useState('journey')

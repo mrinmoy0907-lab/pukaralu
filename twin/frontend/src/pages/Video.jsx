@@ -32,6 +32,8 @@ export default function Video() {
   const [file, setFile] = useState(null)
   const [busy, run] = useBusy()
   const [tick, setTick] = useState(0)
+  const [view, setView] = useState('live')          // live = continuous video · boxes = the analysed frame with detections
+  const [wall, setWall] = useState(false)
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 2000); return () => clearInterval(t) }, [])
   const feeds = d.data?.feeds || []
   const f = feeds.find((x) => x.id === sel) || feeds.find((x) => x.status === 'running') || feeds[0]
@@ -75,11 +77,18 @@ export default function Video() {
       <PageHead title="Live video analytics" tag="real video"
         desc="P-03 · People are detected in real video, each person's foot point is projected to the ground with the camera calibration (P-09), and the positions feed the same density pipeline as the VA partner. Areas no camera sees are estimated from nearby measurements and shown fainter."
         actions={<>{canEdit && <button className="primary" onClick={() => setForm({ ...EMPTY })}><Icon name="plus" />Add video feed</button>}
+          {feeds.some((r) => r.camera_id && r.status === 'running') && <button onClick={() => setWall(!wall)}><Icon name="camera" />{wall ? 'Close video wall' : 'Video wall'}</button>}
           <button onClick={() => run(async () => { try { await api.post('/api/video/reload'); d.reload(); reloadLayers?.(); toast('Feeds refreshed', 'ok') } catch (e) { toast(e.message, 'danger') } })} disabled={busy}><Icon name="refresh" />Refresh feeds</button></>} />
       {d.data && <div className="row" style={{ marginBottom: 10, gap: 8 }}>
         {d.data.available ? <Badge v="Active">{d.data.detector}</Badge> : <Badge v="Draft">Video analytics not set up on this server</Badge>}
         {d.data.since_t0_s != null && <span className="muted" style={{ fontSize: 12 }}>Playing · {mmss(d.data.since_t0_s)}</span>}
       </div>}
+      {wall && <Card title="Video wall · live" right={<span className="muted" style={{ fontSize: 12 }}>click a picture for full screen</span>}>
+        <div className="vwall">
+          {feeds.filter((r) => r.camera_id && r.status === 'running').map((r) => <figure key={r.id}>
+            <img src={withToken(`/api/video/live/${r.camera_id}.mjpg`)} alt={`Live ${r.camera_id}`} onClick={(e) => e.currentTarget.requestFullscreen?.()} />
+            <figcaption><b>{r.id}</b> · {r.camera_id} · {r.count ?? '—'} people now</figcaption></figure>)}
+        </div></Card>}
       <div className="split-even">
         <div className="col">
           <Card title="Feeds" flush>
@@ -95,7 +104,15 @@ export default function Video() {
             <button className="sm ghost" onClick={() => run(async () => { if (!confirm(`Stop using ${f.id}? The video file is kept.`)) return; await api.del(`/api/video/feeds/${f.id}`); d.reload(); toast('Feed stopped', 'ok') })}><Icon name="trash" size={13} /></button></div>}>
             {f.error && <div className="warnbox">{f.error}</div>}
             {f.warning && <div className="warnbox">{f.warning}</div>}
-            {f.camera_id && f.status === 'running' && <img key={tick} src={withToken(`/api/video/frame/${f.camera_id}.jpg`) + `&t=${tick}`} alt={`Live frame ${f.camera_id}`} style={{ width: '100%', borderRadius: 6, background: '#000', display: 'block' }} />}
+            {f.camera_id && f.status === 'running' && <>
+              <div className="seg" role="tablist" style={{ marginBottom: 6 }}>
+                <button className={view === 'live' ? 'on' : ''} onClick={() => setView('live')}>Live video</button>
+                <button className={view === 'boxes' ? 'on' : ''} onClick={() => setView('boxes')}>Detections (every {f.interval_s || f.spec?.interval_s || 2} s)</button>
+              </div>
+              {view === 'live'
+                ? <img key={'live' + f.camera_id} src={withToken(`/api/video/live/${f.camera_id}.mjpg`)} alt={`Live video ${f.camera_id}`} title="Click for full screen" onClick={(e) => e.currentTarget.requestFullscreen?.()} style={{ width: '100%', borderRadius: 6, background: '#000', display: 'block', cursor: 'zoom-in' }} />
+                : <img key={tick} src={withToken(`/api/video/frame/${f.camera_id}.jpg`) + `&t=${tick}`} alt={`Analysed frame ${f.camera_id}`} style={{ width: '100%', borderRadius: 6, background: '#000', display: 'block' }} />}
+            </>}
             {f.camera_id && <table className="calc" style={{ marginTop: 8 }}><tbody>
               <tr><td>People counted in the counting area</td><td><b>{f.count ?? '—'}</b> (detected {f.detected ?? '—'})</td></tr>
               <tr><td>Density in the counting area</td><td>{f.twin?.density ?? '—'} p/m² over {f.monitored_m2} m²</td></tr>
@@ -103,7 +120,7 @@ export default function Video() {
               <tr><td>Calibration</td><td>{f.calibration}</td></tr>
               <tr><td>Video</td><td>{f.size?.join(' × ')} px · {f.fps} fps{f.duration_s ? ` · length ${mmss(f.duration_s)}, now at ${mmss(f.position_s)}` : ''}{f.loops ? ` · looped ${f.loops}×` : ''} · {f.frames} frames analysed</td></tr>
             </tbody></table>}
-            <div className="hint" style={{ marginTop: 6 }}>Green boxes are counted (inside the camera's counting area on the ground); grey boxes are outside it.</div>
+            <div className="hint" style={{ marginTop: 6 }}>Live video plays continuously from the camera through the portal (the camera address and password never reach the browser). Detections: green boxes are counted (inside the camera's counting area on the ground), grey boxes are outside it.</div>
           </Card>}
         </div>
         <div className="col">

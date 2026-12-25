@@ -1,4 +1,4 @@
-"""POC scenarios (M0 baseline day · M1 ghat flood & 60-min evacuation · M2 shuttle incident at J1), registers, count check."""
+"""POC scenarios (Baseline day baseline day · Ghat flood ghat flood & 60-min evacuation · Shuttle incident shuttle incident at J1), registers, count check."""
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
@@ -74,7 +74,7 @@ async def poc_buses(user=Depends(current_user)):
     return m0.plain({"buses": w.poc_chain.bus_positions(w), "summary": w.poc_chain.snapshot()["shuttle"]})
 
 
-# ----------------------------------------------------------------------------------------------- M1
+# ----------------------------------------------------------------------------------------------- Ghat flood
 @router.get("/api/poc/m1")
 async def poc_m1(user=Depends(current_user)):
     return SC.m1_view(_w())
@@ -84,7 +84,7 @@ async def poc_m1(user=Depends(current_user)):
 async def poc_m1_start(body: dict | None = None, user=Depends(require(*OPS))):
     w = _w()
     SC.m1_start(w, (body or {}).get("inputs"), user=_uname(user))
-    ops.audit(w, user, "poc.m1.start", "scenario", "M1", None, body or {})
+    ops.audit(w, user, "poc.m1.start", "scenario", "Ghat flood", None, body or {})
     return SC.m1_view(w)
 
 
@@ -95,7 +95,7 @@ async def poc_m1_inputs(body: dict, user=Depends(require(*OPS))):
         raise HTTPException(400, "Start the flood scenario first")
     allowed = {k: body[k] for k in ("rain_mm_h", "rain_hours", "dam_pct", "releases", "cn_shift", "rain_start_min") if k in body}
     SC.m1_set_inputs(w, allowed)
-    ops.audit(w, user, "poc.m1.inputs", "scenario", "M1", None, allowed)
+    ops.audit(w, user, "poc.m1.inputs", "scenario", "Ghat flood", None, allowed)
     return SC.m1_view(w)
 
 
@@ -127,7 +127,7 @@ async def poc_m1_route(body: dict, user=Depends(require(*OPS))):
 async def poc_m1_stop(user=Depends(require(*OPS))):
     w = _w()
     SC.m1_stop(w)
-    ops.audit(w, user, "poc.m1.stop", "scenario", "M1", None, None)
+    ops.audit(w, user, "poc.m1.stop", "scenario", "Ghat flood", None, None)
     return SC.m1_view(w)
 
 
@@ -136,7 +136,7 @@ async def poc_flood_validation(user=Depends(current_user)):
     return m0.plain(flood.validate_2026())
 
 
-# ----------------------------------------------------------------------------------------------- M2
+# ----------------------------------------------------------------------------------------------- Shuttle incident
 @router.get("/api/poc/m2")
 async def poc_m2(user=Depends(current_user)):
     return SC.m2_view(_w())
@@ -167,7 +167,7 @@ async def poc_m2_start(body: dict | None = None, user=Depends(require(*OPS))):
         raise HTTPException(400, "Pick a point on the shuttle route")
     SC.m2_start(w, typ, b.get("arm", "S"), user=_uname(user), lon=lon, lat=lat, source=b.get("source"), bus=b.get("bus"))
     SC.m2_apply(w)
-    ops.audit(w, user, "poc.m2.start", "scenario", "M2", None, b)
+    ops.audit(w, user, "poc.m2.start", "scenario", "Shuttle incident", None, b)
     return SC.m2_view(w)
 
 
@@ -209,7 +209,7 @@ async def poc_m2_recommended(user=Depends(require(*OPS))):
     for st in rec["steps"]:
         SC.m2_intervene(w, st["id"], True, _uname(user))
     SC.m2_apply(w)
-    ops.audit(w, user, "poc.m2.recommended", "scenario", "M2", None, {"steps": [x["id"] for x in rec["steps"]]})
+    ops.audit(w, user, "poc.m2.recommended", "scenario", "Shuttle incident", None, {"steps": [x["id"] for x in rec["steps"]]})
     return SC.m2_view(w)
 
 
@@ -217,7 +217,7 @@ async def poc_m2_recommended(user=Depends(require(*OPS))):
 async def poc_m2_stop(user=Depends(require(*OPS))):
     w = _w()
     SC.m2_stop(w)
-    ops.audit(w, user, "poc.m2.stop", "scenario", "M2", None, None)
+    ops.audit(w, user, "poc.m2.stop", "scenario", "Shuttle incident", None, None)
     return SC.m2_view(w)
 
 

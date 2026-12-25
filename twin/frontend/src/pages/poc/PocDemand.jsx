@@ -28,7 +28,7 @@ function AccessChain({ chain, churn, live, onOpen }) {
         const lv = live?.[s.id]
         return (
           <React.Fragment key={s.id}>
-            <button className={`ac-step ${s.id}`} role="listitem" onClick={() => onOpen(s.id)} title={`Open ${s.name} on the M0 corridor`}>
+            <button className={`ac-step ${s.id}`} role="listitem" onClick={() => onOpen(s.id)} title={`Open ${s.name} on the live corridor`}>
               <div className="ac-h"><span className="ac-n">{i + 1}</span><span className="ac-i" aria-hidden="true">{ICON[s.id]}</span></div>
               <div className="ac-name">{s.name}</div>
               <div className="ac-where">{s.where}</div>
@@ -190,7 +190,7 @@ export default function PocDemand() {
   return (
     <div className="page">
       <PageHead title="Peak-day Demand" tag="Maha Pushkara Snanam · Rajamahendravaram + Kovvur"
-        actions={<>{edited && <Badge v="High">what-if</Badge>}{edited && <button className="btn sm" onClick={reset}>Reset to plan</button>}<button className="btn sm primary" onClick={openM0}>Open M0 corridor</button><SimTag /></>} />
+        actions={<>{edited && <Badge v="High">what-if</Badge>}{edited && <button className="btn sm" onClick={reset}>Reset to plan</button>}<button className="btn sm primary" onClick={openM0}>Open the live corridor</button><SimTag /></>} />
 
       <Card title="How pilgrims move – access chain on peak days" right={<span className="muted" style={{ fontSize: 12 }}>live on the NH-16 (Vijayawada) corridor · click a stage to open it</span>}>
         <AccessChain chain={d.chain} churn={d.churn} live={d.live} onOpen={openM0} />
@@ -252,7 +252,7 @@ export default function PocDemand() {
             {selRow && <div className="wh-sel">
               <div><b>{selRow.entry}</b> · {selRow.road} · {selRow.lanes} lane{selRow.lanes > 1 ? 's' : ''}/dir · {selRow.width_m} m</div>
               <div>{n0(selRow.footfall)} pilgrims · {n0(selRow.vehicles)} vehicles · <b>{n0(selRow.per_lane)}</b> per lane per direction</div>
-              {selRow.poc && <button className="sm primary" style={{ marginTop: 6 }} onClick={openM0}>Open the live corridor (M0)</button>}
+              {selRow.poc && <button className="sm primary" style={{ marginTop: 6 }} onClick={openM0}>Open the live corridor</button>}
             </div>}
           </Card>
         </div>
@@ -276,7 +276,7 @@ export default function PocDemand() {
             </div>
             <div className="row" style={{ marginTop: 10, gap: 8, flexWrap: 'wrap' }}>
               {['NH-16 (Vijayawada) approach', 'Outer Parking', 'Shuttle → Inner Parking', 'Holding areas & Gowthami riverfront', 'Approach corridors', 'Ghats', 'Alternate ghats & egress'].map((z, i) => <span key={z} className="chip">{i + 1} · {z}</span>)}
-              <button className="sm primary" onClick={openM0}>Run it live in M0</button>
+              <button className="sm primary" onClick={openM0}>Run it live on the corridor</button>
             </div>
           </Card>
         </div>

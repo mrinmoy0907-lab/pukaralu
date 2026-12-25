@@ -56,20 +56,20 @@ const NAV = [
     { to: '/data/library', label: 'Data Folders', ico: 'data', roles: ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8'], el: P.DataFolders, x: 'Shows everything kept in the data folders on the server – map layers, camera lists, videos, tables – and whether each file was read.' },
   ] },
   { group: 'Crowd Management', ico: 'users', items: [
-    { to: '/poc/m0', label: 'M0 · Baseline Snanam Day', ico: 'live', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocM0, x: 'Runs the normal Snanam day along the NH-16 (Vijayawada) → parking → shuttle → ghats chain and shows where it will choke first.' },
+    { to: '/poc/m0', label: 'Baseline Snanam Day', ico: 'live', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocM0, x: 'Runs the normal Snanam day along the NH-16 (Vijayawada) → parking → shuttle → ghats chain and shows where it will choke first.' },
     { to: '/poc/demand', label: 'Peak-day Demand', ico: 'users', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocDemand, x: 'Shows how 2.25 crore pilgrims reach the ghats on a peak day, by arrival channel and road corridor.' },
     { to: '/people-flow', label: 'People Flow', ico: 'users', roles: ['R1', 'R2', 'R3', 'R7', 'R8'], el: P.PeopleFlow, x: 'Shows people walking through the gates and lanes, and where they bunch up.' },
     { to: '/missing', label: 'Missing Persons', ico: 'missing', roles: ['R2', 'R6', 'R1', 'R3', 'R8'], el: P.Missing, x: 'Register and track lost-and-found cases.' },
     { to: '/kovvur', label: 'Kovvur', ico: 'temple', roles: ['R1', 'R2', 'R3', 'R8'], el: P.Kovvur, x: 'Live view of the Kovvur / Gopadhala Ghat area.' },
   ] },
   { group: 'Traffic & Shuttle', ico: 'traffic', items: [
-    { to: '/poc/m2', label: 'M2 · Shuttle Incident', ico: 'traffic', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocM2, x: 'Step-by-step: a bus breaks down on the shuttle route – see how far the queue grows and apply the fix.' },
+    { to: '/poc/m2', label: 'Shuttle Incident', ico: 'traffic', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocM2, x: 'Step-by-step: a bus breaks down on the shuttle route – see how far the queue grows and apply the fix.' },
     { to: '/traffic', label: 'Traffic & Parking', ico: 'traffic', roles: OPS, el: P.Traffic, x: 'Road load, parking occupancy and diversions.' },
     { to: '/routing', label: 'Routing', ico: 'route', roles: ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8'], el: P.Routing, x: 'Find the safest walking or vehicle route between two points.' },
     { to: '/planning/lanes', label: 'Approach Lanes', ico: 'route', roles: ['R7', 'R3', 'R8'], el: P.Lanes, x: 'Plan the approach lanes to the ghats.' },
   ] },
   { group: 'Flood & Evacuation', ico: 'water', items: [
-    { to: '/poc/m1', label: 'M1 · Ghat Flood & Evacuation', ico: 'water', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocM1, x: 'Follows a dam release down the river to the ghats and builds the evacuation plan, step by step.' },
+    { to: '/poc/m1', label: 'Ghat Flood & Evacuation', ico: 'water', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocM1, x: 'Follows a dam release down the river to the ghats and builds the evacuation plan, step by step.' },
     { to: '/post/environment', label: 'Environment', ico: 'env', roles: ['R7', 'R1', 'R3', 'R4', 'R8'], el: P.Env, x: 'River, water quality, waste and weather.' },
   ] },
   { group: 'Planning', ico: 'zones', items: [
@@ -85,7 +85,7 @@ const NAV = [
   { group: 'Guides & Models', ico: 'doc', items: [
     { to: '/poc/demo', label: 'Demo Run Sheet', ico: 'play', roles: ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8'], el: P.PocDemo, x: 'Demo steps in order, with the screen for each step and for the standard questions.' },
     { to: '/poc/datacheck', label: 'Set-up & Data Check', ico: 'checkcircle', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocDataCheck, x: 'Which data is issued and which is simulated; screen and connection checks.' },
-    { to: '/poc/journeys', label: 'User Journeys', ico: 'doc', roles: ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8'], el: P.PocJourney, x: 'Click-by-click guide to M0, M1 and M2, and what each department sees.' },
+    { to: '/poc/journeys', label: 'User Journeys', ico: 'doc', roles: ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8'], el: P.PocJourney, x: 'Click-by-click guide to the baseline day, ghat flood and shuttle incident, and what each department sees.' },
     { to: '/poc/explainer', label: 'POC Explainer', ico: 'doc', roles: ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8'], el: P.PocDoc, x: 'Plain-language explanation of how the POC works.' },
     { to: '/poc/registers', label: 'Registers & Models', ico: 'data', roles: ['R1', 'R2', 'R3', 'R7', 'R8'], el: P.PocReg, x: 'Every assumption and model used, with its source.' },
   ] },
@@ -115,9 +115,9 @@ const PERIODS = [
     { kind: 'func', group: 'Data & system set-up', dept: 'ICCC admin', ico: 'data', paths: ['/data/library', '/data/videos', '/admin/datasources', '/va/pro', '/admin/video', '/admin/feeds', '/admin/rules', '/admin/users'] },
   ] },
   { period: 'During Pushkaralu', note: 'Operate live', ico: 'live', groups: [
-    { kind: 'dept', group: 'Police & Zone in-charge', dept: 'M0 baseline snan day, crowd, ghats', ico: 'users', paths: ['/poc/m0', '/va/density', '/ghat-watch', '/people-flow', '/missing', '/kovvur'] },
-    { kind: 'dept', group: 'Traffic Police & APSRTC', dept: 'M2 shuttle incident, roads, parking', ico: 'traffic', paths: ['/poc/m2', '/traffic', '/routing'] },
-    { kind: 'dept', group: 'Disaster Management & Irrigation', dept: 'M1 ghat flood & evacuation', ico: 'water', paths: ['/poc/m1', '/post/environment'] },
+    { kind: 'dept', group: 'Police & Zone in-charge', dept: 'Baseline snan day, crowd, ghats', ico: 'users', paths: ['/poc/m0', '/va/density', '/ghat-watch', '/people-flow', '/missing', '/kovvur'] },
+    { kind: 'dept', group: 'Traffic Police & APSRTC', dept: 'Shuttle incident, roads, parking', ico: 'traffic', paths: ['/poc/m2', '/traffic', '/routing'] },
+    { kind: 'dept', group: 'Disaster Management & Irrigation', dept: 'Ghat flood & evacuation', ico: 'water', paths: ['/poc/m1', '/post/environment'] },
     { kind: 'dept', group: 'Health & Temple Trust', dept: 'Medical response, Kovvur queue', ico: 'temple', paths: ['/alerts', '/kovvur'] },
     { kind: 'func', group: 'Command centre', dept: 'ICCC operators · Commander', ico: 'live', paths: ['/overview', '/live', '/alerts', '/risk', '/ghat-watch', '/outlook', '/assistant'] },
   ] },

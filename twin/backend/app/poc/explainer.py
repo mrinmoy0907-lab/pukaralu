@@ -91,22 +91,22 @@ def build(today=None):
         return f"{_num(x['value'])} {E(x['unit'])}".strip()
 
     cov = [
-        ("M0 · five baseline questions (vehicles / pilgrims per node, speed and queues, next zone to fill, keeping pace, department to act)", "POC Scenarios ▸ M0 Baseline Snanam Day – “Live status” tab (each row opens its location on the map)"),
-        ("Common operating picture; click a zone for load, trend and next-hour forecast", "M0 map: OP, IP, holding areas and ghats are clickable; chart shows the last hours and the next 3 h"),
-        ("Key deliverable: circulation map with flow direction, safe capacity per zone and walking route, time to fill, ranked bottlenecks", "M0 map arrows + “Bottlenecks”, “Time to fill”, “Walking routes” tabs"),
+        ("five baseline questions (vehicles / pilgrims per node, speed and queues, next zone to fill, keeping pace, department to act)", "POC Scenarios ▸ Baseline day Baseline Snanam Day – “Live status” tab (each row opens its location on the map)"),
+        ("Common operating picture; click a zone for load, trend and next-hour forecast", "Baseline day map: OP, IP, holding areas and ghats are clickable; chart shows the last hours and the next 3 h"),
+        ("Key deliverable: circulation map with flow direction, safe capacity per zone and walking route, time to fill, ranked bottlenecks", "Baseline day map arrows + “Bottlenecks”, “Time to fill”, “Walking routes” tabs"),
         ("Early warning and alert hand-offs to departments", "POC-* alerts in Alerts & Tasks, each with its owner department; acknowledge → escalate → act → close with audit"),
-        ("M1 · flood forecast from rainfall and dam release: which ghats, how deep, when", "M1 page: hydrograph P10/P50/P90, step-by-step flood map, FORESEE table"),
-        ("M1 · evacuation routes and gates, corridors switched entry → exit, operator controls gates", "M1 “Ghats – last way out”, “Upstream pauses and switches”; approve to execute"),
-        ("M1 · what to pause upstream; stampede-like risk at pinch points; everyone out before the water", "M1 pause schedule, cascade peaks, pinch-point risk; verdict KPI"),
-        ("M1 timeline T−120 / T−60 / T0", "M1 start screen timeline; scenario clock on every M1 screen"),
-        ("M2 · lanes and arms lost and for how long; queue growth and spillback per arm to J0 and OP", "M2 junction schematic with time slider, queue chart with J0 / OP lines, KPIs"),
-        ("M2 · traffic-police step-by-step actions; detours round the incident found on the road network (choose one) and the load they take; upstream hold and phased release", "M2 playbook P1–P6 with what each step saves; J4 extra load; held volume"),
-        ("M2 timeline T+0 / T+15 / T+45", "M2 “T+0 · T+15 · T+45” table"),
-        ("Six-stage walkthrough DETECT → CONNECT → FORESEE → AI ENGINE → ENABLE → ACT", "Six-stage panel on the M1 and M2 pages"),
+        ("flood forecast from rainfall and dam release: which ghats, how deep, when", "Ghat flood page: hydrograph P10/P50/P90, step-by-step flood map, FORESEE table"),
+        ("evacuation routes and gates, corridors switched entry → exit, operator controls gates", "Ghat flood “Ghats – last way out”, “Upstream pauses and switches”; approve to execute"),
+        ("what to pause upstream; stampede-like risk at pinch points; everyone out before the water", "Ghat flood pause schedule, cascade peaks, pinch-point risk; verdict KPI"),
+        ("Ghat flood timeline T−120 / T−60 / T0", "Ghat flood start screen timeline; scenario clock on every Ghat flood screen"),
+        ("lanes and arms lost and for how long; queue growth and spillback per arm to J0 and OP", "Shuttle incident junction schematic with time slider, queue chart with J0 / OP lines, KPIs"),
+        ("traffic-police step-by-step actions; detours round the incident found on the road network (choose one) and the load they take; upstream hold and phased release", "Shuttle incident playbook P1–P6 with what each step saves; J4 extra load; held volume"),
+        ("Shuttle incident timeline T+0 / T+15 / T+45", "Shuttle incident “T+0 · T+15 · T+45” table"),
+        ("Six-stage walkthrough DETECT → CONNECT → FORESEE → AI ENGINE → ENABLE → ACT", "Six-stage panel on the Ghat flood and Shuttle incident pages"),
         ("“Not measured” when a camera fails", "DETECT stage and Count Check flag any camera that stops reporting"),
-        ("Probe Q1 – change one input live", "M1 “Change an input live”; M2 playbook toggles"),
+        ("Probe Q1 – change one input live", "Ghat flood “Change an input live”; Shuttle incident playbook toggles"),
         ("Probe Q2 – what the model got wrong on the footage and the fix", "Count Check page – “Detector error and correction”"),
-        ("Probe Q3 – which assumption most changes the action", "“Run sensitivity” on M1 / M2 and Registers ▸ Sensitivity (tornado)"),
+        ("Probe Q3 – which assumption most changes the action", "“Run sensitivity” on Ghat flood / Shuttle incident and Registers ▸ Sensitivity (tornado)"),
         ("Model count vs hand count per camera, day / night, before / after; camera views vs zone map; people per m² per zone", "Count Check page"),
         ("Assumption Register, Synthetic Data Register, model card annex", "Registers & Models page; Annexes A–C of this document"),
         ("Synthetic feeds tagged SIM, reproducible injects", "SIM tag on every POC page; fixed seeds (Annex B)"),
@@ -115,9 +115,9 @@ def build(today=None):
     chain_rows = [
         ("NH-16 (Vijayawada) approach", "BPR link, 3 lanes per direction (+2 contraflow at the night peak), queue at the OP entry", f"{a('R01')}; {a('R02')}"),
         ("Outer Parking (OP)", "Vehicles by type; capacity in ECS sized from a baseline day; entry lanes", f"entry {a('R05')}"),
-        ("J0 – OP exit junction", "Upstream junction for M2 spillback", "—"),
+        ("J0 – OP exit junction", "Upstream junction for Shuttle incident spillback", "—"),
         ("APSRTC shuttle OP → IP", "Agent per bus: boarding, ride via J1, alighting, return load", f"fleet {a('S01')}; {a('S02')}/bus; {a('S03')}"),
-        ("J1 – Pathardi Phata", "Busy junction; default M2 incident location (any point on the shuttle route can be chosen)", f"{a('J01')}"),
+        ("J1 – Pathardi Phata", "Busy junction; default Shuttle incident incident location (any point on the shuttle route can be chosen)", f"{a('J01')}"),
         ("Inner Parking (IP)", "Alighting plaza; return-shuttle queue", "—"),
         ("Pedestrian corridor", "Cells W1–W6 (IP plaza, Morampudi approach, FOB, river crossing, Gowthami riverfront road); Weidmann speed", E(str(av['P04']['value']))),
         ("Holding areas S1 / S2 / S3", "Fill by free space; batch release every 10 min to the ghats", f"{a('H01')}"),
@@ -126,11 +126,11 @@ def build(today=None):
     ]
 
     crowd_inputs = [
-        ("Chain model (M0, MC-1)", "Peak-day pilgrims on the corridor (16.6 L), vehicle mix (bus 18,260 · car 83,000 · 2W 37,727 · auto 23,714), occupancy per vehicle, hourly arrival profile, drop-off share 5%, OP / IP bays, shuttle fleet and speed, corridor cell widths and lengths, holding capacity and release interval, ghat capacity and dip time, live gate / holding controls",
+        ("Chain model (Baseline day, MC-1)", "Peak-day pilgrims on the corridor (16.6 L), vehicle mix (bus 18,260 · car 83,000 · 2W 37,727 · auto 23,714), occupancy per vehicle, hourly arrival profile, drop-off share 5%, OP / IP bays, shuttle fleet and speed, corridor cell widths and lengths, holding capacity and release interval, ghat capacity and dip time, live gate / holding controls",
          "Vehicles and pilgrims per node, flows, queues and waits, time to fill, bottlenecks, department to act"),
         ("Pedestrian speed–density (Weidmann)", "Free speed 1.2 m/s, jam density 5.4 p/m², specific flow 1.3 p/m/s", "Speed and capacity of each walking cell and exit"),
-        ("Evacuation planner (M1, MC-3)", "People per ghat level (CCTV / twin), exit widths, flood time per level (from the flood model), pre-movement time, safety margin", "Clearance time per ghat, latest start, extra exits / contraflow, upstream pause times, pinch-point risk"),
-        ("Junction queue model (M2, MC-4)", "Shuttle flow through J1 (measured from the bus agents), local traffic, lanes, green split, saturation flow, blocked lanes and clearance time, playbook steps", "Queue per arm, spillback times, recovery time, value of each step"),
+        ("Evacuation planner (Ghat flood, MC-3)", "People per ghat level (CCTV / twin), exit widths, flood time per level (from the flood model), pre-movement time, safety margin", "Clearance time per ghat, latest start, extra exits / contraflow, upstream pause times, pinch-point risk"),
+        ("Junction queue model (Shuttle incident, MC-4)", "Shuttle flow through J1 (measured from the bus agents), local traffic, lanes, green split, saturation flow, blocked lanes and clearance time, playbook steps", "Queue per arm, spillback times, recovery time, value of each step"),
         ("People-flow walkers (MC-7)", "Arrival rate per gate, destinations, gate state, pedestrian network and approach lanes", "Walker positions → camera messages → density, counter-flow and reversal alerts"),
         ("Crowd simulation and drills (UC-05, MC-8)", "Arrival curve, origin shares, alternate routes, gate regulation, holding, closures", "Density per zone per minute, minutes above critical, clearance time"),
         ("Crowd forecast (P-07, MC-6)", "Density history, day profile, ritual calendar", "P10 / P50 / P90 density at +30 … +120 min"),
@@ -172,20 +172,20 @@ def build(today=None):
   <div class="muted small">Rajamahendravaram–Kovvur Pushkaralu 2027 · Digital Twin POC · {today}</div>
   <h1>PoC Explainer – Godavari Pushkaralu 2027 Digital Twin</h1>
   <p>This note explains the Proof of Concept for Rajamahendravaram and Kovvur: what the solution shows, the data and feeds it uses, the workflows,
-  the baseline day (M0) and the two scenarios (M1 ghat flood and 60-minute evacuation, M2 shuttle incident at a busy junction) walked through the six stages,
+  the baseline day (Baseline day) and the two scenarios (Ghat flood ghat flood and 60-minute evacuation, Shuttle incident shuttle incident at a busy junction) walked through the six stages,
   the models with their inputs, the demo-day protocol and the annexes. <b>Everything in the POC runs on simulated data</b>; every simulated feed carries the <span class="tag">SIM</span> tag
   and is listed in the Synthetic Data Register (Annex B).</p>
   <div class="kv">
     <div><b>1 corridor</b><span>NH-16 (Vijayawada) → OP → shuttle → IP → walk → holding → Gowthami riverfront ghats</span></div>
-    <div><b>3 scenarios</b><span>M0 baseline · M1 flood + evacuation · M2 junction incident</span></div>
+    <div><b>3 scenarios</b><span>Baseline day baseline · Ghat flood flood + evacuation · Shuttle incident junction incident</span></div>
     <div><b>{len(MODELS)} models</b><span>crowd, flood, evacuation, traffic, video analytics, forecast</span></div>
     <div><b>{len(A)} assumptions</b><span>each with value, unit and justification</span></div>
     <div><b>{len(SYNTH)} synthetic feeds</b><span>logic, range and seed for each</span></div>
   </div>
   <nav class="toc"><b>Contents</b><ol>
     <li><a href="#s1">The solution in one page</a></li><li><a href="#s2">Study area and access chain</a></li><li><a href="#s3">Data and feeds</a></li>
-    <li><a href="#s4">Models and their inputs</a></li><li><a href="#s5">Workflows and role views</a></li><li><a href="#s6">M0 – baseline Snanam day</a></li>
-    <li><a href="#s7">M1 – ghat flood and 60-minute evacuation</a></li><li><a href="#s8">M2 – shuttle breakdown / accident on the shuttle route</a></li>
+    <li><a href="#s4">Models and their inputs</a></li><li><a href="#s5">Workflows and role views</a></li><li><a href="#s6">baseline Snanam day</a></li>
+    <li><a href="#s7">ghat flood and 60-minute evacuation</a></li><li><a href="#s8">shuttle breakdown / accident on the shuttle route</a></li>
     <li><a href="#s9">Demo-day protocol and probe questions</a></li><li><a href="#s10">Mapping to Pushkaralu 2027</a></li>
     <li><a href="#aa">Annex A – Assumption Register</a></li><li><a href="#ab">Annex B – Synthetic Data Register</a></li><li><a href="#ac">Annex C – Model cards</a></li>
   </ol></nav>
@@ -237,7 +237,7 @@ def build(today=None):
   {_table(["Input", "Value / source", "Used in"], [(f"<b>{E(i)}</b>", E(v_), E(u)) for i, v_, u in flood_inputs])}
   <h4>Check on the reference flood</h4>
   <p>Replaying the assumed reference flood (peak {val['peak_cusecs'] / 100000:.1f} lakh cusecs) through the Gowthami rating gives RL {val['kapila_rl_at_peak']} m at the peak, above the retaining wall top (RL 18.80 m). {E(val['note'])}</p>
-  <h4>Default M1 storm (reference run)</h4>
+  <h4>Default Ghat flood storm (reference run)</h4>
   <p>Rain {flood.DEFAULT_INPUTS['rain_mm_h']} mm/h for {flood.DEFAULT_INPUTS['rain_hours']} h, Polavaram {flood.DEFAULT_INPUTS['dam_pct']}% full, releases
   {', '.join(f"{r['cusecs']:,} cusecs from T{r['t_min']:+d} min" for r in flood.DEFAULT_INPUTS['releases'])}: peak at the ghats {fc['peak_cusecs']:,} cusecs (P90 {fc['peak_p90']:,}) at T+{fc['peak_t_min']:.0f} min.
   First levels under water: {E('; '.join(f"{g} {lab} at T+{t:.0f} min" for t, g, lab in first_lv))}.</p>
@@ -254,8 +254,8 @@ def build(today=None):
      ("Traffic Police (signals)", "J1 re-timing, closures, barricades, green corridor"), ("Disaster Management Cell", "Flood warning and evacuation decision"), ("Health (108)", "Ambulance path")])}
 </section>
 
-<section id="s6" class="pb"><h2>6 · M0 – baseline Snanam day</h2>
-  <p>The chain model runs inside the live twin every 30 seconds and is the baseline for M1 and M2. The M0 page answers five questions:</p>
+<section id="s6" class="pb"><h2>6 · baseline Snanam day</h2>
+  <p>The chain model runs inside the live twin every 30 seconds and is the baseline for Ghat flood and Shuttle incident. The Baseline day page answers five questions:</p>
   {_table(["Question", "How the twin answers it"], [
      ("1. How many vehicles and pilgrims are in OP, IP, holding areas and ghats now?", "Live counts per node from the chain model and the cameras; vehicles by type at OP"),
      ("2. How fast are people moving and where do queues form?", "Time for each leg NH → ghat (drive, wait, ride, walk, hold, dip) and the queues at OP entry, boarding, IP exit and return"),
@@ -266,7 +266,7 @@ def build(today=None):
   the side panel ranks bottlenecks by load (flow ÷ capacity, occupancy ÷ safe capacity) and gives time to fill, safe capacity per zone and per walking cell. Clicking a zone shows its trend and next-hour forecast.</p>
 </section>
 
-<section id="s7" class="pb"><h2>7 · M1 – ghat flood and 60-minute evacuation</h2>
+<section id="s7" class="pb"><h2>7 · ghat flood and 60-minute evacuation</h2>
   <p><b>Timeline.</b> T−120: rainfall, dam level and release plan come in. T−60: two consecutive forecasts and the river gauge agree – evacuation starts. T−60 to T0: ghats cleared within 60 minutes while the chain is paused upstream in steps. T0: water reaches the last way out of the first ghat – nobody is left on it.</p>
   <p><b>On the map.</b> The Godavari along the Rajamahendravaram bank (OpenStreetMap river banks) is cut into 400 m cells; each cell is coloured by its depth at the chosen minute – the water passing a cell reaches the ghats after the remaining share of the 2.3 h travel time – and arrows flow downstream. “Play flood on map” runs the slider over the 8-hour forecast; ghat steps turn blue as they go under, and the evacuation routes (ghat → landward holding area) are drawn green when the ghat clears in time and red when it is short.</p>
   <p><b>Operator flow.</b> The page leads the operator through DETECT → ACT: acknowledge the flood alert, play the forecast, approve the plan, follow the timed tasks until every ghat is clear, end the scenario.</p>
@@ -282,7 +282,7 @@ def build(today=None):
   stampede-like risk at pinch points (density ≥ 4 p/m² with demand ≥ 1.2 × capacity is flagged); and the verdict whether everyone is out before the water.</p>
 </section>
 
-<section id="s8" class="pb"><h2>8 · M2 – APSRTC shuttle breakdown / accident on the shuttle route</h2>
+<section id="s8" class="pb"><h2>8 · APSRTC shuttle breakdown / accident on the shuttle route</h2>
   <p>The incident can be at any point of the OP → IP shuttle route. The operator marks it on the map, or takes it from a shuttle on the map: in operation the breakdown location comes from the live GPS of the bus (AVL – the bus stops off-schedule on the carriageway), or from CCTV / a patrol report. The location is snapped to the route; within 200 m of J0, J1 or J2 it is treated as a signalised junction (side roads included), otherwise as a mid-block site with no signal. J1 (Pathardi Phata), the busiest junction between OP and IP, is the default. A breakdown blocks 1 lane for about 25 min; an accident blocks 2 lanes for about 45 min (3 lanes per direction on the NH). The queue is drawn on the map back along the route from the site (white ring = back of the queue), reaching J0 and the OP gate if it spills back. The twin tests the playbook steps in combination and recommends the set that avoids spillback and clears soonest; “Order recommended steps” orders them in one click and sends the tasks.</p>
   <div class="stages">
     <div>DETECT</div><div>Stalled-bus detection from the shuttle GPS (AVL) or the junction / corridor camera; location and lanes blocked; queue per approach from the camera and the queue model; OP occupancy.</div>
@@ -298,18 +298,18 @@ def build(today=None):
 <section id="s9" class="pb"><h2>9 · Demo-day protocol and probe questions</h2>
   {_table(["Part", "What is shown"], [
      ("Set-up", "Twin reset; simulated feeds with fixed seeds, so the run is repeatable"),
-     ("M0 (10 min)", "Walk the chain; live status; click a row or a zone for trend and forecast; bottlenecks and time to fill"),
-     ("M1 (15 min)", "Start at T−120 with default inputs; forecast with range; levels and times; plan; approve; ghats clear before the water"),
-     ("M2 (10 min)", "Pick the location (map or a bus’s GPS); accident; lanes lost; queue on the map; spillback to J0 and OP; playbook step by step with savings; T+0 / T+15 / T+45"),
-     ("Six stages", "Step through DETECT → ACT on M1 and M2; switch a camera off to show “not measured”"),
+     ("Baseline day (10 min)", "Walk the chain; live status; click a row or a zone for trend and forecast; bottlenecks and time to fill"),
+     ("Ghat flood (15 min)", "Start at T−120 with default inputs; forecast with range; levels and times; plan; approve; ghats clear before the water"),
+     ("Shuttle incident (10 min)", "Pick the location (map or a bus’s GPS); accident; lanes lost; queue on the map; spillback to J0 and OP; playbook step by step with savings; T+0 / T+15 / T+45"),
+     ("Six stages", "Step through DETECT → ACT on Ghat flood and Shuttle incident; switch a camera off to show “not measured”"),
      ("Count check", "Model vs hand count per camera, day / night, before / after; camera views vs the zone map; people per m² per zone")])}
   <h4>Q1 · Change one input live – do the recommendations change?</h4>
-  <p>Yes. On M1, change the dam release or the rainfall and press Apply: the forecast, the flood time of each level, the evacuation start and the pause times are recomputed at once. On M2, switch any playbook step on or off: queues, spillback and recovery change.</p>
+  <p>Yes. On Ghat flood, change the dam release or the rainfall and press Apply: the forecast, the flood time of each level, the evacuation start and the pause times are recomputed at once. On Shuttle incident, switch any playbook step on or off: queues, spillback and recovery change.</p>
   <h4>Q2 · What did the model get wrong on the footage, and how is it fixed?</h4>
   <p>The person detector under-counts in dense crowds (people hidden behind each other) and at night (low light). The fix is a density-aware correction fitted on hand-counted frames for each camera, and a night profile (IR / gain and a night-trained model).
   The Count Check page shows, for every camera, model count against hand count by day and by night, before and after the fix.</p>
   <h4>Q3 · Which assumption most changes the action?</h4>
-  <p>One-at-a-time sensitivity (each input ±20%) with a tornado chart: for M1 the effect on the latest safe evacuation start; for M2 the effect on the junction recovery time. Assumptions tested are marked “sensitive” in Annex A.</p>
+  <p>One-at-a-time sensitivity (each input ±20%) with a tornado chart: for Ghat flood the effect on the latest safe evacuation start; for Shuttle incident the effect on the junction recovery time. Assumptions tested are marked “sensitive” in Annex A.</p>
 </section>
 
 <section id="s10"><h2>10 · Mapping to Pushkaralu 2027</h2>
@@ -318,7 +318,7 @@ def build(today=None):
      ("Simulated feeds (SIM)", "Live feeds: CCTV analytics, parking sensors, APSRTC AVL, gate counters, IMD / WRD rainfall, dam releases, river gauges – same message formats"),
      ("Indicative corridor geometry", "Issued KML and surveyed widths; loaded through the portal"),
      ("Model parameters from the Assumption Register", "Re-calibrated on trial days and rehearsals; forecast retrained on real history"),
-     ("Demo scenarios M1, M2", "Standing playbooks for floods, junction incidents and other hazards, exercised in drills")])}
+     ("Demo scenarios Ghat flood, Shuttle incident", "Standing playbooks for floods, junction incidents and other hazards, exercised in drills")])}
 </section>
 
 <section id="aa" class="pb"><h2>Annex A · Assumption Register</h2>

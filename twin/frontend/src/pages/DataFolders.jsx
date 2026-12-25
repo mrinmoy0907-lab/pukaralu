@@ -122,7 +122,7 @@ export default function DataFolders() {
             {items.length === 0 ? <Empty>{s.items.length ? 'No file matches.' : 'The folders are empty. Copy files into them (see "How to add data") and click "Read folders again".'}</Empty>
               : <Table rows={items} rowKey={(r) => r.id} selected={sel} onRow={pick} maxHeight={520} cols={[
                 { h: '', r: (r) => (r.layer ? <input type="checkbox" checked={on.includes(r.layer)} onClick={(e) => e.stopPropagation()} onChange={() => flip(r.layer)} aria-label="Show on map"
-                  data-explain="Shows this layer on every map in the portal (Overview, Live Monitor, M0, M1, M2 …). Untick to hide it." /> : null) },
+                  data-explain="Shows this layer on every map in the portal (Overview, Live Monitor, scenarios …). Untick to hide it." /> : null) },
                 { h: 'File', r: (r) => <><b style={{ wordBreak: 'break-word' }}>{r.file}</b><div className="muted" style={{ fontSize: 11 }}>{r.path.split('/').slice(0, -1).join(' / ')}</div>
                   {r.reason && <div style={{ fontSize: 12, color: r.status === 'ready' ? 'var(--muted)' : 'var(--high)' }}>{r.reason}</div>}
                   {r.used_in?.length > 0 && <div className="ib-used">In the twin: {r.used_in.join(' · ')}</div>}</> },
@@ -158,13 +158,13 @@ function TwinUse({ twin }) {
   const nav = useNavigate()
   if (!twin) return null
   const rows = [
-    ...twin.corridor.map((r) => ({ k: 'c' + r.role, what: `M0 corridor – ${ROLE[r.role] || 'Junction ' + r.role.toUpperCase()}`, name: r.feature, file: r.file })),
+    ...twin.corridor.map((r) => ({ k: 'c' + r.role, what: `Corridor – ${ROLE[r.role] || 'Junction ' + r.role.toUpperCase()}`, name: r.feature, file: r.file })),
     ...twin.zones.map((r) => ({ k: 'z' + r.id, what: 'Zone outline replaced', name: r.name, file: r.file })),
     ...twin.parking.map((r) => ({ k: 'p' + r.id, what: 'Parking lot outline', name: r.name, file: r.file })),
     ...twin.drafts.map((r) => ({ k: 'd' + r.id, what: r.status === 'Draft' || r.status === 'Review' ? 'New zone – waiting for confirmation' : 'New zone', name: r.name, file: r.file, draft: true })),
   ]
   return <Card title="Used in the twin" right={twin.drafts.length > 0 && <button className="sm" onClick={() => nav('/planning/zones')} data-explain="Opens Zone Management, where the zone in-charge confirms new zones from the data folders.">Confirm new zones</button>}>
-    <div className="hint" style={{ marginBottom: 6 }}>Map layers are matched to the twin by the name of each shape (e.g. “Outer Parking”, “APSRTC shuttle route”, “Holding Area S1”). A matched shape replaces the twin's outline everywhere – M0, M1, M2, capacity and cameras. Remove the file and the original comes back.</div>
+    <div className="hint" style={{ marginBottom: 6 }}>Map layers are matched to the twin by the name of each shape (e.g. “Outer Parking”, “APSRTC shuttle route”, “Holding Area S1”). A matched shape replaces the twin's outline everywhere – the scenarios, capacity and cameras. Remove the file and the original comes back.</div>
     {rows.length ? <Table rows={rows} rowKey={(r) => r.k} cols={[{ h: 'Used for', r: (r) => <b>{r.what}</b> }, { h: 'Shape', r: (r) => r.name }, { h: 'File', r: (r) => <span className="muted" style={{ fontSize: 11, wordBreak: 'break-word' }}>{r.file}</span> }]} />
       : <div className="muted">No matches</div>}
     {twin.skipped?.length > 0 && <div style={{ marginTop: 8, fontSize: 12 }}>{twin.skipped.map((r, i) => <div key={i} style={{ color: 'var(--high)' }}>{r.feature}: {r.why}</div>)}</div>}

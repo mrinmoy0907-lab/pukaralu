@@ -68,14 +68,14 @@ h1{font-size:24px;margin:0 0 4px} h2{font-size:18px;margin:0 0 8px} .muted{color
 <div class="wrap">
   <button class="themebtn" id="theme" aria-label="Toggle theme">◐</button>
   <h1>User journeys – click by click</h1>
-  <div class="muted">How an operator works M0, M1 and M2 from the first signal to a closed task. Pick a scenario; the steps play on their own or click any step.</div>
+  <div class="muted">How an operator works Baseline day, Ghat flood and Shuttle incident from the first signal to a closed task. Pick a scenario; the steps play on their own or click any step.</div>
 
   <div class="card" style="margin-top:14px">
     <h2>One system flow behind every scenario</h2>
     <div class="sys">
       <div class="n"><b>Feeds</b>CCTV · gates · parking · NH counts · shuttle GPS · rain · dam · river gauge<span class="pk"></span></div>
       <div class="n"><b>Twin</b>corridor chain model, every 30 s · river and flood model<span class="pk"></span></div>
-      <div class="n"><b>Scenario engine</b>M0 bottlenecks · M1 forecast + evacuation · M2 queue + playbook<span class="pk"></span></div>
+      <div class="n"><b>Scenario engine</b>Baseline day bottlenecks · Ghat flood forecast + evacuation · Shuttle incident queue + playbook<span class="pk"></span></div>
       <div class="n"><b>Process rail</b>DETECT → CONNECT → FORESEE → AI ENGINE → ENABLE → ACT<span class="pk"></span></div>
       <div class="n"><b>Tasks</b>to Police, Traffic, APSRTC, DMC, 108 – acknowledge, act, close<span class="pk"></span></div>
       <div class="n"><b>Feedback</b>actions change the twin (holds, releases, re-routes) – the rail updates</div>
@@ -115,8 +115,8 @@ const EXTRA = {
        ['callout','Queue reaches OP gate · Order recommended',15,36,22,16],['rec','Order recommended steps',16,46,18,5,'btn'],['play','Playbook: steps · with / without',64.5,52,34,25],['alertpop','Incident → Traffic Police',75,3,24,6,'alert'],['queue','',22,70,30,0]],
 };
 const J = {
-  M0: { name: 'M0 · Baseline Snanam day', steps: [
-    { t:'Open M0 – Baseline Snanam Day', s:'POC Scenarios ▸ M0', target:'nav', show:[], click:'Menu ▸ <b>M0 · Baseline Snanam Day</b>',
+  M0: { name: 'Baseline Snanam day', steps: [
+    { t:'Open Baseline Snanam Day', s:'POC Scenarios ▸ Baseline Snanam Day', target:'nav', show:[], click:'Menu ▸ <b>Baseline Snanam Day</b>',
       do:['Corridor map fits NH → OP → shuttle → IP → walking routes → ghats','Every bus, parking fill and walking cell is drawn live (30 s)'], see:['ICCC operator','KPIs: pilgrims in the chain, OP %, shuttles, door-to-door time'] },
     { t:'Read the process rail', s:'DETECT shows act / watch counts', target:'r1', show:[], click:'Nothing – read <span class="stage">DETECT</span>',
       do:['Ranks every route, lot, holding area and ghat by load against safe capacity','Highlights the step that needs you (pulsing “Next”)'], see:['“2 act · 3 watch”','Highest load and where it is'] },
@@ -131,7 +131,7 @@ const J = {
     { t:'Condition clears', s:'twin closes the loop', target:'r6', show:[], click:'Nothing – watch <span class="stage">ACT</span>',
       do:['When load falls below the limit the task resolves on the corridor model','Rail returns to “no action pending”'], see:['Task closed with time stamps'] },
   ]},
-  M1: { name: 'M1 · Ghat flood & 60-min evacuation', steps: [
+  M1: { name: 'Ghat flood & 60-min evacuation', steps: [
     { t:'Enter hydro-met inputs at T−120', s:'rain · dam · releases', target:'inputs', show:['inputs'], click:'Fields in <b>Hydro-met inputs</b>',
       do:['Rainfall (mm/h, hours), Polavaram storage %, catchment wetness, release steps (cusecs)'], see:['DMC / WRD inputs','Calibration chart: 2026 flood at Godavari Bridge gauge'] },
     { t:'Start the flood scenario', s:'forecast runs', target:'inputs', show:['inputs','alertpop'], click:'<b>Start flood scenario</b>',
@@ -151,7 +151,7 @@ const J = {
     { t:'End the scenario', s:'audit kept', target:'r6', show:['tasks'], click:'Rail <span class="stage">ACT</span> ▸ <b>End scenario</b>',
       do:['Controls released; open tasks resolved; full audit trail kept'], see:['Replay & Debrief can play it back'] },
   ]},
-  M2: { name: 'M2 · Shuttle incident on the route', steps: [
+  M2: { name: 'Shuttle incident on the route', steps: [
     { t:'Choose the incident type', s:'breakdown or accident', target:'type', show:['type'], click:'<b>Breakdown – 1 lane</b> or <b>Accident – 2 lanes</b>',
       do:['Sets lanes blocked and clearance time (≈25 / 45 min)'], see:['Traffic-police playbook P1 – P6'] },
     { t:'Take the location from GPS', s:'or click the route / a bus', target:'gps', show:['type','gps','site'], click:'<b>From shuttle GPS</b>',
