@@ -222,6 +222,13 @@ async def frs_simulate(body: SimIn, user=Depends(require("R8", "R2"))):
          "objectCoords": [{"x": x, "y": y}, {"x": x + 0.08, "y": y}, {"x": x + 0.08, "y": y + 0.14}, {"x": x, "y": y + 0.14}],
          "objectAttributes": {"cosineSimilarity": round(random.uniform(0.6, 0.85), 3), "detectionConfidence": round(random.uniform(0.9, 0.99), 3)},
          "taskId": frs.FR_TASK, "taskLabel": "Facial Recognition", "lat": c.get("lat"), "lng": c.get("lon"), "location": c.get("location")}
+    se = frs.sim_evidence(m["alertId"])                 # a real frame from a running local camera feed, when there is one
+    if se:
+        cid, coords, ev = se
+        m.update(objectCoords=coords, imageUrl=ev["image"], frameUrl=ev["frame"])
+        if cid in w.d["cameras"] and not mf.twin_camera_for(w, mid):
+            lon, lat = w.camera_ll(cid)
+            m.update(lat=lat, lng=lon, location=w.d["cameras"][cid].get("name") or cid)
     pr = frs.on_alert(w, m, person_hint=body.person_id, source="simulated")
     r = dict(mf.receive(w, m, "simulated"), person=pr)
     frs._audit(user, "detection_simulated", body.person_id or m["alertId"], {"alert_id": m["alertId"]})

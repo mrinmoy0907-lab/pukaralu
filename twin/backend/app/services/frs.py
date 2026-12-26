@@ -186,6 +186,7 @@ def delete_person(pid, user):
         os.remove(_face_path(pid))
     except OSError:
         pass
+    _rm_sim(ids)
     _audit(user, "person_delete", pid, {"detections_removed": len(ids)})
     return {"deleted": pid, "detections_removed": len(ids)}
 
@@ -533,12 +534,67 @@ def act(alert_id, action, user, note=None, person_id=None):
     return event(alert_id)
 
 
+SIM_DIR = os.path.join(FACE_DIR, "sim")
+
+
 def evidence(alert_id, kind):
     col = {"image": "image_url", "frame": "frame_url", "video": "video_url", "blob": "blob_url"}.get(kind)
     ev = _row(db.person_evidence, alert_id=alert_id)
     if not col or not ev or not ev.get(col):
         raise KeyError("No such evidence")
-    return mf.evidence(ev[col])
+    u = ev[col]
+    if u.startswith("local:sim/"):                       # training sightings: a frame of a local camera feed
+        f = os.path.join(SIM_DIR, os.path.basename(u[10:]))
+        if not os.path.isfile(f):
+            raise KeyError("No such evidence")
+        return open(f, "rb").read(), "image/jpeg"
+    return mf.evidence(u)
+
+
+def _rm_sim(ids):
+    for a in ids:
+        for k in ("frame", "image"):
+            try:
+                os.remove(os.path.join(SIM_DIR, f"{a}_{k}.jpg"))
+            except OSError:
+                pass
+
+
+def sim_evidence(alert_id):
+    """Training only: take the latest frame of a running local camera feed, find the largest person and cut out the
+    head. Returns (twin camera id, objectCoords, {image, frame}) or None when no local feed shows a person."""
+    try:
+        import cv2
+        import numpy as np
+        from . import videova
+    except Exception:
+        return None
+    det = None
+    for cid in list(getattr(videova, "_history", {}) or {}):
+        last = videova.latest_plain(cid)
+        if not last:
+            continue
+        img = cv2.imdecode(np.frombuffer(last[1], np.uint8), cv2.IMREAD_COLOR)
+        if img is None:
+            continue
+        det = det or videova.Detector()
+        boxes, scores = det.detect(img, 0.4)
+        cand = [(float(sc), b) for b, sc in zip(boxes, scores) if b[3] > 40 and 1.6 <= b[3] / max(1.0, b[2]) <= 4.0]
+        if not cand:
+            continue
+        x, y, w, h = max(cand, key=lambda c: c[0])[1]
+        H, Wd = img.shape[:2]
+        hs = max(12.0, h * 0.2)                          # head: upper part of the (padded) person box
+        hx, hy = x + w / 2 - hs / 2, y + h * 0.07
+        x0, y0, x1, y1 = int(max(0, hx - hs * .25)), int(max(0, hy - hs * .15)), int(min(Wd, hx + hs * 1.25)), int(min(H, hy + hs * 1.25))
+        crop = cv2.resize(img[y0:y1, x0:x1], (160, int(160 * (y1 - y0) / max(1, x1 - x0))), interpolation=cv2.INTER_CUBIC)
+        os.makedirs(SIM_DIR, exist_ok=True)
+        cv2.imwrite(os.path.join(SIM_DIR, alert_id + "_frame.jpg"), img, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        cv2.imwrite(os.path.join(SIM_DIR, alert_id + "_image.jpg"), crop, [cv2.IMWRITE_JPEG_QUALITY, 90])
+        q = lambda a, b: {"x": round(a / Wd, 4), "y": round(b / H, 4)}
+        coords = [q(x0, y0), q(x1, y0), q(x1, y1), q(x0, y1)]
+        return cid, coords, {"image": f"local:sim/{alert_id}_image.jpg", "frame": f"local:sim/{alert_id}_frame.jpg"}
+    return None
 
 
 def monitoring():
@@ -568,6 +624,7 @@ def _purge(force=False):
         if ids:
             c.execute(delete(db.person_evidence).where(db.person_evidence.c.alert_id.in_(ids)))
             c.execute(delete(t).where(t.c.alert_id.in_(ids)))
+    _rm_sim(ids)
     if ids:
         db.write_audit(None, "system", "SYS", "detections_purged", "person", "retention", None, {"removed": len(ids), "before": cut})
     return len(ids)
