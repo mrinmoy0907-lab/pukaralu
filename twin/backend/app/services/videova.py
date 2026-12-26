@@ -997,3 +997,80 @@ def save_feed(fid, spec):
 def view_geojson(world, cid):
     c = world.d["cameras"].get(cid)
     return c.get("monitored") if c else None
+
+
+# ------------------------------------------------------------------------------------------------ other cameras' streams
+# Live view of a camera that is not a local feed (e.g. a camera registered on the Pro model): a light reader that only
+# runs while someone watches. When the address is the same stream a local feed already reads, that feed's frames are used.
+_ext = {}             # key -> {"url", "frame": (time, JPEG), "watch": time, "status", "error"}
+
+
+def _same_stream(a, b):
+    import urllib.parse
+    pa, pb = urllib.parse.urlparse(a or ""), urllib.parse.urlparse(b or "")
+    return bool(pa.hostname) and pa.hostname == pb.hostname and (pa.port or 554) == (pb.port or 554) and (pa.path or "/") == (pb.path or "/")
+
+
+def local_for_url(url):
+    """Camera id of the local feed that reads the same stream, if any."""
+    for fid, (spec, problem) in scan().items():
+        if not problem and spec.get("camera_id") and "://" in (spec.get("source") or "") and _same_stream(spec["source"], url):
+            return spec["camera_id"]
+    return None
+
+
+def _ext_reader(key):
+    import cv2
+    e = _ext[key]
+    cap = None
+    try:
+        while time.time() - e["watch"] < 20 and not _stop.is_set():
+            if cap is None:
+                cap = cv2.VideoCapture(e["url"])
+                if not cap.isOpened():
+                    e.update(status="unreachable", error="The camera stream could not be opened from this server – check the address, "
+                                                        "user name and password the Pro model has for this camera")
+                    cap.release(); cap = None
+                    time.sleep(5)
+                    continue
+                e.update(status="live", error=None)
+            ok, fr = cap.read()
+            if not ok:
+                e.update(status="reconnecting", error="The camera stream stopped – reconnecting")
+                cap.release(); cap = None
+                time.sleep(2)
+                continue
+            if time.time() - (e.get("frame") or (0,))[0] >= 1 / max(LIVE_FPS, 1):
+                h, w = fr.shape[:2]
+                if w > 1280:
+                    fr = cv2.resize(fr, (1280, int(h * 1280 / w)))
+                okj, jpg = cv2.imencode(".jpg", fr, [cv2.IMWRITE_JPEG_QUALITY, 70])
+                if okj:
+                    e["frame"] = (time.time(), jpg.tobytes())
+    finally:
+        if cap is not None:
+            cap.release()
+        e["running"] = False
+        if e.get("status") == "live":
+            e["status"] = "idle"
+
+
+def ext_live(key, url):
+    """Latest (time, JPEG) of another camera's stream; asking keeps it running. Returns (0, None) until a frame arrives."""
+    cid = local_for_url(url)
+    if cid:
+        return live(cid)
+    e = _ext.setdefault(key, {"url": url, "frame": None, "watch": 0, "status": "starting", "error": None, "running": False})
+    e["url"], e["watch"] = url, time.time()
+    if not e["running"]:
+        e["running"] = True
+        threading.Thread(target=_ext_reader, args=(key,), daemon=True, name=f"ext-{key}").start()
+    return e["frame"] or (0, None)
+
+
+def ext_status(key, url):
+    cid = local_for_url(url)
+    if cid:
+        return {"status": "live", "shared_with": cid, "error": None}
+    e = _ext.get(key) or {}
+    return {"status": e.get("status") or "not started", "shared_with": None, "error": e.get("error")}

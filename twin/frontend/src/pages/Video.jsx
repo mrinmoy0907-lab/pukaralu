@@ -34,9 +34,14 @@ export default function Video() {
   const [tick, setTick] = useState(0)
   const [view, setView] = useState('live')          // live = continuous video · boxes = the analysed frame with detections
   const [wall, setWall] = useState(false)
+  const [show, setShow] = useState('local')        // local = the portal's own video feeds · pro = cameras registered on the Pro model
+  const [src, setSrc] = useState('local')          // analytics shown for the selected local feed: local model or Pro model
+  const [pcam, setPcam] = useState(null)
+  const pro = useAsync(() => api.get('/api/metafusion/procams'), [], 5000).data || []
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 2000); return () => clearInterval(t) }, [])
   const feeds = d.data?.feeds || []
   const f = feeds.find((x) => x.id === sel) || feeds.find((x) => x.status === 'running') || feeds[0]
+  const fp = f?.camera_id ? pro.find((p) => p.local_camera_id === f.camera_id || p.twin_camera_id === f.camera_id) : null
   const cam = f?.camera_id && L ? L.cameras.features.find((c) => c.properties.id === f.camera_id) : null
   const centre = form?.lon ? [Number(form.lon), Number(form.lat)] : f?.twin?.location || AOI['AOI-1'].center
 
@@ -83,13 +88,21 @@ export default function Video() {
         {d.data.available ? <Badge v="Active">{d.data.detector}</Badge> : <Badge v="Draft">Video analytics not set up on this server</Badge>}
         {d.data.since_t0_s != null && <span className="muted" style={{ fontSize: 12 }}>Playing · {mmss(d.data.since_t0_s)}</span>}
       </div>}
-      {wall && <Card title="Video wall · live" right={<span className="muted" style={{ fontSize: 12 }}>click a picture for full screen</span>}>
+      <div className="row sys-pick">
+        <label className="row" style={{ gap: 6 }}>Show
+          <select value={show} onChange={(e) => setShow(e.target.value)} aria-label="Camera system">
+            <option value="local">Local model feeds (this portal's video analytics)</option>
+            <option value="pro">Pro model cameras ({pro.length} registered)</option>
+          </select></label>
+      </div>
+      {show === 'pro' && <ProCams cams={pro} sel={pcam} setSel={setPcam} />}
+      {show === 'local' && wall && <Card title="Video wall · live" right={<span className="muted" style={{ fontSize: 12 }}>click a picture for full screen</span>}>
         <div className="vwall">
           {feeds.filter((r) => r.camera_id && r.status === 'running').map((r) => <figure key={r.id}>
             <img src={withToken(`/api/video/live/${r.camera_id}.mjpg`)} alt={`Live ${r.camera_id}`} onClick={(e) => e.currentTarget.requestFullscreen?.()} />
             <figcaption><b>{r.id}</b> · {r.camera_id} · {r.count ?? '—'} people now</figcaption></figure>)}
         </div></Card>}
-      <div className="split-even">
+      {show === 'local' && <div className="split-even">
         <div className="col">
           <Card title="Feeds" flush>
             <Table rows={feeds} onRow={(r) => setSel(r.id)} selected={f?.id} empty="No video feeds yet – click Add video feed"
@@ -104,7 +117,14 @@ export default function Video() {
             <button className="sm ghost" onClick={() => run(async () => { if (!confirm(`Stop using ${f.id}? The video file is kept.`)) return; await api.del(`/api/video/feeds/${f.id}`); d.reload(); toast('Feed stopped', 'ok') })}><Icon name="trash" size={13} /></button></div>}>
             {f.error && <div className="warnbox">{f.error}</div>}
             {f.warning && <div className="warnbox">{f.warning}</div>}
-            {f.camera_id && f.status === 'running' && <>
+            {f.camera_id && <div className="row" style={{ gap: 8, marginBottom: 8 }}><span className="muted" style={{ fontSize: 12.5 }}>Live view & count from</span>
+              <select value={src} onChange={(e) => setSrc(e.target.value)} aria-label="Analytics source">
+                <option value="local">Local model (this portal)</option>
+                <option value="pro">Pro model{fp ? ` · ${fp.name}` : ' – no matching Pro model camera'}</option>
+              </select></div>}
+            {src === 'pro' && f.camera_id && (fp ? <ProCamPanel id={fp.mf_id} localCount={f.count} />
+              : <div className="warnbox">No Pro model camera is matched to this feed. Link it on Pro Model → Cameras, or put <code>"mf_camera_id"</code> in the feed's camera file; or open <b>Show → Pro model cameras</b> above to watch any registered camera.</div>)}
+            {src === 'local' && f.camera_id && f.status === 'running' && <>
               <div className="seg" role="tablist" style={{ marginBottom: 6 }}>
                 <button className={view === 'live' ? 'on' : ''} onClick={() => setView('live')}>Live video</button>
                 <button className={view === 'boxes' ? 'on' : ''} onClick={() => setView('boxes')}>Detections (every {f.interval_s || f.spec?.interval_s || 2} s)</button>
@@ -113,7 +133,7 @@ export default function Video() {
                 ? <img key={'live' + f.camera_id} src={withToken(`/api/video/live/${f.camera_id}.mjpg`)} alt={`Live video ${f.camera_id}`} title="Click for full screen" onClick={(e) => e.currentTarget.requestFullscreen?.()} style={{ width: '100%', borderRadius: 6, background: '#000', display: 'block', cursor: 'zoom-in' }} />
                 : <img key={tick} src={withToken(`/api/video/frame/${f.camera_id}.jpg`) + `&t=${tick}`} alt={`Analysed frame ${f.camera_id}`} style={{ width: '100%', borderRadius: 6, background: '#000', display: 'block' }} />}
             </>}
-            {f.camera_id && <table className="calc" style={{ marginTop: 8 }}><tbody>
+            {src === 'local' && f.camera_id && <table className="calc" style={{ marginTop: 8 }}><tbody>
               <tr><td>People counted in the counting area</td><td><b>{f.count ?? '—'}</b> (detected {f.detected ?? '—'})</td></tr>
               <tr><td>Density in the counting area</td><td>{f.twin?.density ?? '—'} p/m² over {f.monitored_m2} m²</td></tr>
               <tr><td>Twin zone</td><td>{(f.twin?.zones_seen || []).join(', ') || '—'}</td></tr>
@@ -154,8 +174,62 @@ export default function Video() {
               <span className="hint">Recorded videos play in a loop. For survey-grade accuracy the GIS team can add 6 or more measured reference points for this camera.</span></div>
           </Card>}
         </div>
-      </div>
+      </div>}
       <div style={{ marginTop: 12 }}><VaModels /></div>
+    </div>
+  )
+}
+
+
+// ---------------------------------------------------------------- Pro model cameras: live view through the portal + the Pro model's own count
+const agoS = (s) => (s == null ? '' : s < 90 ? `${s} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`)
+
+function ProCamPanel({ id, localCount }) {
+  const r = useAsync(() => api.get(`/api/metafusion/procams/${id}`), [id], 3000).data
+  if (!r) return <div className="muted">Loading…</div>
+  const p = r.pro
+  const stale = p && p.age_s > 300
+  const over = p && p.threshold && p.count > p.threshold
+  return (
+    <div>
+      {r.has_stream && r.stream?.status !== 'unreachable' ? <img key={id} src={withToken(`/api/metafusion/procams/${id}/live.mjpg`)} alt={`Live ${r.name}`} title="Click for full screen"
+        onClick={(e) => e.currentTarget.requestFullscreen?.()} style={{ width: '100%', borderRadius: 6, background: '#000', display: 'block', minHeight: 120 }} />
+        : !r.has_stream ? <div className="warnbox">The Pro model gave no stream address for this camera, so it cannot be played here.</div> : null}
+      {r.stream?.error && <div className="warnbox" style={{ marginTop: 6 }}>{r.stream.error}</div>}
+      <div className="pc-count">
+        <div><span>Pro model count</span>{p ? <b style={{ color: over ? 'var(--crit, #e74c3c)' : undefined }}>{p.count}{p.threshold ? <small> of {p.threshold} allowed</small> : null}</b> : <b className="muted">—</b>}
+          <small className="muted">{p ? `${p.status ? (p.status === 'OVERCROWD' ? 'Over the limit · ' : 'Normal · ') : ''}${p.region ? p.region + ' · ' : ''}${agoS(p.age_s)}` : 'no crowd count received from the Pro model yet'}</small></div>
+        {localCount != null || r.local_count != null ? <div><span>Local model count</span><b>{localCount ?? r.local_count}</b><small className="muted">same camera, this portal's detector</small></div> : null}
+        <div><span>Pro model alerts</span><b>{r.alerts_15m}</b><small className="muted">last 15 min</small></div>
+      </div>
+      {stale && <div className="warnbox" style={{ marginTop: 6 }}>The last Pro model count is {agoS(p.age_s)} – the Pro model may have stopped sending crowd counts for this camera.</div>}
+      {p?.threshold ? <div className="ev-bar" style={{ marginTop: 6 }}><i style={{ width: `${Math.min(100, (p.count / p.threshold) * 100)}%`, background: over ? '#e74c3c' : '#2ecc71' }} /></div> : null}
+      <table className="calc" style={{ marginTop: 8 }}><tbody>
+        <tr><td>Pro model camera</td><td><b>{r.name}</b>{r.location ? ` · ${r.location}` : ''}</td></tr>
+        <tr><td>Stream</td><td>{r.uri || '—'}{r.stream?.shared_with ? ` · same stream as local feed ${r.stream.shared_with}` : ''}</td></tr>
+        <tr><td>Twin camera</td><td>{r.twin_camera_id || 'not linked'}</td></tr>
+      </tbody></table>
+      {r.recent?.length > 0 && <><h4 style={{ margin: '10px 0 4px', fontSize: 13 }}>Latest Pro model alerts</h4>
+        <Table rows={r.recent} rowKey={(x) => x.alert_id} maxHeight={200} cols={[{ h: 'Time (IST)', r: (x) => <span className="mono" style={{ fontSize: 12 }}>{(x.ts_ist || '').replace('T', ' ').slice(11, 19)}</span> },
+          { h: 'Analytic', k: 'mf_event_type' }, { h: 'Pri', k: 'priority' }]} /></>}
+    </div>
+  )
+}
+
+function ProCams({ cams, sel, setSel }) {
+  const cur = cams.find((c) => c.mf_id === sel) || cams[0]
+  if (!cams.length) return <Card title="Pro model cameras"><div className="muted">No cameras registered on the Pro model yet. Open Pro Model → API connection, then sync the cameras.</div></Card>
+  return (
+    <div className="split-even">
+      <Card title="Pro model cameras" flush>
+        <Table rows={cams} rowKey={(c) => c.mf_id} onRow={(c) => setSel(c.mf_id)} selected={cur?.mf_id} maxHeight={620} cols={[
+          { h: 'Camera', r: (c) => <><b>{c.name}</b><div className="muted" style={{ fontSize: 11 }}>{c.location || c.uri || ''}</div></> },
+          { h: 'Pro count', r: (c) => (c.pro ? <><b>{c.pro.count}</b>{c.pro.threshold ? <span className="muted"> / {c.pro.threshold}</span> : null}<div className="muted" style={{ fontSize: 11 }}>{agoS(c.pro.age_s)}</div></> : '—') },
+          { h: 'Local count', r: (c) => (c.local_count != null ? c.local_count : '—') },
+          { h: 'Alerts 15 min', k: 'alerts_15m' },
+          { h: 'Live', r: (c) => (c.has_stream ? <Badge v="Active">stream</Badge> : <Badge v="Draft">none</Badge>) }]} />
+      </Card>
+      {cur && <Card title={cur.name}><ProCamPanel id={cur.mf_id} /></Card>}
     </div>
   )
 }

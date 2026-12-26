@@ -1,9 +1,24 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import fs from 'node:fs'
+import path from 'node:path'
+
+// Draco and Basis (KTX2) decoders for compressed 3D Tiles / glTF – shipped with the portal so they work offline
+const decoders = () => ({
+  name: 'pdt-decoders',
+  writeBundle(opts) {
+    const libs = path.resolve('node_modules/three/examples/jsm/libs')
+    for (const [dir, files] of [['draco', ['draco_decoder.js', 'draco_decoder.wasm', 'draco_wasm_wrapper.js']], ['basis', ['basis_transcoder.js', 'basis_transcoder.wasm']]]) {
+      const out = path.join(opts.dir, 'decoders', dir)
+      fs.mkdirSync(out, { recursive: true })
+      for (const f of files) fs.copyFileSync(path.join(libs, dir, f), path.join(out, f))
+    }
+  },
+})
 
 const target = process.env.PDT_API || 'http://localhost:8000'
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), decoders()],
   server: {
     port: 5173,
     proxy: {

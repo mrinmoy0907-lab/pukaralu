@@ -32,6 +32,7 @@ from datetime import datetime
 from ..config import BASE_DIR, DATA_DIR, IST
 from . import dem as _dem
 from . import mesh as _mesh
+from . import tiles3d as _tiles3d
 
 log = logging.getLogger("pdt.inbox")
 
@@ -849,6 +850,9 @@ def _plan():
             if ext in _dem.RASTER_EXT and not (top == "documents"):
                 plan["terrain"].append((p, plan_rel, None))     # rasters anywhere: elevation model or orthophoto
                 continue
+            if fn.lower() in ("tileset.json", "layer.json") and top in ("models_3d", "terrain"):
+                plan["models_3d"].append((p, plan_rel, None))   # a 3D Tiles / quantized-mesh folder: served as one tile service
+                continue
             if ext in _mesh.MESH_EXT:
                 plan["models_3d"].append((p, plan_rel, None))
                 continue
@@ -1125,8 +1129,18 @@ def scan():
         _dem.keep_only(keep)
 
         # -- 3D models
-        keep = set()
+        keep, keep_t = set(), set()
         for path, rel in _walk("models_3d"):
+            if os.path.basename(path).lower() in ("tileset.json", "layer.json"):
+                try:
+                    t = _tiles3d.register_local(path, rel)
+                    keep_t.add(t["id"])
+                    where = f"centre {t['lat']:.5f}, {t['lon']:.5f}" if t.get("lat") is not None else "local coordinates (not on the globe)"
+                    items.append(_item(rel, path, "models_3d", "tiles3d", "ready",
+                                       f"{'3D Tiles' if t['kind'] == '3dtiles' else 'Quantized-mesh terrain'} {t.get('version') or ''} · {where} – in every map's Layers menu"))
+                except Exception as e:
+                    items.append(_item(rel, path, "models_3d", "tiles3d", "check", _why(e)))
+                continue
             try:
                 m = _mesh.register(path, rel)
                 keep.add(m["id"])
@@ -1134,6 +1148,7 @@ def scan():
             except Exception as e:
                 items.append(_item(rel, path, "models_3d", "model", "check", _why(e)))
         _mesh.keep_only(keep)
+        _tiles3d.keep_local(keep_t)
 
         with _lock:
             _layers.clear(); _layers.update(layers)

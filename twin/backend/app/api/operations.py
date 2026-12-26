@@ -32,9 +32,32 @@ def _visible(a, user):
 
 
 # ------------------------------------------------------------------------------------- alerts
+def cam_system(w, a):
+    """Which camera system raised an alert: 'pro' (Pro model), 'local' (local video analytics), 'sim' (simulated
+    cameras) – or None for system-wide alerts that come from no camera (river, traffic, schedule, reports, rules)."""
+    if not a:
+        return None
+    from ..services.va_analytics import system_of
+    ev = a.get("event") or {}
+    if ev.get("source"):
+        return system_of(ev["source"])
+    cid = a.get("camera_id")
+    if cid and cid in w.d["cameras"]:
+        from ..services import metafusion as mf
+        return system_of(mf.source_of(w, cid))
+    return None
+
+
+def _system_ok(sysname, want, include_system):
+    if sysname is None:
+        return include_system
+    return want in (None, "", "all") or sysname == want
+
+
 @router.get("/api/alerts")
 async def list_alerts(status: str = "open", type: str = None, severity: str = None, dept: str = None, zone_id: str = None,
-                      since_min: int = None, limit: int = 300, mine: bool = False, user=Depends(current_user)):
+                      since_min: int = None, limit: int = 300, mine: bool = False, system: str = None, include_system: bool = True,
+                      user=Depends(current_user)):
     w = W()
     out = []
     from ..services import org
@@ -59,8 +82,12 @@ async def list_alerts(status: str = "open", type: str = None, severity: str = No
             continue
         if not _visible(a, user):
             continue
+        csys = cam_system(w, a)
+        if not _system_ok(csys, system, include_system):
+            continue
         s = ops.summary(a)
         s["age_min"] = round((w.tsec - a["created_tsec"]) / 60, 1)
+        s["system"] = csys or "system"
         out.append(s)
     out.sort(key=lambda a: (-["Low", "Medium", "High", "Critical"].index(a["severity"]), -a["created_tsec"]))
     return out[:limit]
@@ -274,9 +301,14 @@ async def holding(hid: str, body: dict, user=Depends(require("R2", "R3"))):
 
 # ------------------------------------------------------------------------------------- tasks & field view
 @router.get("/api/tasks")
-async def tasks(status: str = None, dept: str = None, team_id: str = None, user=Depends(current_user)):
+async def tasks(status: str = None, dept: str = None, team_id: str = None, system: str = None, include_system: bool = True,
+                user=Depends(current_user)):
     w = W()
-    out = list(w.d["tasks"].values())
+    out = []
+    for t in w.d["tasks"].values():                       # a task belongs to the camera system of the alert it came from
+        csys = cam_system(w, w.d["alerts"].get(t.get("alert_id") or ""))
+        if _system_ok(csys, system, include_system):
+            out.append(dict(t, system=csys or "system"))
     if user["role"] == "R5":
         team_id = user.get("team_id")
     if user["role"] == "R4" and user.get("dept"):

@@ -77,6 +77,38 @@ mf_correlation = Table("mf_correlation", meta,
                        Column("cpi", Float), Column("band", String(12)), Column("explain", Text))
 
 
+# ---- Pro model face recognition (FRS): person master, watchlists, detections, operator history -----------------
+# Biometric data: role-restricted in the API, every read and change audited. Face images live in DATA_DIR/persons.
+person_master = Table("person_master", meta,
+                      Column("person_id", String(40), primary_key=True), Column("person_name", String(160)),
+                      Column("category", String(40)), Column("reference", String(120)), Column("notes", Text),
+                      Column("registration_status", String(20)), Column("face_file", String(200)),
+                      Column("created", String(40)), Column("created_by", String(80)), Column("updated", String(40)))
+person_watchlist = Table("person_watchlist", meta,
+                         Column("watchlist_id", String(80), primary_key=True), Column("person_id", String(40), index=True),
+                         Column("request_id", String(60)), Column("start_date", String(40)), Column("end_date", String(40)),
+                         Column("cameras", Text), Column("confidence", Float), Column("status", String(20)),
+                         Column("created", String(40)), Column("created_by", String(80)),
+                         Column("deleted", String(40)), Column("deleted_by", String(80)), Column("message", Text))
+person_detection_events = Table("person_detection_events", meta,
+                                Column("alert_id", String(80), primary_key=True), Column("person_id", String(40), index=True),
+                                Column("watchlist_id", String(80)), Column("source", String(20)), Column("event_type", String(80)),
+                                Column("priority", String(4)), Column("event_timestamp", String(40), index=True),
+                                Column("event_score", Float), Column("detection_confidence", Float), Column("label", String(160)),
+                                Column("camera_id", String(80), index=True), Column("camera_name", String(160)),
+                                Column("twin_camera_id", String(80)), Column("location", String(160)),
+                                Column("lon", Float), Column("lat", Float), Column("place_method", String(40)),
+                                Column("object_type", String(40)), Column("object_coords", Text), Column("attributes", Text),
+                                Column("task_id", String(60)), Column("task_label", String(120)),
+                                Column("received", String(40)), Column("processing_status", String(20)))
+person_evidence = Table("person_evidence", meta,                 # protected URLs: fetched server-side with the API key only
+                        Column("alert_id", String(80), primary_key=True), Column("image_url", Text), Column("frame_url", Text),
+                        Column("video_url", Text), Column("blob_url", Text), Column("raw", Text))
+person_alert_history = Table("person_alert_history", meta,
+                             Column("id", Integer, primary_key=True, autoincrement=True), Column("alert_id", String(80), index=True),
+                             Column("ts", String(40)), Column("user", String(80)), Column("action", String(30)), Column("note", Text))
+
+
 def init_db():
     meta.create_all(engine)
 

@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react'
 import TwinMap from '../components/TwinMap'
 import AlertDrawer from '../components/AlertDrawer'
+import { AlertCard } from './ProModel'
 import { api, auth } from '../api'
 import { useAsync, useEvent, useLive } from '../store'
 import { Badge, Card, Field, PageHead, Table, Tabs } from '../components/ui'
 import { AOI, baseLayers, fc, pt, SEV_COLOR, fmtTimeS } from '../mapstyle'
 
 const TYPES = ['crowd', 'fall', 'medical_report', 'women_safety', 'loitering', 'abandoned_object', 'watchlist_match', 'vehicle_intrusion', 'field_report', 'queue_pct', 'speed_ratio', 'parking_pct', 'holding_pct', 'river_level', 'schedule', 'traffic']
+const SYS_NAME = { pro: 'Pro model', local: 'Local model', sim: 'Simulated', system: 'System' }
 const DEPTS = ['Police', 'Health', 'Municipal', 'Traffic', 'Mela Admin', 'Temple Trust']
 
 export default function Alerts() {
@@ -23,9 +25,17 @@ export default function Alerts() {
       toast(`${a.id}: reported emergency located in ${a.zone_id || 'Pushkaralu area'} – Health desk notified`, 'ok'); setRep(null); setSel(a.id); alerts.reload()
     } catch (e) { toast(e.message, 'danger') }
   }
-  const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString()
+  const [cs, setCs] = useState(() => { try { return JSON.parse(localStorage.getItem('pdt_alert_sys')) || { system: 'pro', inc: true } } catch { return { system: 'pro', inc: true } } })
+  const setSys = (v) => { const n = { ...cs, ...v }; setCs(n); try { localStorage.setItem('pdt_alert_sys', JSON.stringify(n)) } catch {} }
+  const sq = `system=${cs.system}&include_system=${cs.inc}`
+  const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString() + '&' + sq
   const alerts = useAsync(() => api.get('/api/alerts?' + q), [q], 5000)
-  const tasks = useAsync(() => api.get('/api/tasks?status=' + (f.status === 'open' ? 'open' : '')), [f.status], 5000)
+  const tasks = useAsync(() => api.get('/api/tasks?status=' + (f.status === 'open' ? 'open' : '') + '&' + sq), [f.status, sq], 5000)
+  const showPro = cs.system === 'pro' || cs.system === 'all'
+  const mfa = useAsync(() => (showPro ? api.get('/api/metafusion/alerts?limit=100') : Promise.resolve([])), [showPro], 8000)
+  const unl = (mfa.data || []).filter((x) => !x.twin_alert_id)
+  const [mSel, setMSel] = useState(null)
+  const mRaw = useAsync(() => (mSel && ['R8', 'R7', 'R1', 'R3'].includes(user.role) ? api.get(`/api/metafusion/alerts/${mSel.alert_id}/raw`).catch(() => null) : Promise.resolve(null)), [mSel?.alert_id]).data
   const fa = useAsync(() => api.get('/api/false_alarms'), [], 15000)
   useEvent(['alert_new', 'alert_update'], () => alerts.reload())
   const rows = alerts.data || []
@@ -52,6 +62,13 @@ export default function Alerts() {
           <span className="muted right" style={{ fontSize: 11 }}>Pushkaralu app SOS arrives via <code>POST /api/app/sos</code> (API only)</span>
         </div>
       </Card>}
+      <div className="row sys-pick">
+        <label className="row" style={{ gap: 6 }}>Camera alerts from
+          <select value={cs.system} onChange={(e) => setSys({ system: e.target.value })} aria-label="Camera system">
+            <option value="pro">Pro model cameras</option><option value="local">Local models (live video)</option><option value="sim">Simulated cameras</option><option value="all">All camera systems</option>
+          </select></label>
+        <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={cs.inc} onChange={(e) => setSys({ inc: e.target.checked })} />Show system-wide alerts & tasks (river, traffic, schedule, reports)</label>
+      </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'alerts', label: `Alerts (${rows.length})` }, { id: 'tasks', label: `Tasks (${(tasks.data || []).length})` }, { id: 'fa', label: 'False alarms per camera' }]} />
       {tab === 'alerts' && <>
         <div className="row">
@@ -62,19 +79,26 @@ export default function Alerts() {
           <select value={f.since_min} onChange={(e) => setF({ ...f, since_min: e.target.value })}><option value="">Any time</option><option value="30">Last 30 min</option><option value="60">Last 1 h</option><option value="240">Last 4 h</option></select>
         </div>
         <div className="split">
-          <Card flush><Table maxHeight={560} rows={rows} onRow={(a) => setSel(a.id)} selected={sel} cols={[
+          <Card flush><Table maxHeight={560} rows={rows} empty={`No open alerts from ${({ pro: 'Pro model cameras', local: 'the local models', sim: 'simulated cameras', all: 'any camera system' })[cs.system]}${cs.inc ? ' or the system' : ''} – choose another camera system above`} onRow={(a) => setSel(a.id)} selected={sel} cols={[
             { h: 'Time', r: (a) => <span className="mono">{fmtTimeS(a.created)}</span> },
             { h: 'Alert', r: (a) => <><b>{a.title}</b><div className="muted" style={{ fontSize: 11 }}>{a.id} · {a.type}{a.count > 1 ? ` · ×${a.count} merged` : ''}{a.restricted ? ' · restricted' : ''}</div></> },
-            { h: 'Severity', r: (a) => <Badge v={a.severity} /> }, { h: 'Status', r: (a) => <Badge v={a.status} /> }, { h: 'Dept', k: 'owner_dept' },
+            { h: 'Source', r: (a) => <span className={`sys-tag ${a.system}`}>{SYS_NAME[a.system] || a.system}</span> }, { h: 'Severity', r: (a) => <Badge v={a.severity} /> }, { h: 'Status', r: (a) => <Badge v={a.status} /> }, { h: 'Dept', k: 'owner_dept' },
             { h: 'Age', r: (a) => `${a.age_min} min` },
           ]} /></Card>
-          <TwinMap center={AOI['AOI-1'].center} zoom={15.3} layers={layers} style={{ minHeight: 520 }} onClick={(ll) => rep && setRep({ ...rep, lon: ll.lng, lat: ll.lat })} />
+          {mSel ? <AlertCard sel={mSel} raw={mRaw} onClose={() => setMSel(null)} /> : <TwinMap center={AOI['AOI-1'].center} zoom={15.3} layers={layers} style={{ minHeight: 520 }} onClick={(ll) => rep && setRep({ ...rep, lon: ll.lng, lat: ll.lat })} />}
         </div>
+        {showPro && unl.length > 0 && <Card title={`Pro model alerts from cameras not linked to the twin (${unl.length})`} flush
+          right={<span className="muted" style={{ fontSize: 12 }}>link these cameras on Pro Model → Cameras to raise twin alerts and tasks</span>}>
+          <Table maxHeight={300} rows={unl} rowKey={(x) => x.alert_id} onRow={(x) => setMSel(x)} selected={mSel?.alert_id} cols={[
+            { h: 'Time (IST)', r: (x) => <span className="mono">{(x.ts_ist || '').replace('T', ' ').slice(0, 19)}</span> },
+            { h: 'Alert', r: (x) => <><b>{x.mf_event_type}</b><div className="muted" style={{ fontSize: 11 }}>{x.mf_camera_id}{x.crowd_estimate != null ? ` · ${x.crowd_estimate}${x.threshold ? ' / ' + x.threshold : ''} people` : ''}</div></> },
+            { h: 'Priority', k: 'priority' }, { h: 'Severity', r: (x) => <Badge v={x.severity} /> },
+            { h: 'Source', r: () => <span className="sys-tag pro">Pro model</span> }]} /></Card>}
       </>}
       {tab === 'tasks' && (
         <Card flush><Table maxHeight={620} rows={tasks.data || []} cols={[
           { h: 'Task', r: (t) => <><b>{t.title}</b><div className="muted" style={{ fontSize: 11 }}>{t.id} · {t.alert_id || t.case_id || t.source || ''}</div></> },
-          { h: 'Dept', k: 'dept' }, { h: 'Team', r: (t) => t.team_id || '—' }, { h: 'ETA', r: (t) => t.eta_min != null ? `${t.eta_min} min` : '—' },
+          { h: 'Source', r: (a) => <span className={`sys-tag ${a.system}`}>{SYS_NAME[a.system] || a.system}</span> }, { h: 'Dept', k: 'dept' }, { h: 'Team', r: (t) => t.team_id || '—' }, { h: 'ETA', r: (t) => t.eta_min != null ? `${t.eta_min} min` : '—' },
           { h: 'Status', r: (t) => <Badge v={t.status} /> },
           { h: '', r: (t) => t.status === 'Pending' && <button className="sm" onClick={async () => { try { await api.post(`/api/tasks/${t.id}/assign`, {}); tasks.reload(); toast('Assigned nearest team', 'ok') } catch (e) { toast(e.message, 'danger') } }}>Assign nearest</button> },
         ]} /></Card>

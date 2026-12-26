@@ -2,8 +2,8 @@ import Icon from '../components/Icon'
 import React, { useState } from 'react'
 import { api, auth } from '../api'
 import { useAsync, useLive } from '../store'
-import { Badge, Card, Kpi, PageHead, Table, Tabs, useBusy } from '../components/ui'
-import { resetRealBuildings, setMapPrefs } from '../components/TwinMap'
+import { Badge, Card, Field, Kpi, PageHead, Table, Tabs, useBusy } from '../components/ui'
+import TwinMap, { resetRealBuildings, resetTerrainSources, setMapPrefs } from '../components/TwinMap'
 
 function OpenData() {
   const { toast } = useLive()
@@ -48,6 +48,49 @@ function OpenData() {
   )
 }
 
+// ---------------------------------------------------------------- 3D tile services (3D Tiles tileset.json, quantized-mesh layer.json)
+function Tiles3D() {
+  const { toast } = useLive()
+  const can = ['R7', 'R8'].includes(auth.user.role)
+  const l = useAsync(() => api.get('/api/tiles3d'), [], 8000)
+  const [f, setF] = useState({ name: '', url: '', height_offset_m: 0 })
+  const [busy, run] = useBusy()
+  const rows = l.data || []
+  const [view, setView] = useState(null)
+  const cur = rows.find((r) => r.id === view) || null
+  const add = () => run(async () => {
+    try { const r = await api.post('/api/tiles3d', { ...f, height_offset_m: Number(f.height_offset_m) || 0 }); toast(`${r.name} added – switch it on in any map's Layers menu`, 'ok'); setF({ name: '', url: '', height_offset_m: 0 }); l.reload(); resetTerrainSources(); setView(r.id) } catch (e) { toast(e.message, 'danger') }
+  })
+  const del = (r) => run(async () => { if (!confirm(`Remove ${r.name}?`)) return; try { await api.del(`/api/tiles3d/${r.id}`); l.reload(); resetTerrainSources(); if (view === r.id) setView(null) } catch (e) { toast(e.message, 'danger') } })
+  return (
+    <div className="split-even">
+    <div className="col">
+      <Card title="3D tile services" flush right={<span className="muted" style={{ fontSize: 12 }}>shown as options in every map's Layers menu (3D Tiles / Elevation model) – off until switched on</span>}>
+        <Table rows={rows} rowKey={(r) => r.id} onRow={(r) => setView(r.id)} selected={cur?.id} empty="No 3D tile service yet" cols={[
+          { h: 'Service', r: (r) => <><b>{r.name}</b><div className="muted" style={{ fontSize: 11 }}>{r.host}{r.rel ? ' · ' + r.rel : ''}</div></> },
+          { h: 'Kind', r: (r) => <Badge v={r.kind === '3dtiles' ? 'Active' : 'Medium'}>{r.kind === '3dtiles' ? `3D Tiles ${r.version || ''}` : 'Quantized-mesh terrain'}</Badge> },
+          { h: 'Where', r: (r) => r.error ? <span style={{ fontSize: 12 }}>{r.error}</span> : r.lat != null ? <span className="mono" style={{ fontSize: 12 }}>{r.lat.toFixed(4)}, {r.lon.toFixed(4)}</span> : r.georeferenced === false ? 'local coordinates' : '…' },
+          { h: '', r: (r) => <div className="row" style={{ gap: 4 }}><button className="sm" onClick={(e) => { e.stopPropagation(); setView(r.id) }}>Preview</button>{can && !r.local && <button className="sm ghost" onClick={(e) => { e.stopPropagation(); del(r) }}>Remove</button>}</div> }]} />
+      </Card>
+      {can && <Card title="Add a 3D tile service">
+        <div className="form">
+          <Field label="Name"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Pushkar Ghat photogrammetry" /></Field>
+          <Field label="Address of tileset.json or layer.json"><input value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder="https://…/tileset.json" /></Field>
+          <Field label="Height correction (m)"><input type="number" value={f.height_offset_m} onChange={(e) => setF({ ...f, height_offset_m: e.target.value })} /></Field>
+        </div>
+        <div className="row" style={{ marginTop: 8 }}><button className="primary" disabled={busy || !f.name || !f.url} onClick={add}>Check & add</button></div>
+        <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>3D Tiles 1.0 / 1.1 (b3dm, i3dm, pnts, glTF; Draco and KTX2 compressed) and quantized-mesh terrain. A folder with <code>tileset.json</code> or <code>layer.json</code> inside <code>models_3d</code> of the data folder is added by itself. Tiles are fetched and cached by the portal.</p>
+      </Card>}
+    </div>
+    <Card title={cur ? `Preview · ${cur.name}` : 'Preview'} flush>
+      {cur?.kind === '3dtiles' && cur.lon != null
+        ? <TwinMap key={cur.id} center={[cur.lon, cur.lat]} zoom={Math.max(15, Math.min(18.5, 17.5 - Math.log2(Math.max(cur.radius_m || 200, 50) / 200)))} pitch={60} tiles3d={[cur.id]} layers={[]} style={{ minHeight: 560 }} />
+        : <div className="muted" style={{ padding: 16 }}>{cur ? (cur.kind === '3dtiles' ? 'This tileset has no position on the globe to preview.' : 'Quantized-mesh terrain: choose it under Layers → Elevation model on any map.') : 'Click Preview to see a service here. Only this preview shows it – the other maps keep Pushkaralu and show it only when switched on in their Layers menu.'}</div>}
+    </Card>
+    </div>
+  )
+}
+
 const ROUTE_BADGE = { Department: 'OK', Public: 'Public', Survey: 'Medium', Synthetic: 'SIM' }
 const routeBadge = (r) => ROUTE_BADGE[Object.keys(ROUTE_BADGE).find((k) => r.startsWith(k))] || 'Draft'
 
@@ -66,8 +109,9 @@ export default function DataSources() {
         <Kpi label="Datasets" value={d.datasets.length} sub="D-01 … D-23" />
         {Object.entries(d.route_counts).map(([k, v]) => <Kpi key={k} label={k} value={v} />)}
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'ds', label: 'Datasets' }, { id: 'rs', label: 'Real vs simulated' }, { id: 'uc', label: 'Use cases & waves' }, { id: 'open', label: 'Open map data (load)' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'ds', label: 'Datasets' }, { id: 'rs', label: 'Real vs simulated' }, { id: 'uc', label: 'Use cases & waves' }, { id: 'open', label: 'Open map data (load)' }, { id: 't3d', label: '3D tile services' }]} />
       {tab === 'open' && <OpenData />}
+      {tab === 't3d' && <Tiles3D />}
       {tab === 'ds' && <Card flush title={<input placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter datasets" />}>
         <Table rows={rows} rowKey={(r) => r.id} cols={[
           { h: 'ID', r: (r) => <b>{r.id}</b> }, { h: 'Data', k: 'data' },

@@ -153,7 +153,7 @@ function Evidence({ ev, color }) {
   )
 }
 
-function AlertCard({ sel, raw, onClose }) {
+export function AlertCard({ sel, raw, onClose }) {
   const ev = useAsync(() => api.get(`/api/metafusion/alerts/${sel.alert_id}/evidence`), [sel.alert_id]).data
   const col = PRI_COL[sel.priority] || '#3498db'
   const sev = { P1: 'Critical', P2: 'High', P3: 'Medium', P4: 'Low' }[sel.priority] || sel.severity

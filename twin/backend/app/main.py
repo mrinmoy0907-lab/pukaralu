@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import seed
-from .api import admin, core, operations, planning, post, v23, opendata, video, agents, poc, inbox as inbox_api, metafusion as mf_api, terrain3d
+from .api import admin, core, operations, planning, post, v23, opendata, video, agents, poc, inbox as inbox_api, metafusion as mf_api, terrain3d, frs as frs_api
 from .config import FRONTEND_DIST
 from .engine.loop import engine
 
@@ -47,7 +47,7 @@ async def _unexpected(request, exc):
     log.exception("unexpected error on %s %s", request.method, request.url.path)
     from fastapi.responses import JSONResponse
     return JSONResponse(status_code=500, content={"detail": "Something went wrong. Please try again; if it keeps happening, contact the administrator."})
-for r in (core.router, operations.router, planning.router, admin.router, post.router, v23.router, opendata.router, video.router, agents.router, poc.router, inbox_api.router, mf_api.router, terrain3d.router):
+for r in (core.router, operations.router, planning.router, admin.router, post.router, v23.router, opendata.router, video.router, agents.router, poc.router, inbox_api.router, mf_api.router, terrain3d.router, frs_api.router):
     app.include_router(r)
 
 

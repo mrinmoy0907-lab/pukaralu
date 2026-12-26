@@ -43,10 +43,8 @@ async def svc_token(request: Request):
     return {"token": tok, "access_token": tok, "token_type": "bearer", "expires_in": TOKEN_TTL}
 
 
-@router.post("/api/metafusion/alerts")
-async def webhook(request: Request):
-    """Metafusion alert webhook: one alert or a list. 401 on bad auth (Metafusion then refreshes its token),
-    200 with per-alert results otherwise – bad alerts are stored as rejected, not bounced, so they do not loop."""
+def check_webhook(request: Request):
+    """Same sign-in for every Pro model push: integration on, address allowed, service token (or IP allow-list)."""
     c = mf.cfg()
     if c["enabled"] == "off":
         raise HTTPException(503, "Pro model integration is switched off")
@@ -59,6 +57,14 @@ async def webhook(request: Request):
         data = verify(tok) if tok else None
         if not (data and data.get("role") in ("SVC-MF", "R8")) and request.headers.get("x-api-key") != INGEST_KEY:
             raise HTTPException(401, "Invalid or expired token")
+    return ip
+
+
+@router.post("/api/metafusion/alerts")
+async def webhook(request: Request):
+    """Metafusion alert webhook: one alert or a list. 401 on bad auth (Metafusion then refreshes its token),
+    200 with per-alert results otherwise – bad alerts are stored as rejected, not bounced, so they do not loop."""
+    ip = check_webhook(request)
     body = await request.body()
     if len(body) > 512 * 1024:
         raise HTTPException(413, "Payload too large")
@@ -136,6 +142,53 @@ async def mf_corr(limit: int = 300, user=Depends(current_user)):
 @router.get("/api/metafusion/map")
 async def mf_map(user=Depends(current_user)):
     return mf.map_data(W())
+
+
+@router.get("/api/metafusion/procams")
+async def mf_procams(user=Depends(current_user)):
+    """Pro model cameras for the Video Feeds page: latest Pro count, recent alerts, matching local feed."""
+    return mf.pro_cameras(W())
+
+
+@router.get("/api/metafusion/procams/{mf_id}")
+async def mf_procam(mf_id: str, user=Depends(current_user)):
+    from ..services import videova
+    r = mf.pro_camera(W(), mf_id)
+    if not r:
+        raise HTTPException(404, "No such Pro model camera")
+    url = mf.pro_stream_url(mf_id)
+    r["stream"] = videova.ext_status(mf_id, url) if r["local_camera_id"] is None else {"status": "live", "shared_with": r["local_camera_id"], "error": None}
+    return r
+
+
+@router.get("/api/metafusion/procams/{mf_id}/live.mjpg")
+async def mf_procam_live(mf_id: str, request: Request, user=Depends(current_user)):
+    """Live view of a Pro model camera through the portal (the camera address and password never reach the browser)."""
+    import asyncio
+    from fastapi.responses import StreamingResponse
+    from ..services import videova
+    r = mf.pro_camera(W(), mf_id)
+    if not r:
+        raise HTTPException(404, "No such Pro model camera")
+    local, url = r["local_camera_id"], mf.pro_stream_url(mf_id)
+    if not local and "://" not in url:
+        raise HTTPException(404, "The Pro model gave no stream address for this camera")
+    get = (lambda: videova.live(local)) if local else (lambda: videova.ext_live(mf_id, url))
+    get()
+
+    async def gen():
+        last, idle = None, 0
+        while not await request.is_disconnected():
+            t, jpg = get()
+            if jpg and t != last:
+                last, idle = t, 0
+                yield b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + str(len(jpg)).encode() + b"\r\n\r\n" + jpg + b"\r\n"
+            else:
+                idle += 1
+                if idle > 900:
+                    break
+            await asyncio.sleep(1 / max(videova.LIVE_FPS, 1))
+    return StreamingResponse(gen(), media_type="multipart/x-mixed-replace; boundary=frame", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/api/metafusion/alerts/{alert_id}/evidence")

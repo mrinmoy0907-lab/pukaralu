@@ -1087,3 +1087,16 @@ select.acc-edit { border-color: #2e9d5b; } select.acc-none { border-color: #e74c
 .ev-raw summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
 .ev-raw pre { font-size: 11px; max-height: 260px; overflow: auto; background: var(--panel-2); padding: 8px; border-radius: 6px; }
 .ev-src { color: var(--muted); }
+.sys-pick { gap: 18px; margin: 4px 0 8px; flex-wrap: wrap; font-size: 13px; }
+.sys-tag { font-size: 11px; padding: 2px 7px; border-radius: 4px; white-space: nowrap; background: var(--panel-2); border: 1px solid var(--border); }
+.sys-tag.pro { color: #8fd3ff; border-color: rgba(52,152,219,.5); }
+.sys-tag.local { color: #9be7a5; border-color: rgba(46,204,113,.5); }
+.sys-tag.sim { color: #f5c26b; border-color: rgba(243,156,18,.5); }
+.pc-count { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
+.pc-count > div { background: var(--panel-2); border-radius: 8px; padding: 9px 11px; display: flex; flex-direction: column; gap: 2px; }
+.pc-count span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+.pc-count b { font-size: 22px; }
+.pc-count b small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.pc-count > div > small { font-size: 11.5px; }
+.t3d-row { gap: 6px; align-items: center; }
+.t3d-row .switch { flex: 1; }

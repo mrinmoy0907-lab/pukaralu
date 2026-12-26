@@ -4,6 +4,9 @@ Serves the documented endpoints so the twin's integration can be shown end to en
   GET  /api/third-party/v1/cameras          camera list (names match the demo Excel; positions a few metres off)
   POST /api/third-party/v1/iccc             registration; with authInfo it logs in to our token URL and starts pushing
   GET  /unicron-1/eventstream/<cam>/frames/<ts>.jpg   evidence (SVG picture, needs "Authorization: Bearer <key>")
+  POST /api/third-party/v2/person/alerts    face search: two sample hits for the submitted photo
+  POST /api/third-party/v2/watchlist        person watchlist: returns watchlistId, then pushes a sample hit to pushUrl
+  DELETE /api/third-party/v2/watchlist/<id> stop monitoring (204)
 
 Run:   python tools/mf_mock.py --port 9100 --key demo-key [--cameras cams.json] [--every 6]
 Then on the twin server:   MF_BASE_URL=http://127.0.0.1:9100  MF_API_KEY=demo-key  MF_ENABLED=live
@@ -47,6 +50,46 @@ class Mock:
         self.stop = threading.Event()
         self.sent = 0
         self.token = None
+        self.watchlists = {}
+        self.frs_every = 8.0
+
+    def _fr_alert(self, cam, label, wid=None):
+        ts = time.time()
+        x, y = round(random.uniform(0.3, 0.6), 3), round(random.uniform(0.15, 0.4), 3)
+        a = self._alert(cam, "659baefa98110e3a0071bda7", "Facial Recognition", "person", "P2",
+                        {"objectLabel": label, "eventScore": round(random.uniform(0.7, 0.95), 3),
+                         "objectCoords": [{"x": x, "y": y}, {"x": x + 0.07, "y": y}, {"x": x + 0.07, "y": y + 0.12}, {"x": x, "y": y + 0.12}],
+                         "objectAttributes": {"cosineSimilarity": round(random.uniform(0.55, 0.85), 3), "detectionConfidence": round(random.uniform(0.9, 0.99), 3)},
+                         "imageUrl": f"{self.host}/unicron-1/eventstream/{cam['cameraId']}/faces/{int(ts * 1000)}.jpg"})
+        if wid:
+            a["watchlistId"] = wid
+        return a
+
+    def watch_loop(self, wid):
+        w = self.watchlists.get(wid)
+        token = None
+        while w and w.get("active"):
+            time.sleep(w.get("first", self.frs_every))
+            w["first"] = self.frs_every
+            if not w.get("active"):
+                break
+            cams = [c for c in self.cams if not w["cams"] or c["cameraId"] in w["cams"]] or self.cams
+            a = self._fr_alert(random.choice(cams), w.get("label") or "Watched person", wid)
+            h = {"Content-Type": "application/json"}
+            try:
+                if w.get("auth") and not token:
+                    token = self._token(w["auth"])
+                if token:
+                    h["Authorization"] = "Bearer " + token
+                urllib.request.urlopen(urllib.request.Request(w["push"], data=json.dumps(a).encode(), headers=h), timeout=10).read()
+                w["sent"] = w.get("sent", 0) + 1
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 403):
+                    token = None
+            except Exception as e:  # noqa
+                print("watchlist push failed:", e)
+            if w.get("sent", 0) >= w.get("max", 50):
+                break
 
     def _token(self, auth):
         req = urllib.request.Request(auth["authUrl"], data=json.dumps({"username": auth["username"], "password": auth["password"]}).encode(),
@@ -141,7 +184,46 @@ def handler(mock):
                 return self._send(200, svg, "image/svg+xml")
             self._send(404, {"message": "not found"})
 
+        def do_DELETE(self):
+            if self.path.startswith("/api/third-party/v2/watchlist/"):
+                if not self._auth():
+                    return self._send(401, {"status": 401, "message": "Unauthorized to perform the action."})
+                wid = self.path.rsplit("/", 1)[1]
+                w = mock.watchlists.get(wid)
+                if not w or not w.get("active"):
+                    return self._send(404, {"status": 404, "message": "Watchlist not found"})
+                w["active"] = False
+                self.send_response(204); self.send_header("Content-Length", "0"); self.end_headers()
+                return
+            self._send(404, {"message": "not found"})
+
         def do_POST(self):
+            if self.path.startswith("/api/third-party/v2/"):
+                if not self._auth():
+                    return self._send(401, {"status": 401, "message": "Unauthorized to perform the action."})
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                if not str(body.get("fileUrl") or "").strip() or len(str(body.get("fileUrl"))) < 100:
+                    return self._send(400, {"status": 400, "message": "fileUrl (base64 face image) is required", "requestId": body.get("requestId")})
+                if self.path.startswith("/api/third-party/v2/person/alerts"):
+                    ids = [x for x in str(body.get("cameraId") or "").split(",") if x]
+                    cams = [c for c in mock.cams if not ids or c["cameraId"] in ids] or mock.cams
+                    res = []
+                    for i in range(2):
+                        c = cams[i % len(cams)]
+                        ts = int((time.time() - random.randint(600, 7200)) * 1000)
+                        res.append({"id": str(uuid.uuid4()), "timestamp": ts, "label": "UnEnrolled", "camId": c["cameraId"],
+                                    "frameUrl": f"{mock.host}/unicron-1/eventstream/{c['cameraId']}/frames/{ts}.jpg",
+                                    "blobUrl": f"{mock.host}/unicron-1/eventstream/{c['cameraId']}/faces/{ts}.jpg", "score": round(random.uniform(0.6, 0.9), 3)})
+                    return self._send(200, {"status": 200, "results": res, "message": "Alerts fetched successfully", "requestId": body.get("requestId")})
+                if self.path.startswith("/api/third-party/v2/watchlist"):
+                    if not body.get("pushUrl") or not body.get("endDate"):
+                        return self._send(400, {"status": 400, "message": "pushUrl and endDate are required", "requestId": body.get("requestId")})
+                    wid = uuid.uuid4().hex[:24]
+                    ids = [x for x in str((body.get("query") or {}).get("cameraId") or "").split(",") if x]
+                    mock.watchlists[wid] = {"active": True, "push": body["pushUrl"], "auth": body.get("authInfo"), "cams": ids,
+                                            "label": body.get("label"), "first": 2.0}
+                    threading.Thread(target=mock.watch_loop, args=(wid,), daemon=True).start()
+                    return self._send(200, {"status": 200, "message": "Watchlist created successfully", "watchlistId": wid, "requestId": body.get("requestId")})
             if self.path.startswith("/api/third-party/v1/iccc"):
                 if not self._auth():
                     return self._send(401, {"status": 401, "data": {}, "message": "Unauthorized to perform the action.", "error": ["Please retry again with valid headers"]})

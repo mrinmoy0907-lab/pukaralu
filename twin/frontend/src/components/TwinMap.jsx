@@ -9,7 +9,7 @@ import { maps as reportMaps, getMe } from './Report'
 
 // ---- shared open-map settings (basemap / terrain / real buildings) – one choice for every map, remembered per browser
 const PREF_KEY = 'pdt_mapprefs3'          // v3: basemap follows the theme (ortho imagery in the light theme, dark streets in control-room)
-const DEFAULT_PREFS = { basemap: 'auto', opacity: null, terrain: null, dem: 'auto', images: null, models: true, exaggeration: 1.5, buildings: false, labels: true, overlay: 'none', coords: true, threeD: false, inbox: [] }
+const DEFAULT_PREFS = { basemap: 'auto', opacity: null, terrain: null, dem: 'auto', images: null, models: true, tiles3d: [], exaggeration: 1.5, buildings: false, labels: true, overlay: 'none', coords: true, threeD: false, inbox: [] }
 const BASE_CHOICES = [  // the six most useful, as swatches; the rest are in the list under them
   ['esri-imagery', 'Ortho imagery', 'linear-gradient(135deg,#4d5b3a,#8a7f5c 45%,#5e6d4c)'], ['osm', 'Street map', 'linear-gradient(135deg,#f2efe9,#fff 50%,#e8d6b0)'],
   ['carto', 'Light', 'linear-gradient(135deg,#f5f5f3,#e3e7ea)'], ['carto-dark', 'Dark', 'linear-gradient(135deg,#1d2430,#2e3846)'],
@@ -40,11 +40,22 @@ export const resetTerrainSources = () => { terrainSrc = null; window.dispatchEve
 // which elevation model the map uses: 'auto' = the finest department DEM if there is one, else the global SRTM
 export function pickDem(src, choice) {
   const dems = src?.dems || []
+  if (choice && choice.startsWith('qm:')) { const q = (src?.tiles3d || []).find((x) => 'qm:' + x.id === choice && x.kind === 'quantized-mesh'); if (q) return { ...q, qm: true, sig: q.root } }
   if (choice && choice !== 'auto') { if (choice === 'srtm') return null; const d = dems.find((x) => x.id === choice); if (d) return d }
   return dems[0] || null
 }
 // terrain on/off: as the user set it; never set → on when a department DEM exists (it then sits under every map)
 export const terrainOn = (prefs, src) => (prefs.terrain == null ? !!(src?.dems || []).length : !!prefs.terrain)
+// quantized-mesh terrain services (maplibre-gl-3dtiles-terrain + @here/quantized-mesh-decoder, loaded on first use)
+const qmSpec = {}
+async function loadQm(svc) {
+  const [{ loadQuantizedMeshDataset, registerQuantizedMeshTerrain }, dec] = await Promise.all([import('maplibre-gl-3dtiles-terrain'), import('@here/quantized-mesh-decoder')])
+  const ds = await loadQuantizedMeshDataset(location.origin + tok(svc.root), { attribution: svc.attribution || svc.name })
+  const raw = ds.tileUrl
+  ds.tileUrl = (z, x, y) => tok(raw(z, x, y))              // every tile is signed in through the portal
+  const { sourceSpec } = registerQuantizedMeshTerrain(maplibregl, { dataset: ds, decode: dec.default || dec.decode || dec, protocol: 'qm-' + svc.id })
+  return sourceSpec
+}
 let placeLabels = null
 const loadLabels = () => (placeLabels = placeLabels || getJSON('/api/labels').then((x) => x || []))
 // zoom at which each label rank appears (1 = river, kunds, ghats, key temples; 2 = roads, chowks, hospitals, zones; 3 = minor)
@@ -74,7 +85,7 @@ export const resetRealBuildings = () => { realBldg = null; catalogue = null; set
  * layers: [{ id, type, data (GeoJSON), paint, layout, filter, onClick(feature, lngLat), tooltip(props) => html }]
  */
 export default function TwinMap({ center = [81.7672, 17.0068], zoom = 16, pitch = 0, bearing = 0, layers = [], onClick, basemap,
-  fit, flyTo, style, className = '', drawing = false, children, onMove, toggles, sizer = true }) {
+  fit, flyTo, style, className = '', drawing = false, children, onMove, toggles, sizer = true, tiles3d: only3d }) {
   const sz = useMapResize(zoom, style, sizer)
   const ref = useRef(null)
   const mapRef = useRef(null)
@@ -97,6 +108,7 @@ export default function TwinMap({ center = [81.7672, 17.0068], zoom = 16, pitch 
     return () => { window.removeEventListener('pdt-terrain', go); window.removeEventListener('pdt-inbox', again) }
   }, [])
   const demPick = pickDem(tsrc, prefs.dem)
+  const [qmTick, setQmTick] = useState(0)
   const terr = terrainOn(prefs, tsrc)
   onClickRef.current = onClick
   // layers from the data folders (on / off per browser, same choice on every map)
@@ -224,7 +236,13 @@ export default function TwinMap({ center = [81.7672, 17.0068], zoom = 16, pitch 
     if (!ready) return
     const srtm = cat?.terrain || { tiles: ['/api/tiles/terrain/{z}/{x}/{y}'], max: 15, attribution: 'Terrain: Mapzen / AWS Open Data' }
     // a department DEM is served by the portal in the same terrarium encoding, filled with SRTM outside its extent
-    const t = demPick ? { tiles: demPick.tiles.map(tok), max: demPick.maxzoom, attribution: `Terrain: ${demPick.name} (department, ${demPick.resolution_m} m) + SRTM` } : srtm
+    if (terr && demPick?.qm && !qmSpec[demPick.id]) {      // quantized-mesh terrain (layer.json): resampled to raster-dem in the browser
+      let stop = false
+      loadQm(demPick).then((spec) => { if (!stop) { qmSpec[demPick.id] = spec; setQmTick((x) => x + 1) } }).catch((e) => console.warn('quantized-mesh terrain', e))
+      return () => { stop = true }
+    }
+    const t = demPick?.qm ? { qm: qmSpec[demPick.id], max: qmSpec[demPick.id].maxzoom, attribution: qmSpec[demPick.id].attribution }
+      : demPick ? { tiles: demPick.tiles.map(tok), max: demPick.maxzoom, attribution: `Terrain: ${demPick.name} (department, ${demPick.resolution_m} m) + SRTM` } : srtm
     const key = demPick ? demPick.id + ':' + demPick.sig : 'srtm'
     if (terr && map.__demKey && map.__demKey !== key) {              // another elevation model chosen: swap the sources
       map.setTerrain(null)
@@ -233,8 +251,8 @@ export default function TwinMap({ center = [81.7672, 17.0068], zoom = 16, pitch 
     }
     if (terr) {
       map.__demKey = key
-      if (!map.getSource('dem')) map.addSource('dem', { type: 'raster-dem', tiles: abs(t.tiles), encoding: 'terrarium', tileSize: 256, maxzoom: t.max || 15, attribution: t.attribution })
-      if (!map.getSource('dem-hs')) map.addSource('dem-hs', { type: 'raster-dem', tiles: abs(t.tiles), encoding: 'terrarium', tileSize: 256, maxzoom: t.max || 15 })
+      if (!map.getSource('dem')) map.addSource('dem', t.qm ? { ...t.qm } : { type: 'raster-dem', tiles: abs(t.tiles), encoding: 'terrarium', tileSize: 256, maxzoom: t.max || 15, attribution: t.attribution })
+      if (!map.getSource('dem-hs')) map.addSource('dem-hs', t.qm ? { ...t.qm, attribution: undefined } : { type: 'raster-dem', tiles: abs(t.tiles), encoding: 'terrarium', tileSize: 256, maxzoom: t.max || 15 })
       if (!map.getLayer('hillshade')) map.addLayer({ id: 'hillshade', type: 'hillshade', source: 'dem-hs', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#000' } }, map.getStyle().layers[map.getLayer('basemap') ? 2 : 1]?.id)
       map.setTerrain({ source: 'dem', exaggeration: prefs.exaggeration })
       if (!map.isMoving()) { map._elevationFreeze = false; map.triggerRepaint() }
@@ -244,7 +262,7 @@ export default function TwinMap({ center = [81.7672, 17.0068], zoom = 16, pitch 
       if (map.getLayer('hillshade')) map.removeLayer('hillshade')
       for (const id of ['dem', 'dem-hs']) if (map.getSource(id)) map.removeSource(id)
     }
-  }, [terr, demPick?.id, demPick?.sig, prefs.exaggeration, ready, cat])
+  }, [terr, demPick?.id, demPick?.sig, prefs.exaggeration, ready, cat, qmTick])
 
   // department orthophotos (above the base map, under the twin layers)
   useEffect(() => {
@@ -283,6 +301,17 @@ export default function TwinMap({ center = [81.7672, 17.0068], zoom = 16, pitch 
       import('./models3d').then(({ modelsLayer }) => { if (!map.getLayer('models3d') && mapRef.current === map) map.addLayer(modelsLayer(ms, () => optsRef.current)) })
     }
   }, [tsrc, prefs.models, ready])
+
+  // 3D Tiles services (tileset.json) switched on in the Layers menu
+  // only3d: a map that shows just these tilesets (e.g. the preview on Data Sources) – the shared Layers choice is not changed
+  const tilesOn = (tsrc?.tiles3d || []).filter((x) => x.kind === '3dtiles' && (only3d || prefs.tiles3d || []).includes(x.id))
+  const tilesKey = tilesOn.map((x) => x.id).join(',')
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready) return
+    if (map.getLayer('tiles3d')) map.removeLayer('tiles3d')
+    if (tilesOn.length) import('./tiles3d').then(({ tilesLayer }) => { if (!map.getLayer('tiles3d') && mapRef.current === map) map.addLayer(tilesLayer(tilesOn, () => optsRef.current)) })
+  }, [tilesKey, ready])
 
   // allotted area of the signed-in user
   useEffect(() => {
@@ -470,12 +499,19 @@ export default function TwinMap({ center = [81.7672, 17.0068], zoom = 16, pitch 
                 <option value="auto">Automatic – {tsrc?.dems?.length ? `finest department DEM (${tsrc.dems[0].name})` : 'SRTM 30 m (no department DEM yet)'}</option>
                 <option value="srtm">SRTM 30 m (global)</option>
                 {(tsrc?.dems || []).map((d) => <option key={d.id} value={d.id}>{d.name} · {d.resolution_m} m · {d.min_m}–{d.max_m} m</option>)}
+                {(tsrc?.tiles3d || []).filter((x) => x.kind === 'quantized-mesh').map((d) => <option key={d.id} value={'qm:' + d.id}>{d.name} · quantized-mesh terrain</option>)}
               </select>
             </label>
             {terr && <label>Terrain exaggeration <input type="range" min="1" max="4" step="0.5" value={prefs.exaggeration} onChange={(e) => setMapPrefs({ exaggeration: Number(e.target.value) })} /></label>}
             {(tsrc?.images || []).length > 0 && <><h4>Department imagery</h4>
               {tsrc.images.map((im) => { const on = prefs.images == null ? true : prefs.images.includes(im.id); const all = tsrc.images.map((i) => i.id)
                 return <label key={im.id} className="switch">{im.name} · {im.resolution_m} m<input type="checkbox" checked={on} onChange={() => { const cur = prefs.images == null ? all : prefs.images; setMapPrefs({ images: on ? cur.filter((x) => x !== im.id) : [...cur, im.id] }) }} /></label> })}</>}
+            {(tsrc?.tiles3d || []).some((x) => x.kind === '3dtiles') && <><h4>3D Tiles</h4>
+              {tsrc.tiles3d.filter((x) => x.kind === '3dtiles').map((x) => { const on = (prefs.tiles3d || []).includes(x.id)
+                return <div key={x.id} className="row t3d-row">
+                  <label className="switch" title={x.host}>{x.name}<input type="checkbox" checked={on} onChange={() => setMapPrefs({ tiles3d: on ? prefs.tiles3d.filter((i) => i !== x.id) : [...(prefs.tiles3d || []), x.id] })} /></label>
+                  {x.lon != null && <button className="sm ghost" title="Fly to this tileset (the map's own start position stays Pushkaralu)" onClick={() => { if (!on) setMapPrefs({ tiles3d: [...(prefs.tiles3d || []), x.id] }); mapRef.current?.flyTo({ center: [x.lon, x.lat], zoom: Math.max(15, Math.min(18.5, 17.5 - Math.log2(Math.max(x.radius_m || 200, 50) / 200))), pitch: 60, duration: 1500 }) }}>Go</button>}
+                </div> })}</>}
             {(tsrc?.models || []).length > 0 && <label className="switch">3D models ({tsrc.models.length})<input type="checkbox" checked={!!prefs.models} onChange={() => setMapPrefs({ models: !prefs.models })} /></label>}
             {cat && Object.keys(cat.loaded?.buildings || {}).length > 0 && <label className="switch">Imported building layer<input type="checkbox" checked={prefs.buildings} onChange={() => setMapPrefs({ buildings: !prefs.buildings })} /></label>}
             <div className="hint">Base maps and the SRTM terrain need internet (cached by the portal); department DEMs, imagery, 3D models and place names work offline.</div>

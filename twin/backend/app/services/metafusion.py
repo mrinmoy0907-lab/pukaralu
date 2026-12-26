@@ -54,6 +54,7 @@ DEFAULTS = {
     "priority": "",                # "" = all priorities (needed for NORMAL crowd readings); else e.g. "P1,P2"
     "evidence_hosts": "",          # extra hosts allowed for evidence images (e.g. the sandbox host)
     "match_m": 50,
+    "frs_image_format": "data-uri",  # face photo in FRS requests: data-uri (data:image/jpeg;base64,…) | raw (base64 only)
     "auto_register": "true",       # register linked cameras + tasks by itself as soon as the Pro model server answers                 # Excel vs Metafusion position must agree within this for an automatic link
 }
 SECRET_KEYS = ("api_key", "svc_password")
@@ -687,6 +688,12 @@ def receive(world, m, ip="", replay=False):
     with db.engine.begin() as c:
         c.execute(insert(db.mf_alert).values(**{k: n.get(k) for k in db.mf_alert.c.keys()}))
     state["last_alert"] = _now_utc()
+    if n["event_type"] in ("face", "watchlist_match") or m.get("taskId") == "659baefa98110e3a0071bda7":
+        try:                                             # face recognition: also into the person records (FRS)
+            from . import frs
+            frs.on_alert(world, m)
+        except Exception as e:  # pragma: no cover
+            log.warning("Pro model face alert %s into person records: %s", m["alertId"], e)
     ev = {k: n.get(k) for k in ("alert_id", "event_type", "mf_event_type", "priority", "severity", "twin_camera_id", "zone_id", "lon", "lat",
                                 "crowd_estimate", "threshold", "crowd_status", "region", "ts_ist", "twin_alert_id", "test")}
     if corr:
@@ -898,6 +905,66 @@ def register(user=None, port=None):
     db.save_doc("mf_reg", rec)
     state["registration"] = rec
     return rec
+
+
+# ------------------------------------------------------------------------------------------------ Pro model cameras: live view + count
+def _latest_crowd(mf_id):
+    q = (select(db.mf_alert).where(db.mf_alert.c.mf_camera_id == mf_id).where(db.mf_alert.c.crowd_estimate.isnot(None))
+         .order_by(desc(db.mf_alert.c.ts_utc)).limit(1))
+    with db.engine.connect() as c:
+        r = c.execute(q).first()
+    return dict(r._mapping) if r else None
+
+
+def _recent(mf_id, minutes=15):
+    from datetime import timedelta
+    since = (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat(timespec="seconds")
+    q = (select(db.mf_alert.c.mf_event_type, db.mf_alert.c.priority, db.mf_alert.c.ts_ist, db.mf_alert.c.alert_id)
+         .where(db.mf_alert.c.mf_camera_id == mf_id).where(db.mf_alert.c.ts_utc >= since).order_by(desc(db.mf_alert.c.ts_utc)).limit(50))
+    with db.engine.connect() as c:
+        return [dict(r._mapping) for r in c.execute(q)]
+
+
+def pro_cameras(world):
+    """Every camera registered on the Pro model, with its latest Pro count and the local feed that sees the same camera."""
+    from . import videova
+    links_ = getattr(world, "mf_links", None) or {}
+    out = []
+    for mid, c in mf_cameras().items():
+        twin = links_.get(mid)
+        uri = c.get("cam_uri") or ""
+        local = None
+        try:
+            local = videova.local_for_url(uri) if "://" in uri else None
+            if not local:
+                hit = videova.match_feed(mid, c.get("label"), uri, twin)
+                local = hit[0] if hit else None
+        except Exception:  # pragma: no cover
+            local = None
+        lc = _latest_crowd(mid)
+        age = None
+        if lc:
+            age = round((datetime.now(timezone.utc) - _parse_ts(lc["ts_utc"])).total_seconds())
+        st = world.cam_state.get(local or "") or {}
+        out.append({"mf_id": mid, "name": c.get("label") or mid, "location": c.get("location"), "lat": c.get("lat"), "lon": c.get("lon"),
+                    "uri": _mask_uri(uri), "has_stream": "://" in uri or bool(local), "twin_camera_id": twin, "local_camera_id": local,
+                    "local_count": int(st["count"]) if local and st.get("count") is not None else None,
+                    "pro": ({"count": lc["crowd_estimate"], "threshold": lc.get("threshold"), "status": lc.get("crowd_status"),
+                             "region": lc.get("region"), "ts_ist": lc["ts_ist"], "age_s": age} if lc else None),
+                    "alerts_15m": len(_recent(mid)), "via": c.get("via")})
+    out.sort(key=lambda r: (r["pro"] is None, r["name"]))
+    return out
+
+
+def pro_camera(world, mf_id):
+    r = next((x for x in pro_cameras(world) if x["mf_id"] == mf_id), None)
+    if r:
+        r["recent"] = _recent(mf_id, 60)[:15]
+    return r
+
+
+def pro_stream_url(mf_id):
+    return (mf_cameras().get(mf_id) or {}).get("cam_uri") or ""
 
 
 # ------------------------------------------------------------------------------------------------ evidence card
