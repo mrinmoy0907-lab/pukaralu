@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react'
+import Persons from './ProPersons'
 import { api, auth, withToken } from '../api'
 import TwinMap from '../components/TwinMap'
 import Icon from '../components/Icon'
@@ -350,10 +351,11 @@ export default function ProModel() {
         <Kpi label="Alerts received" value={st.alerts.accepted} sub={`${st.alerts.rejected} rejected · ${st.alerts.unplaced} not linked`} />
         <Kpi label="Last alert" value={st.last_alert ? when(st.last_alert).slice(11) : '—'} />
       </div>}
-      <Tabs value={cur} onChange={setTab} tabs={[{ id: 'map', label: 'Live map' }, { id: 'cams', label: 'Cameras' }, { id: 'alerts', label: 'Alerts' }, { id: 'setup', label: 'Set-up' }, ...(admin ? [{ id: 'conn', label: 'API connection' }] : [])]} />
+      <Tabs value={cur} onChange={setTab} tabs={[{ id: 'map', label: 'Live map' }, { id: 'cams', label: 'Cameras' }, { id: 'alerts', label: 'Alerts' }, ...(['R8', 'R1', 'R2', 'R6'].includes(auth.user?.role) ? [{ id: 'persons', label: 'Persons (face recognition)' }] : []), { id: 'setup', label: 'Set-up' }, ...(admin ? [{ id: 'conn', label: 'API connection' }] : [])]} />
       {cur === 'map' && <LiveMap mapd={mapd} />}
       {cur === 'cams' && <Cameras data={cams.data} reload={reload} />}
       {cur === 'alerts' && <Alerts />}
+      {cur === 'persons' && <Persons />}
       {cur === 'setup' && <Setup st={st} reload={reload} />}
       {cur === 'conn' && <Connection reload={reload} />}
     </div>

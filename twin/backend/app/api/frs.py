@@ -209,7 +209,12 @@ async def frs_simulate(body: SimIn, user=Depends(require("R8", "R2"))):
     if not cams:
         raise HTTPException(400, "No Pro model camera is known yet – sync the cameras first")
     mid, _ = random.choice(cams)
-    c = mf.mf_cameras().get(mid) or {}
+    c = dict(mf.mf_cameras().get(mid) or {})
+    if c.get("lat") is None and not mf.twin_camera_for(w, mid):            # training only: put it at a twin camera
+        tc = [k for k, v in w.d["cameras"].items() if v.get("zone_id")]
+        if tc:
+            lon, lat = w.camera_ll(random.choice(tc))
+            c.update(lat=lat, lon=lon, location=(c.get("location") or "simulated position (twin camera)"))
     x, y = round(random.uniform(0.3, 0.6), 3), round(random.uniform(0.15, 0.4), 3)
     m = {"alertId": "SIM-FR-" + uuid.uuid4().hex[:12], "eventType": "Facial Recognition", "priority": "P2",
          "eventScore": round(random.uniform(0.72, 0.93), 3), "timeStamp": mf._now_utc(), "cameraId": mid, "camName": c.get("label"),

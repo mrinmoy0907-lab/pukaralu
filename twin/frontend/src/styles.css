@@ -1100,3 +1100,28 @@ select.acc-edit { border-color: #2e9d5b; } select.acc-none { border-color: #e74c
 .pc-count > div > small { font-size: 11.5px; }
 .t3d-row { gap: 6px; align-items: center; }
 .t3d-row .switch { flex: 1; }
+.frs-main { display: grid; grid-template-columns: minmax(300px, 0.8fr) 2.2fr; gap: 12px; align-items: start; }
+@media (max-width: 1300px) { .frs-main { grid-template-columns: 1fr; } }
+.frs-face { border-radius: 8px; object-fit: cover; background: var(--panel-2); border: 1px solid var(--border); display: block; }
+.frs-face.ph { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 28px; }
+.frs-head { display: flex; gap: 16px; align-items: flex-start; }
+.frs-new { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 8px; }
+.frs-drop { width: 150px; height: 180px; border: 2px dashed var(--border); border-radius: 10px; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); cursor: pointer; overflow: hidden; position: relative; flex: none; font-size: 12.5px; }
+.frs-drop img { width: 100%; height: 100%; object-fit: cover; }
+.frs-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.frs-wl { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; background: var(--panel-2); border-radius: 8px; margin-bottom: 8px; }
+.frs-req pre { font-size: 11px; max-height: 220px; overflow: auto; background: var(--panel-2); padding: 8px; border-radius: 6px; }
+.frs-req summary { cursor: pointer; color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+.frs-cmp { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.frs-cmp figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.frs-cmp figcaption { font-size: 11px; color: var(--muted); }
+.frs-crop { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 2px solid #e74c3c; background: var(--panel-2); }
+.frs-score { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 4px; }
+.frs-score span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+.frs-score b { font-size: 28px; }
+.frs-facts > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.frs-facts span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+.frs-facts b { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.frs-facts small { color: var(--muted); font-size: 11.5px; }
+.frs-hist { font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; }
+.frs-un li { margin: 3px 0; font-size: 13px; }
