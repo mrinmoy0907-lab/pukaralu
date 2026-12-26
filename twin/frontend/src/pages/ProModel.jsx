@@ -93,24 +93,114 @@ function Alerts() {
           { h: 'Correlated risk', k: 'r', r: (r) => (r.correlation ? <b style={{ color: BAND_COL[r.correlation.band] }}>{r.correlation.cpi} {r.correlation.band}</b> : '—') },
           { h: 'Twin alert', k: 'a', r: (r) => r.twin_alert_id || '—' }]} />
       </Card>
-      {sel && <Card title={sel.mf_event_type} right={<button className="iconbtn" onClick={() => setSel(null)}><Icon name="close" size={14} /></button>}>
-        {sel.evidence?.includes('f') && <img alt="Evidence frame" src={withToken(`/api/metafusion/evidence/${sel.alert_id}/frame`)} style={{ width: '100%', borderRadius: 6, background: '#111', minHeight: 60 }} onError={(e) => { e.currentTarget.replaceWith(Object.assign(document.createElement('div'), { className: 'muted', textContent: 'Frame not available' })) }} />}
-        {sel.correlation && <>
-          <h4 style={{ margin: '10px 0 4px' }}>Pro model vs simulated</h4>
-          <Table rows={[
-            { k: 'People in view', a: sel.correlation.obs_count, b: sel.correlation.sim_count != null ? Math.round(sel.correlation.sim_count) : '—' },
-            { k: 'People per m²', a: sel.correlation.obs_density, b: sel.correlation.sim_density ?? '—' },
-            { k: 'Zone now / in 30 min', a: sel.correlation.zone_density, b: sel.correlation.forecast30 ?? '—' },
-            { k: 'Deviation from simulated', a: sel.correlation.deviation_pct != null ? sel.correlation.deviation_pct + ' %' : '—', b: '' },
-            { k: 'Region limit used', a: sel.correlation.threshold_pressure != null ? Math.round(sel.correlation.threshold_pressure * 100) + ' %' : '—', b: '' },
-            { k: 'Crowd pressure index', a: <b style={{ color: BAND_COL[sel.correlation.band] }}>{sel.correlation.cpi} · {sel.correlation.band}</b>, b: '' }]} rowKey={(r) => r.k}
-            cols={[{ h: '', k: 'k', r: (r) => r.k }, { h: 'Pro model', k: 'a', r: (r) => r.a }, { h: 'Simulated', k: 'b', r: (r) => r.b }]} />
-        </>}
-        <h4 style={{ margin: '10px 0 4px' }}>Original alert</h4>
-        <pre className="mono" style={{ fontSize: 11, maxHeight: 300, overflow: 'auto', background: 'var(--panel-2)', padding: 8, borderRadius: 6 }}>{raw ? JSON.stringify(raw.payload, null, 1) : '…'}</pre>
-        {raw && <div className="muted" style={{ fontSize: 11 }}>{when(raw.received_at)} UTC · {raw.delivery_count}×</div>}
-      </Card>}
+      {sel && <AlertCard sel={sel} raw={raw} onClose={() => setSel(null)} />}
     </div>
+  )
+}
+
+// ---------------------------------------------------------------- alert card: what happened, where, and the picture
+const ADVICE = {
+  crowd: 'Check the zone on the live map; if the count keeps rising, ask the zone in-charge to hold or divert the inflow.',
+  queue: 'Open more counters or split the queue; inform the zone in-charge.',
+  person_attribute: 'Description of a person in view (clothing, carried items). Use it to match a missing-person or look-out report – it is not an identity.',
+  intrusion: 'Send the nearest team to the restricted area and confirm on the camera.',
+  fall: 'Send the nearest medical team; confirm on the camera.',
+  abandoned: 'Ask the nearest police team to check the object; keep people away until cleared.',
+  violence: 'Alert the police control room and the nearest team at once.',
+  fire: 'Call the fire service and clear the area.',
+  weapon: 'Alert the police control room at once; do not approach alone.',
+  watchlist_match: 'Verify with the police control room before any action.',
+}
+const human = (k) => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^./, (c) => c.toUpperCase())
+const ago = (iso) => { if (!iso) return ''; const s = (Date.now() - Date.parse(iso)) / 1000; return s < 0 ? '' : s < 90 ? `${Math.round(s)} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago` }
+
+function Evidence({ ev, color }) {
+  const opts = useMemo(() => [...(ev.pictures || []).map((p) => ({ k: p.kind, label: p.label, url: withToken(`/api/metafusion/evidence/${ev.alert_id}/${p.kind}`) })),
+    ...(ev.local?.frame_time_utc ? [{ k: 'local', label: 'Local camera', url: withToken(`/api/metafusion/evidence/${ev.alert_id}/local`) }] : [])], [ev.alert_id, ev.local?.frame_time_utc])
+  const [bad, setBad] = useState({})
+  const [pick, setPick] = useState(null)
+  const [dim, setDim] = useState(null)
+  const ok = opts.filter((o) => !bad[o.k])
+  const cur = ok.find((o) => o.k === pick) || ok[0]
+  const shapes = ev.coords || []
+  const pix = shapes.some((sh) => sh.some(([x, y]) => x > 1.5 || y > 1.5))
+  const W_ = cur && dim ? dim[0] : 1600, H_ = cur && dim ? dim[1] : 900
+  const sc = ([x, y]) => (pix ? [x, y] : [x * W_, y * H_])
+  const boxes = shapes.map((sh) => { const p = sh.map(sc); const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return { p, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } })
+  const overlay = shapes.length > 0 && (!pix || dim)
+  return (
+    <div className="ev-box">
+      {ok.length > 1 && <div className="row" style={{ gap: 6, marginBottom: 6 }}>{ok.map((o) => <button key={o.k} className={`sm ${cur?.k === o.k ? 'primary' : ''}`} onClick={() => setPick(o.k)}>{o.label}</button>)}</div>}
+      <div className="ev-frame" style={{ aspectRatio: cur && dim ? `${dim[0]} / ${dim[1]}` : '16 / 9' }}>
+        {cur ? <img key={cur.url} src={cur.url} alt={cur.label} onLoad={(e) => setDim([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])} onError={() => { setBad({ ...bad, [cur.k]: true }); setDim(null) }} />
+          : <div className="ev-none"><Icon name="camera" size={22} /><div>{opts.length ? 'The picture could not be loaded' : 'The Pro model sent no picture with this alert'}</div>
+            <small>{shapes.length ? 'Showing where in the camera view it was detected' : 'No detection position either'}</small></div>}
+        {overlay && <svg className="ev-ov" viewBox={`0 0 ${W_} ${H_}`} preserveAspectRatio="none">
+          {boxes.map((b, i) => <g key={i}>
+            {b.p.length > 2 && <polygon points={b.p.map((q) => q.join(',')).join(' ')} fill={color} fillOpacity="0.18" stroke={color} strokeWidth={W_ / 400} />}
+            <rect x={b.x0} y={b.y0} width={Math.max(b.x1 - b.x0, W_ / 160)} height={Math.max(b.y1 - b.y0, H_ / 90)} fill="none" stroke={color} strokeWidth={W_ / 300} strokeDasharray={b.p.length > 2 ? `${W_ / 120} ${W_ / 200}` : undefined} />
+            {b.p.length <= 2 && b.p.map((q, j) => <circle key={j} cx={q[0]} cy={q[1]} r={W_ / 160} fill={color} stroke="#fff" strokeWidth={W_ / 800} />)}
+          </g>)}
+        </svg>}
+        {cur && <span className="ev-tag">{cur.label}</span>}
+      </div>
+      {cur?.k === 'local' && <div className={ev.local.at_alert_time ? 'ev-src' : 'warnbox'} style={{ marginTop: 6, fontSize: 12 }}>
+        {ev.local.at_alert_time ? <>Frame from <b>{ev.local.feed}</b> at the alert moment ({ev.local.offset_s >= 0 ? '+' : ''}{ev.local.offset_s} s) · matched by {ev.local.matched_by}</>
+          : <>Latest frame from <b>{ev.local.feed}</b> – no frame was kept for the alert moment, so this is the current view, not the event · matched by {ev.local.matched_by}</>}</div>}
+      {shapes.length > 0 && <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}><i className="ev-key" style={{ borderColor: color }} />Detected {ev.object?.label || 'object'} – outline sent by the Pro model</div>}
+      {ev.video && <div className="muted" style={{ fontSize: 11.5 }}>A video clip is kept on the Pro model server for this alert.</div>}
+    </div>
+  )
+}
+
+function AlertCard({ sel, raw, onClose }) {
+  const ev = useAsync(() => api.get(`/api/metafusion/alerts/${sel.alert_id}/evidence`), [sel.alert_id]).data
+  const col = PRI_COL[sel.priority] || '#3498db'
+  const sev = { P1: 'Critical', P2: 'High', P3: 'Medium', P4: 'Low' }[sel.priority] || sel.severity
+  const fact = (k, v) => v != null && v !== '' && <div className="ev-fact"><span>{k}</span><b>{v}</b></div>
+  const cr = ev?.crowd
+  const attrs = Object.entries(ev?.attributes || {}).filter(([k]) => !/^(crowd ?estimate|count|threshold|region ?name|average crowd count)$/i.test(k))
+  return (
+    <Card title={<div className="ev-title"><span className="ev-pri" style={{ background: col }}>{sel.priority}</span>{sel.mf_event_type}</div>}
+      right={<button className="iconbtn" onClick={onClose} aria-label="Close"><Icon name="close" size={14} /></button>}>
+      <div className="ev-head">
+        <Badge v={sev === 'Critical' ? 'Critical' : sev === 'High' ? 'High' : sev === 'Medium' ? 'Medium' : 'Low'}>{sev}</Badge>
+        <span className="mono">{when(sel.ts_ist)} IST</span><span className="muted">{ago(sel.ts_utc)}</span>
+        {sel.test ? <Badge v="Medium">Test camera</Badge> : null}
+      </div>
+      {!ev ? <div className="muted" style={{ padding: 20 }}>Loading…</div> : <>
+        <Evidence ev={ev} color={col} />
+        {ev.score > 0 && <div className="ev-conf"><span>Confidence</span><div className="ev-bar"><i style={{ width: `${Math.round((ev.score || 0) * 100)}%`, background: col }} /></div><b>{Math.round((ev.score || 0) * 100)} %</b></div>}
+        {cr && <div className="ev-crowd">
+          <div className="row" style={{ justifyContent: 'space-between' }}><span>People counted{cr.region ? ` · ${cr.region}` : ''}</span><b style={{ color: cr.status === 'OVERCROWD' ? PRI_COL.P1 : 'var(--text)' }}>{cr.estimate}{cr.threshold ? ` of ${cr.threshold} allowed` : ''} {cr.status && <small>{cr.status === 'OVERCROWD' ? 'Over the limit' : human(cr.status.toLowerCase())}</small>}</b></div>
+          {cr.threshold ? <div className="ev-bar" style={{ marginTop: 6 }}><i style={{ width: `${Math.min(100, (cr.estimate / cr.threshold) * 100)}%`, background: cr.estimate > cr.threshold ? PRI_COL.P1 : '#2ecc71' }} /></div> : null}
+        </div>}
+        <div className="ev-facts">
+          {fact('Camera', ev.camera.name)}
+          {fact('Location', ev.camera.location)}
+          {fact('Twin camera', ev.camera.twin_id ? `${ev.camera.twin_id}${ev.camera.twin_name ? ' · ' + ev.camera.twin_name : ''}` : <span style={{ color: 'var(--high)' }}>Not linked – link it in Cameras</span>)}
+          {fact('Zone', ev.camera.zone_name || ev.camera.zone_id)}
+          {fact('Detected', [ev.object.label, ev.object.type].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · '))}
+          {fact('Twin alert', ev.twin_alert_id)}
+        </div>
+        {attrs.length > 0 && <><h4 className="ev-h">What the camera saw</h4><div className="ev-chips">{attrs.map(([k, v]) => <span key={k}><small>{human(k)}</small>{typeof v === 'number' ? (Math.abs(v) <= 1 && !Number.isInteger(v) ? `${Math.round(v * 100)} %` : v) : String(v)}</span>)}</div></>}
+        {ADVICE[ev.event_type] && <div className="ev-advice"><Icon name="alert" size={14} />{ADVICE[ev.event_type]}</div>}
+      </>}
+      {sel.correlation && <>
+        <h4 className="ev-h">Pro model vs simulated</h4>
+        <Table rows={[
+          { k: 'People in view', a: sel.correlation.obs_count, b: sel.correlation.sim_count != null ? Math.round(sel.correlation.sim_count) : '—' },
+          { k: 'People per m²', a: sel.correlation.obs_density, b: sel.correlation.sim_density ?? '—' },
+          { k: 'Zone now / in 30 min', a: sel.correlation.zone_density, b: sel.correlation.forecast30 ?? '—' },
+          { k: 'Deviation from simulated', a: sel.correlation.deviation_pct != null ? sel.correlation.deviation_pct + ' %' : '—', b: '' },
+          { k: 'Region limit used', a: sel.correlation.threshold_pressure != null ? Math.round(sel.correlation.threshold_pressure * 100) + ' %' : '—', b: '' },
+          { k: 'Crowd pressure index', a: <b style={{ color: BAND_COL[sel.correlation.band] }}>{sel.correlation.cpi} · {sel.correlation.band}</b>, b: '' }]} rowKey={(r) => r.k}
+          cols={[{ h: '', k: 'k', r: (r) => r.k }, { h: 'Pro model', k: 'a', r: (r) => r.a }, { h: 'Simulated', k: 'b', r: (r) => r.b }]} />
+      </>}
+      {raw && <details className="ev-raw"><summary>Technical details (original alert)</summary>
+        <pre className="mono">{JSON.stringify(raw.payload, null, 1)}</pre>
+        <div className="muted" style={{ fontSize: 11 }}>Received {when(raw.received_at)} UTC · delivered {raw.delivery_count}×</div></details>}
+    </Card>
   )
 }
 

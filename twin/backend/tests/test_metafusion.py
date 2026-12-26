@@ -157,3 +157,41 @@ def test_connection_settings_admin_only_and_secret_write_only(client, H):
     assert client.post("/api/metafusion/docs", files={"file": ("x.exe", b"MZ", "application/octet-stream")}, headers=adm).status_code == 400
     client.delete("/api/metafusion/docs/API guide.pdf", headers=adm)
     client.put("/api/metafusion/settings", json={"base_url": "", "api_key": "__clear__"}, headers=adm)
+
+
+def test_alert_card_evidence(mf, engine, client, H, monkeypatch):
+    """The alert card gets plain facts, the detection outline, and a local frame of the same camera when it has one."""
+    import time
+    from app.services import videova
+    w = engine.world
+    h = H("operator")
+    assert mf._coords([{"x": 0.1, "y": 0.2}, {"x": 0.3, "y": 0.4}]) == [[[0.1, 0.2], [0.3, 0.4]]]
+    assert mf._coords([[[10, 20], [30, 40], [30, 60]]]) == [[[10.0, 20.0], [30.0, 40.0], [30.0, 60.0]]]
+    assert mf._coords([{"points": [{"x": 1, "y": 2}]}, "junk"]) == [[[1.0, 2.0]]] and mf._coords(None) == []
+    # local feeds: same masked host + camera number, or the same port, find the feed; another host never does
+    feeds = {"cam1": ({"id": "cam1", "camera_id": "CAM-A", "name": "Ghat – live RTSP camera 1", "source": "rtsp://u:p@203.0.113.10:560"}, None),
+             "cam2": ({"id": "cam2", "camera_id": "CAM-B", "name": "Ghat – live RTSP camera 2", "source": "rtsp://u:p@203.0.113.10:562"}, None)}
+    monkeypatch.setattr(videova, "scan", lambda: feeds)
+    assert videova.match_feed(cam_name="pushkaralu-Cam2", cam_uri="203.0.*.*")[0] == "CAM-B"
+    assert videova.match_feed(cam_name="x", cam_uri="rtsp://203.0.*.*:560/stream")[0] == "CAM-A"
+    assert videova.match_feed(cam_name="pushkaralu-Cam2", cam_uri="10.1.*.*") is None
+    # an alert from the linked camera, with a kept local frame of that moment
+    cid = w.mf_links["mf-cam-1"]
+    feeds["mine"] = ({"id": "mine", "camera_id": cid, "name": "Pushkar Ghat test feed", "source": "/x.mp4"}, None)
+    t = time.time()
+    videova._history[cid] = __import__("collections").deque([(t - 30, b"\xff\xd8old"), (t - 1, b"\xff\xd8now")], maxlen=10)
+    ts = __import__("datetime").datetime.fromtimestamp(t, __import__("datetime").timezone.utc).isoformat().replace("+00:00", "Z")
+    m = {"alertId": "PA-1", "cameraId": "mf-cam-1", "timeStamp": ts, "eventType": "Person Attribute", "priority": "P4",
+         "eventScore": 0.97, "objectLabel": "Person Attribute Detection", "objectType": "person", "camName": "pushkaralu-Cam2",
+         "objectCoords": [{"x": 0.3, "y": 0.5}, {"x": 0.4, "y": 0.8}],
+         "objectAttributes": {"Upper Clothing Colour": "Red", "Carrying": "Backpack", "nested": {"a": 1}}}
+    assert mf.receive(w, m)["ok"]
+    ev = client.get("/api/metafusion/alerts/PA-1/evidence", headers=h).json()
+    assert ev["event"] == "Person Attribute" and ev["camera"]["twin_id"] == cid and ev["camera"]["name"] == "pushkaralu-Cam2"
+    assert ev["coords"] == [[[0.3, 0.5], [0.4, 0.8]]] and ev["attributes"] == {"Upper Clothing Colour": "Red", "Carrying": "Backpack"}
+    assert ev["pictures"] == [] and ev["local"]["at_alert_time"] and ev["local"]["matched_by"] == "linked camera"
+    tok = h["Authorization"].split()[1]
+    r = client.get(f"/api/metafusion/evidence/PA-1/local?token={tok}")
+    assert r.status_code == 200 and r.content == b"\xff\xd8now" and r.headers["content-type"] == "image/jpeg"
+    assert client.get("/api/metafusion/evidence/PA-1/local").status_code == 401
+    assert client.get("/api/metafusion/alerts/NOPE/evidence", headers=h).status_code == 404

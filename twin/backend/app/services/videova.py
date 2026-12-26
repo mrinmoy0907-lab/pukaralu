@@ -64,6 +64,8 @@ _frames = {}          # camera id -> latest annotated JPEG
 _live = {}            # camera id -> (time, JPEG) of the latest plain frame, refreshed several times a second (live view)
 _live_watch = {}      # camera id -> time someone last asked for the live view (frames are only encoded while watched)
 LIVE_FPS = float(os.environ.get("PDT_LIVE_FPS", "6"))
+_history = {}         # camera id -> deque of (time, plain JPEG): recent frames kept as evidence for Pro model alerts
+HISTORY_S = float(os.environ.get("PDT_EVIDENCE_HISTORY_S", "300"))
 _results = queue.Queue()
 _threads = {}
 _stop = threading.Event()
@@ -598,6 +600,7 @@ def _worker(fid, spec, reg):
         okj, jpg = cv2.imencode(".jpg", vis, [cv2.IMWRITE_JPEG_QUALITY, 72])
         if okj:
             _frames[reg["camera_id"]] = jpg.tobytes()
+        _keep_history(reg["camera_id"], frame, interval)
         try:
             _analyse(det, frame, reg, spec, ana, boxes, scores, ground, inside, time.time())
         except Exception as e:  # pragma: no cover – the crowd count must keep flowing
@@ -887,6 +890,81 @@ def frame(cid):
     return _frames.get(cid)
 
 
+def _keep_history(cid, fr, interval):
+    """Keep the plain (un-annotated) frame of every analysis for a few minutes, so an alert from another system can be
+    shown on the frame of its own moment."""
+    import collections
+    import cv2
+    h, w = fr.shape[:2]
+    if w > 960:
+        fr = cv2.resize(fr, (960, int(h * 960 / w)))
+    okj, jpg = cv2.imencode(".jpg", fr, [cv2.IMWRITE_JPEG_QUALITY, 70])
+    if not okj:
+        return
+    n = max(10, min(300, int(HISTORY_S / max(0.5, float(interval or 2))) + 1))
+    dq = _history.get(cid)
+    if dq is None or dq.maxlen != n:
+        dq = _history[cid] = collections.deque(dq or (), maxlen=n)
+    dq.append((time.time(), jpg.tobytes()))
+
+
+def frame_near(cid, t, tol_s=20.0):
+    """(time, JPEG) of the kept frame closest to epoch time t, or None when none is within tol_s seconds."""
+    dq = _history.get(cid)
+    if not dq:
+        return None
+    best = min(dq, key=lambda x: abs(x[0] - t))
+    return best if abs(best[0] - t) <= tol_s else None
+
+
+def latest_plain(cid):
+    dq = _history.get(cid)
+    return dq[-1] if dq else None
+
+
+def _octets(s):
+    import re
+    m = re.search(r"((?:\d{1,3}|\*)\.(?:\d{1,3}|\*)\.(?:\d{1,3}|\*)\.(?:\d{1,3}|\*))(?::(\d+))?", str(s or ""))
+    return (m.group(1).split("."), m.group(2)) if m else (None, None)
+
+
+def match_feed(mf_camera_id=None, cam_name=None, cam_uri=None, twin_camera_id=None):
+    """Local video feed showing the same camera as a Pro model alert: (camera id, feed name, how) or None.
+    Order: the twin camera the alert is linked to → a feed marked with this Pro model camera id → same stream host
+    (the Pro model masks part of it) and the same camera number in the name / the same port."""
+    import re
+    import urllib.parse
+    rows = []
+    for fid, (spec, problem) in scan().items():
+        if problem or not spec.get("camera_id"):
+            continue
+        rows.append((fid, spec))
+    for fid, spec in rows:
+        if twin_camera_id and spec["camera_id"] == twin_camera_id:
+            return spec["camera_id"], spec.get("name") or fid, "linked camera"
+    for fid, spec in rows:
+        if mf_camera_id and str(spec.get("mf_camera_id") or "") == str(mf_camera_id):
+            return spec["camera_id"], spec.get("name") or fid, "Pro model camera id in the feed settings"
+    oct_, port = _octets(cam_uri)
+    num = re.search(r"(\d+)\D*$", str(cam_name or ""))
+    num = num.group(1) if num else None
+    cands = []
+    for fid, spec in rows:
+        src = spec.get("source") or ""
+        if "://" not in src:
+            continue
+        u = urllib.parse.urlparse(src)
+        host = (u.hostname or "").split(".")
+        if not oct_ or len(host) != 4 or any(a != "*" and a != b for a, b in zip(oct_, host)):
+            continue
+        if port and u.port and str(u.port) == port:
+            return spec["camera_id"], spec.get("name") or fid, "same stream address"
+        m = re.search(r"cam(?:era)?\s*[-_ ]?(\d+)", f"{spec.get('name') or ''} {fid}", re.I)
+        if num and m and m.group(1) == num:
+            cands.append((spec["camera_id"], spec.get("name") or fid, "same stream host and camera number"))
+    return cands[0] if len(cands) == 1 else None
+
+
 def _live_frame(cid, fr, st):
     import cv2
     h, w = fr.shape[:2]
@@ -910,7 +988,7 @@ def save_feed(fid, spec):
     """Write / update a feed's camera file from the portal form."""
     os.makedirs(VIDEO_DIR, exist_ok=True)
     keep = {k: spec[k] for k in ("camera_id", "name", "video", "lon", "lat", "height_m", "azimuth_deg", "tilt_deg", "hfov_deg",
-                                 "counting_range_m", "interval_s", "min_confidence", "gcps") if spec.get(k) not in (None, "")}
+                                 "counting_range_m", "interval_s", "min_confidence", "gcps", "mf_camera_id") if spec.get(k) not in (None, "")}
     with open(os.path.join(VIDEO_DIR, f"{fid}.json"), "w", encoding="utf-8") as f:
         json.dump(keep, f, indent=2)
     return keep

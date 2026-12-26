@@ -138,8 +138,29 @@ async def mf_map(user=Depends(current_user)):
     return mf.map_data(W())
 
 
+@router.get("/api/metafusion/alerts/{alert_id}/evidence")
+async def mf_evidence_info(alert_id: str, user=Depends(current_user)):
+    """Plain-language alert card: facts, detection outline and which picture can be shown."""
+    d = mf.evidence_info(W(), alert_id)
+    if not d:
+        raise HTTPException(404, "Alert not found")
+    return d
+
+
 @router.get("/api/metafusion/evidence/{alert_id}/{kind}")
 async def mf_evidence(alert_id: str, kind: str, user=Depends(current_user)):
+    """Evidence picture (the sign-in token may come in the address: <img> sends no header)."""
+    if kind == "local":                                          # frame from the matching local camera
+        from ..services import videova
+        info = mf.evidence_info(W(), alert_id)
+        loc = (info or {}).get("local")
+        if not loc:
+            raise HTTPException(404, "No local camera frame for this alert")
+        t = mf._parse_ts(info["ts_utc"]).timestamp()
+        fr = videova.frame_near(loc["camera_id"], t) or videova.latest_plain(loc["camera_id"])
+        if not fr:
+            raise HTTPException(404, "No local camera frame yet")
+        return Response(fr[1], media_type="image/jpeg", headers={"Cache-Control": "private, max-age=60"})
     key = {"image": "imageUrl", "frame": "frameUrl", "video": "videoUrl"}.get(kind)
     r = mf.raw(alert_id)
     if not key or not r or not (r["payload"] or {}).get(key):

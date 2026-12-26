@@ -900,6 +900,86 @@ def register(user=None, port=None):
     return rec
 
 
+# ------------------------------------------------------------------------------------------------ evidence card
+_SKIP_ATTR = {"alertid", "cameraid", "taskid", "timestamp", "camuri", "imageurl", "frameurl", "videourl", "description"}
+
+
+def _coords(v):
+    """objectCoords as a list of shapes, each a list of [x, y] (normalised 0–1 or pixels, as sent)."""
+    def pt(p):
+        if isinstance(p, dict) and "x" in p and "y" in p:
+            try:
+                return [float(p["x"]), float(p["y"])]
+            except (TypeError, ValueError):
+                return None
+        if isinstance(p, (list, tuple)) and len(p) >= 2 and all(isinstance(q, (int, float)) for q in p[:2]):
+            return [float(p[0]), float(p[1])]
+        return None
+    if not isinstance(v, list) or not v:
+        return []
+    if all(pt(p) for p in v):                                  # one shape: [{x, y}, …]
+        return [[pt(p) for p in v]]
+    out = []
+    for sh in v:                                               # several shapes: [[{x, y}, …], …] or [{points: […]}, …]
+        if isinstance(sh, dict):
+            sh = sh.get("points") or sh.get("coords") or []
+        pts = [pt(p) for p in sh] if isinstance(sh, list) else []
+        if pts and all(pts):
+            out.append(pts)
+    return out
+
+
+def evidence_info(world, alert_id):
+    """What the alert card shows: the facts in plain words, the detection outline and the best picture available."""
+    from . import videova
+    with db.engine.connect() as c:
+        row = c.execute(select(db.mf_alert).where(db.mf_alert.c.alert_id == alert_id)).first()
+    r = raw(alert_id)
+    if not row or not r:
+        return None
+    n = dict(row._mapping)
+    m = r["payload"] if isinstance(r["payload"], dict) else {}
+    face = m.get("taskId") == "659baefa98110e3a0071bda7" or n.get("event_type") in ("face", "watchlist_match")
+    attrs = {}
+    for k, v in _attrs(m).items():
+        if str(k).replace("_", "").lower() in _SKIP_ATTR or isinstance(v, (dict, list)) or v in (None, ""):
+            continue
+        if face and str(k).lower() in ("name", "person", "personname", "label", "identity"):
+            continue
+        attrs[str(k)] = v
+    pics = [{"kind": k, "label": lab} for k, key, lab in (("frame", "frameUrl", "Pro model frame"), ("image", "imageUrl", "Pro model snapshot"))
+            if m.get(key)]
+    local = None
+    try:
+        hit = videova.match_feed(n.get("mf_camera_id"), m.get("camName"), m.get("camUri"), n.get("twin_camera_id"))
+    except Exception:  # pragma: no cover
+        hit = None
+    if hit:
+        cid, fname, how = hit
+        t = _parse_ts(m.get("timeStamp") or n["ts_utc"]).timestamp()
+        near = videova.frame_near(cid, t)
+        last = near or videova.latest_plain(cid)
+        if last:
+            local = {"camera_id": cid, "feed": fname, "matched_by": how, "at_alert_time": bool(near),
+                     "frame_time_utc": datetime.fromtimestamp(last[0], timezone.utc).isoformat(timespec="seconds"),
+                     "offset_s": round(last[0] - t, 1)}
+        else:
+            local = {"camera_id": cid, "feed": fname, "matched_by": how, "at_alert_time": False, "frame_time_utc": None}
+    cam = world.d["cameras"].get(n.get("twin_camera_id") or "") or {}
+    zone = world.d["zones"].get(n.get("zone_id") or "") if isinstance(world.d.get("zones"), dict) else None
+    return {"alert_id": alert_id, "event": n.get("mf_event_type"), "event_type": n.get("event_type"), "priority": n.get("priority"),
+            "severity": n.get("severity"), "score": n.get("score"), "ts_ist": n.get("ts_ist"), "ts_utc": n.get("ts_utc"),
+            "camera": {"name": m.get("camName"), "location": m.get("location") or m.get("cameraGroup"), "mf_id": n.get("mf_camera_id"),
+                       "twin_id": n.get("twin_camera_id"), "twin_name": cam.get("name"), "zone_id": n.get("zone_id"),
+                       "zone_name": (zone or {}).get("name") if isinstance(zone, dict) else None},
+            "object": {"label": "(hidden)" if face else n.get("object_label"), "type": n.get("object_type")},
+            "attributes": attrs, "coords": _coords(m.get("objectCoords")),
+            "crowd": ({"estimate": n.get("crowd_estimate"), "threshold": n.get("threshold"), "status": n.get("crowd_status"),
+                       "region": n.get("region")} if n.get("crowd_estimate") is not None else None),
+            "pictures": pics, "video": bool(m.get("videoUrl")), "local": local,
+            "lon": n.get("lon"), "lat": n.get("lat"), "twin_alert_id": n.get("twin_alert_id")}
+
+
 # ------------------------------------------------------------------------------------------------ evidence proxy
 def evidence(url):
     """Fetch an evidence image / frame / clip with the API key. Only hosts of the configured platform are allowed."""
